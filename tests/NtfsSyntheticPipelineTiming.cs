@@ -34,13 +34,16 @@ internal static class NtfsSyntheticPipelineTiming
             var reader = new double[Samples];
             int wireBytes = -1;
             int wireFrames = -1;
+            byte[]? truncationSource = null;
             for (int sample = 0; sample < Samples; sample++)
             {
                 token.ThrowIfCancellationRequested();
+                var cleanupFixture = new SyntheticCleanupFixture();
                 long before = Stopwatch.GetTimestamp();
-                bool cleaned = CloseSyntheticSource(out int cursorsClosed, out int sessionsClosed);
+                bool cleaned = cleanupFixture.Close();
                 cleanup[sample] = Milliseconds(before);
-                Require(cleaned && cursorsClosed == 2 && sessionsClosed == 1, "synthetic cleanup");
+                Require(cleaned && cleanupFixture.CursorsClosed == 2 && cleanupFixture.SessionsClosed == 1,
+                    "synthetic cleanup");
 
                 before = Stopwatch.GetTimestamp();
                 using var encoded = new MemoryStream();
@@ -73,10 +76,15 @@ internal static class NtfsSyntheticPipelineTiming
                     root.FolderCount == DirectoryCount && root.Size == tree.Size &&
                     root.AllocatedSize == tree.AllocatedSize, "decoded totals");
 
-                // A severed pipe cannot be mistaken for a completed result.
-                if (sample == 0)
-                    CheckTruncation(bytes, token);
+                if (sample == Samples - 1)
+                    truncationSource = bytes;
             }
+
+            // Keep failure-path traffic outside all timed samples so it cannot
+            // perturb subsequent samples through GC or warmed pipe buffers.
+            byte[] completeBytes = truncationSource ?? throw new InvalidOperationException("Synthetic pipeline check failed: truncation source");
+            Require(completeBytes.Length > 0, "truncation source");
+            CheckTruncation(completeBytes, token);
 
             Console.WriteLine(JsonSerializer.Serialize(new
             {
@@ -104,7 +112,7 @@ internal static class NtfsSyntheticPipelineTiming
         return 0;
     }
 
-    private static DiskEntry BuildTree(int nodes, CancellationToken token)
+    internal static DiskEntry BuildTree(int nodes, CancellationToken token)
     {
         int files = nodes - DirectoryCount - 1, next = 0;
         var root = new DiskEntry(RootPath, true)
@@ -143,8 +151,9 @@ internal static class NtfsSyntheticPipelineTiming
     private static void Warmup(CancellationToken token)
     {
         DiskEntry tree = BuildTree(DirectoryCount + 11, token);
-        Require(CloseSyntheticSource(out int cursors, out int sessions) &&
-            cursors == 2 && sessions == 1, "warmup cleanup");
+        var cleanupFixture = new SyntheticCleanupFixture();
+        Require(cleanupFixture.Close() && cleanupFixture.CursorsClosed == 2 &&
+            cleanupFixture.SessionsClosed == 1, "warmup cleanup");
         using var encoded = new MemoryStream();
         FastScanWire.WriteResult(encoded, tree, TimeSpan.Zero, Captured, token);
         byte[] bytes = encoded.ToArray(), arrived = new byte[bytes.Length];
@@ -159,18 +168,28 @@ internal static class NtfsSyntheticPipelineTiming
     private static FileStorageInfo Storage(ulong slot, long logical, long allocated) =>
         new(new FileIdentity(41, (3UL << 48) | slot, 0), allocated, 1, false, logical, Modified);
 
-    private static bool CloseSyntheticSource(out int cursorsClosed, out int sessionsClosed)
+    private sealed class SyntheticCleanupFixture
     {
-        int cursors = 0, sessions = 0;
-        var tracked = new HashSet<IDisposable>
+        private readonly HashSet<IDisposable> tracked;
+        private readonly Func<bool> closeSession;
+        internal int CursorsClosed { get; private set; }
+        internal int SessionsClosed { get; private set; }
+
+        internal SyntheticCleanupFixture()
         {
-            new ActionDisposable(() => cursors++),
-            new ActionDisposable(() => cursors++)
-        };
-        bool confirmed = NtfsPersonalSnapshotSource.CloseTrackedCursorsAndSession(tracked,
-            () => { sessions++; return true; });
-        cursorsClosed = cursors; sessionsClosed = sessions;
-        return confirmed && tracked.Count == 0;
+            tracked = new HashSet<IDisposable>
+            {
+                new ActionDisposable(() => CursorsClosed++),
+                new ActionDisposable(() => CursorsClosed++)
+            };
+            closeSession = () => { SessionsClosed++; return true; };
+        }
+
+        internal bool Close()
+        {
+            bool confirmed = NtfsPersonalSnapshotSource.CloseTrackedCursorsAndSession(tracked, closeSession);
+            return confirmed && tracked.Count == 0;
+        }
     }
 
     private static void CheckFailureAndCancellation()

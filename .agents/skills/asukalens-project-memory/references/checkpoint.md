@@ -1,4 +1,10 @@
 # AsukaLens 开发检查点
+## 当前 C83：跨进程纯合成流式计时完成（2026-11-30）
+
+基线 `fcfe6a9`。测试 apphost 增加普通权限同程序子进程，用私有管道并发写入/读取固定一万和十万文件的内存树；不创建 VHD/VSS、不提权、不读个人卷，不改产品默认路径。两端时间重叠且流调用含阻塞，不能相加或扣减 C80；真实 VSS 清理仍未测。C82 夹具创建及截断反例已移出正式样本。
+
+Release 测试构建零警告；新入口、修订 C82 入口、bridge 45、wire 277 通过。写入端紧凑预验仅有方案，未实现或采纳。主窗口 GDI 启动异常是独立待处理项，不能用合成结果替代其未完成的检查。范围见 docs/ntfs-synthetic-streaming-plan.md 与 iterations/2026-11-30-83-ntfs-synthetic-streaming/。
+
 ## 当前 C82：纯合成交付链计时完成（2026-11-30）
 
 基线 `5c830c0`，开始时 main/origin 一致、工作区干净。仅测试项目新增 `--ntfs-synthetic-pipeline-timing`：内存一万/十万文件，模拟清理、现有 FastScanWire 写入、同进程命名管道逐帧搬运、现有读取器建树分别取三次；精确样本留在 ignored artifacts/ntfs-synthetic-pipeline-C82.jsonl。`vss_cleanup_measured=false`，各段不相加、不外推 C80。未创建 VHD/VSS、未读个人卷、未改正常扫描路径或发布包。

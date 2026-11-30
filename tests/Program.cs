@@ -248,6 +248,14 @@ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
     try { return NtfsSyntheticPipelineTiming.Run(); }
     catch { Console.Error.WriteLine("FAIL synthetic pipeline; no private details emitted"); return 1; }
 }
+if (NtfsSyntheticStreamingTiming.IsWorkerRequest(args))
+    return NtfsSyntheticStreamingTiming.RunWorker(args);
+if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.ParentArgument)
+{
+    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic streaming arguments"); return 1; }
+    try { return NtfsSyntheticStreamingTiming.Run(); }
+    catch { Console.Error.WriteLine("FAIL synthetic streaming; no private details emitted"); return 1; }
+}
 if (args.Length == 1 && args[0] == "--ntfs-personal-index-tests")
 {
     try { int n = DiskAtlas.NtfsPrototype.NtfsPersonalIndexTests.Run(); Console.WriteLine($"PASS personal index: {n}; synthetic only"); return 0; }

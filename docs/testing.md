@@ -1,5 +1,11 @@
 # 开发验证与可选基准
 
+## C82/C83 NTFS 纯合成交付链计时
+
+`DiskAtlas.Tests.exe --ntfs-synthetic-pipeline-timing`使用预编码的固定内存树，分开模拟清理、缓冲写入、同进程管道搬运和缓冲读取；`DiskAtlas.Tests.exe --ntfs-synthetic-streaming-timing`启动同一测试 apphost 的普通权限子进程，以现有私有管道并行写入/读取真实协议帧。两档均为一万、十万文件，每档三次。第二个入口必须运行测试 `.exe`，不可用 `dotnet <测试 DLL>` 代替其同程序身份核验。
+
+两者都不访问卷、VHD、VSS 或个人文件。`--fast-scan-wire-tests`、`--fast-scan-bridge-tests` 是相关协议回归；涉及 C82/C83 代码时再运行这两项与对应入口。合成清理不等于真实快照删除；C82 的预编码搬运与 C83 的并发流式等待不是可直接比较的同一段；C83 写入/读取互相重叠且流调用时间含阻塞，均不可相加推算产品总耗时。细节见[顺序分段口径](ntfs-synthetic-pipeline-timing.md)及[跨进程流式口径](ntfs-synthetic-streaming-plan.md)。
+
 ## C79 助手分段与补查诊断
 
 `--ntfs-scan-diagnostics-tests` 检查固定时钟、阶段缺失/重入、容量、组合计数、二进制往返及 JSON 字段；`--ntfs-scan-diagnostic-wire-tests` 检查显式 opt-in、完整结果前唯一报告、损坏/重复/截断/缺失及清理后失败；`--ntfs-supplement-diagnostics-tests` 使用内存 MFT 页核对驻留、已知零、硬链接、多原因、严格不支持、失败取消和并行结束后的计时边界。均不操作真实卷。

@@ -1,0 +1,721 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 1dc1b0a..407e6e7 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,4 +1,10 @@
+ # AsukaLens 开发检查点
++## 当前 C83：跨进程纯合成流式计时完成（2026-11-30）
++
++基线 `fcfe6a9`。测试 apphost 增加普通权限同程序子进程，用私有管道并发写入/读取固定一万和十万文件的内存树；不创建 VHD/VSS、不提权、不读个人卷，不改产品默认路径。两端时间重叠且流调用含阻塞，不能相加或扣减 C80；真实 VSS 清理仍未测。C82 夹具创建及截断反例已移出正式样本。
++
++Release 测试构建零警告；新入口、修订 C82 入口、bridge 45、wire 277 通过。写入端紧凑预验仅有方案，未实现或采纳。主窗口 GDI 启动异常是独立待处理项，不能用合成结果替代其未完成的检查。范围见 docs/ntfs-synthetic-streaming-plan.md 与 iterations/2026-11-30-83-ntfs-synthetic-streaming/。
++
+ ## 当前 C82：纯合成交付链计时完成（2026-11-30）
+ 
+ 基线 `5c830c0`，开始时 main/origin 一致、工作区干净。仅测试项目新增 `--ntfs-synthetic-pipeline-timing`：内存一万/十万文件，模拟清理、现有 FastScanWire 写入、同进程命名管道逐帧搬运、现有读取器建树分别取三次；精确样本留在 ignored artifacts/ntfs-synthetic-pipeline-C82.jsonl。`vss_cleanup_measured=false`，各段不相加、不外推 C80。未创建 VHD/VSS、未读个人卷、未改正常扫描路径或发布包。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 2c5de1b..d4b52e1 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-11-30 C83：为补足同进程预编码搬运，采用同用户、同测试程序的跨进程纯合成流式对照；子进程在连接前建树，避免读取段混入夹具准备。保留现有协议和产品默认路径，明确两端重叠及阻塞，不能反推 VSS 清理。C82 假对象建立、截断反例移出正式样本。写入端紧凑预验仍只做非默认方案，须先过字节/拒绝/资源等价门槛。见 docs/ntfs-synthetic-streaming-plan.md、docs/ntfs-compact-preflight-plan.md。
+ - 2026-11-30 C82：先做测试专用合成交付链计时，复用真实协议，但把缓冲写入、同进程管道拷贝和读取拆开；假清理只验证控制边界，明确不代表 VSS 删除。运行结果不直接扣减 C80，也不切换生产快扫。真实清理与跨权限交付若需分段，要另定 opt-in 方案及隔离卷范围。已有完整主窗计时复现历史 GDI 异常，独立记录而不掩成通过。见 docs/ntfs-synthetic-pipeline-timing.md、iterations/2026-11-30-82-ntfs-synthetic-pipeline。
+ - 2026-11-30 C81：C80 已补推。源码审查发现祖先属性与树交付有重复工作，但 MFT 页已去重、清理幂等；C80 阶段上限说明单点小改不足以赢得该组端到端对照。保留现有一致性和跨权限校验，不默认采用 C71 祖先候选。先设计纯合成的清理/传输分段计时，再决定实现；新卷权限另定。见 docs/ntfs-pipeline-audit.md、iterations/2026-11-30-81-ntfs-pipeline-audit。
+ - 2026-11-30 C80：十万合成文件详细FOOF通过、结果相同且测试盘/快照清理确认。非空驻留补查是唯一补查原因，但单点优化不足以让该组快扫领先；优先只读核对目录/读取/清理重复工作后再定改动。人工权限等待不可拆分，新的真实卷许可不继承。见 iterations/2026-11-30-80-ntfs-detailed-fixture。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 8e934a8..0d5abda 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,11 @@
+ # 后续开发计划
+ 
++## C83 跨进程合成流式对照后的下一步（2026-11-30）
++
++[C83 测试入口](ntfs-synthetic-streaming-plan.md)已将固定内存树通过同用户私有管道交给另一个测试进程并发解码；可以看到写入和读取等待重叠，流调用计时还包含阻塞。它仍不测真实快照删除、管理员启动或生产进程调度，不能把 C82 与 C83 数值相减推算快扫瓶颈。C82 旧模拟清理样本也已修正计时边界，不能当 VSS 清理参考。
++
++下一步针对真实“清理至解码”混合区间，先设计仅测试入口启用的受限来源报告：清理前后及清理确认、写入前预验、首帧和末帧、主进程首帧与完整读取的边界；保持跨权限身份验证、未清理确认时不得发布、失败或取消不伪造完整报告。优先用合成输入验证协议、容量和失效；任何隔离 VHD、VSS、个人卷或原始页实测仍需新一轮明确范围。另有[写入端紧凑预验设计](ntfs-compact-preflight-plan.md)，尚未实现、采纳或获真实性能收益；先保留为可评审候选，不基于本组样本切换默认协议。
++
+ ## C82 纯合成分段计时后的下一步（2026-11-30）
+ 
+ 测试专用[纯合成交付链计时](ntfs-synthetic-pipeline-timing.md)已分开缓冲写入、同进程管道搬运和缓冲读取，并验证假清理、失败帧、预取消和截断边界。它说明合成模型中写入/读取各自比管道搬运更费时；不能用这些数值拆出 C80 的真实 VSS 删除、跨权限进程交付或总体收益。原产品计时中的“清理至解码”仍是混合区间。
+diff --git a/docs/ntfs-compact-preflight-plan.md b/docs/ntfs-compact-preflight-plan.md
+new file mode 100644
+index 0000000..d3d001c
+--- /dev/null
++++ b/docs/ntfs-compact-preflight-plan.md
+@@ -0,0 +1,34 @@
++# NTFS 快扫写入端紧凑预验候选方案
++
++本页是**设计方案**，尚未实现、启用或验证候选。目标是减少权限助手在发送结果前的临时对象与重复遍历，同时保留“无效结果在首个 `TreeBegin` 前被拒绝”的行为。正常 AsukaLens、协议版本、接收端与结果发布规则暂不改变；纯合成检查不需要卷、VHD、VSS 或个人目录。
++
++## 现状与收益边界
++
++[写入端](../src/Scanning/Ntfs/FastScanWire.cs#L176)先广度遍历原树，建立一份 `List<Node>`，再把每个节点送入 `TreeBuilder`，重建一棵仅供发送前校验的 `DiskEntry` 树。`TreeBuilder` 同时维护节点、深度、路径长度、对象、槽位和同级名称等集合；完成时向上汇总目录大小、重算硬链接占用、检查不完整标记。随后又遍历节点计算字节预算，最后才分批写帧。[对应位置](../src/Scanning/Ntfs/FastScanWire.cs#L184)、[重建和校验](../src/Scanning/Ntfs/FastScanWire.cs#L254)、[占用汇总](../StorageMetrics.cs#L5)。
++
++按节点数 `N` 计，广度枚举、`TreeBuilder.Add`、反向汇总、占用重算的后代访问与子项求和、不完整标记比较、字节预算及写帧，合计约 **8N 次节点访问**。此外有约 `N` 个临时 `Node` 记录、约 `N` 个临时 `DiskEntry`，以及多个随 `N` 增长的列表、队列、哈希集合和字典。以 100,101 节点为例，仅两类临时对象就是各约十万个；实际托管字节数与 GC 成本**尚未测量**，不能从对象数直接换算成节省的毫秒数。
++
++[C82 纯合成计时](ntfs-synthetic-pipeline-timing.md)显示十万文件写入段值得进一步拆查，但其中还包含帧编码及 `MemoryStream.ToArray` 拷贝，且写入与真实管道读取在生产中会重叠。不能把该段中位数全算作预验成本。[C80 隔离盘结果](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md)也已表明，单改交付链中的一个环节不足以证明整组快扫会超过普通扫描。
++
++## 非默认候选的形状
++
++增加**仅测试项目显式选择**的写入端路径。保持原 `WriteResult` 为默认；候选在发送前从原树建立按广度编号的紧凑描述数组，描述项只保存已有名称和存储信息的引用、父序号、类型、时间与不完整标记，不再临时重建第二棵 `DiskEntry` 树。所有预验完成后，按原协议 v3、原 64 节点分帧与排除项次序写出同一组字节。候选不接入正常软件开关，不更改快扫的目录读取、VSS、大小补查、协议接收器或[协调器的发布复核](../src/Scanning/Ntfs/FastScanCoordinator.cs#L40)。
++
++实现时把“紧凑描述的完整预验”和“帧写入”明确分界。描述数组和辅助状态均须有现有限额；预验失败或预取消时，**输出流保持零字节**。开始写入后若发生 I/O 错误或取消，仍由原通信失败路径处理，不把半帧报告为完成。不得借候选绕过权限边界另一侧的独立验证，也不得把测试注入的结果视为可信。
++
++## 必须保持的校验
++
++- 根路径规范化、根为目录、父节点为空；节点按广度编号、引用不重复、父子关系一致、无环。文件不可有子项，目录和文件计数及逻辑大小与根声明一致。
++- 名称有效且同一目录内大小写不敏感地唯一；深度、完整路径、名称总量、节点总量及协议字节预算保持现有上限。目录路径与文件的延迟合成路径均不得突破上限。
++- 每个节点的存储身份、卷号、槽位、修改时间、链接数、逻辑大小与实际占用合法。硬链接别名须在同一身份上保持元信息一致，唯一对象的占用只计一次；未知占用不能当作已知零。
++- 排除的重解析点只能以已包含的父目录身份和合法叶名称声明，不得与已包含子项或其他排除项冲突。未超过详情上限时，只有排除点的目录祖先标为不完整；超过上限时所有已包含目录保守标记，文件仍不能借排除声明隐藏不完整元信息。
++- 清理确认、失败帧、取消、截断和部分结果语义保持原状。每次完整遍历都检查取消；溢出、容量不足和协议错误不得写成成功结果。预验所需的逐项条件以当前 [`TreeBuilder`](../src/Scanning/Ntfs/FastScanWire.cs#L275) 与[现有负例](../tests/FastScanWireTests.cs)为基准，不能只比较最终根总数。
++
++## 验证与采纳门槛
++
++1. **协议等价。** 在一万和十万文件的固定合成树、硬链接、不同深度及排除边界上，逐字节比较默认与候选输出；读取器建树、两种大小、对象身份和部分结果一致。协议版本、字段和帧顺序不变。
++2. **拒绝等价。** 复用并扩充 wire 负例：重复名称/身份、错误父级、深度与字节超限、未知占用、错误硬链接、排除点冲突、不完整标记、预取消及写入中断。原路径拒绝的输入，候选也必须拒绝；预验期拒绝时输出零字节。特别检查候选不会让清理状态不确定的结果进入发布流程。
++3. **资源与耗时。** 在合成树构建后计时，预热并交替运行旧／候选；分别记录首次写入前时间、总写入时间、当前线程托管分配量、GC 次数和编码字节数。两档固定规模至少取多轮中位数与范围，明确 `MemoryStream` 复制或管道写入是否计入。测试时限制节点、字节、运行时间与内存，不保存名称、路径或机器标识。
++4. **回归。** 运行 wire、bridge、coordinator、source 与相关计时检查，核对失败回退、取消隔离和实际占用；纯合成通过不代替真实卷验收。若要使用隔离卷或个人卷，需另定当轮读取、快照和清理范围。
++
++任一字节差异、拒绝/取消行为变弱、统计不等价、限额失守或资源峰值变差，均停止采纳并保留默认路径。若分配量明显下降但耗时未稳定改善，可把候选留作内存方向研究，不宣称提速。只有在重复样本中看到稳定且值得付出复杂度的收益，并通过上述正确性检查，才讨论默认切换；即便如此也需另做同条件端到端对照，不从合成写入段推出整盘加速。
+diff --git a/docs/ntfs-product-timing.md b/docs/ntfs-product-timing.md
+index 44545c3..1ae7ce1 100644
+--- a/docs/ntfs-product-timing.md
++++ b/docs/ntfs-product-timing.md
+@@ -1,5 +1,9 @@
+ # NTFS 完整主窗计时工具
+ 
++## C83 跨进程合成流式对照
++
++测试 apphost 另提供 `--ntfs-synthetic-streaming-timing`。它在普通权限下启动同一测试程序，用已有私有管道实际并行写帧和读帧；合成目录树在连接前构建，避免把夹具准备混入读取段。写入与读取的时间重叠，流调用内时间含阻塞，仍不能拆出真实 VSS 清理或管理员助手启动。[测试范围与字段](ntfs-synthetic-streaming-plan.md)
++
+ ## C82 纯合成交付链分段入口
+ 
+ 新增测试专用 `--ntfs-synthetic-pipeline-timing`，复用现有协议和同进程本机管道，分别观察模拟清理、缓冲写入、逐帧传输和缓冲读取。它不运行正式主窗计时、不创建 VSS，也不测真实快照删除或跨权限流式交付。字段、使用方式和限制见[纯合成分段计时](ntfs-synthetic-pipeline-timing.md)。下方真实卷/主窗计时口径保持不变。
+diff --git a/docs/ntfs-synthetic-pipeline-timing.md b/docs/ntfs-synthetic-pipeline-timing.md
+index 834b265..e0637f4 100644
+--- a/docs/ntfs-synthetic-pipeline-timing.md
++++ b/docs/ntfs-synthetic-pipeline-timing.md
+@@ -13,7 +13,7 @@
+ | `same_process_pipe_copy_ms` | 把预编码帧按原帧边界、逐帧 Flush，经本机命名管道送到另一段内存；计到全部字节到达。 | 生产中写入、读取同时进行的净耗时；此段还包含任务调度、逐帧解析和复制。 |
+ | `reader_decode_validate_ms` | 从已收到的完整字节运行生产 `FastScanWireReader`；包含解帧、校验及树重建。 | 等待助手、管道读取阻塞和界面最终绘制。 |
+ 
+-合成树在各段计时前构建。入口先用小树预热，再固定测试一万和十万**文件**、每组一百个目录，各取三次样本的中位数与范围；编码数据限 16 MiB，总运行限 90 秒。输出仅固定规模、帧数、字节数、耗时分布和通过/失败状态。各段是隔离实验，**不能相加当作产品端到端耗时**，也不能从模拟清理数字推算 C80 的真实快照清理。若以后需要拆开 C80 的“清理至解码”，必须为真实助手增加受限分段记录，并在另行授权的隔离卷上验证；此入口本身不提供该结论。
++合成树在各段计时前构建；假清理对象也在计时前构造，只测关闭调用。截断传输放在全部正式样本之后，避免失败路径额外分配和管道流量干扰下一次样本。入口先用小树预热，再固定测试一万和十万**文件**、每组一百个目录，各取三次样本的中位数与范围；编码数据限 16 MiB，总运行限 90 秒。输出仅固定规模、帧数、字节数、耗时分布和通过/失败状态。各段是隔离实验，**不能相加当作产品端到端耗时**，也不能从模拟清理数字推算 C80 的真实快照清理。若以后需要拆开 C80 的“清理至解码”，必须为真实助手增加受限分段记录，并在另行授权的隔离卷上验证；此入口本身不提供该结论。
+ 
+ ## 检查条件
+ 
+diff --git a/docs/ntfs-synthetic-streaming-plan.md b/docs/ntfs-synthetic-streaming-plan.md
+new file mode 100644
+index 0000000..20d0e89
+--- /dev/null
++++ b/docs/ntfs-synthetic-streaming-plan.md
+@@ -0,0 +1,27 @@
++# NTFS 交付链跨进程合成流式计时计划
++
++2026-11-30。在 C82 顺序分段实验之后，补一个只在测试 apphost 中运行的端到端流式对照。目标是看写帧、管道等待和读帧在两个进程中怎样重叠；它不测快照创建或删除，也不宣称代表管理员助手、真实目录或最终界面耗时。
++
++## 实施边界
++
++- 父进程和子进程都运行同一 `DiskAtlas.Tests.exe`，普通权限、固定命令字和固定一万／十万文件内存树，不接收扫描目录参数。子进程只调用现有 `FastScanWire.WriteResult`，不进入 `NtfsPersonalScan.Run`。
++- 复用 `FastScanBridge.CreatePipe` 的本机私有管道，并双向核对 PID、启动时间及程序文件。成功时校验收到的完整树、节点与文件夹数、文件大小及实际占用总数。
++- 用单调时钟记录助手侧完整写入、`Write`／`Flush` 调用累计，主进程完整读取、`Read` 调用累计，以及开始和结束边界。管道调用时间含阻塞与运行时开销，不标为纯传输时间；两端可重叠，不能相加当整体耗时。
++- 所有输出只含固定规模、计数、时长和真假状态。树、文件名、进程标识、管道名及本机路径不输出或归档。90 秒期限内未完成就停止，不发布部分性能样本。
++- 不修改生产 wire 版本、普通扫描入口、默认快扫策略、界面或安装包；不创建 VHD/VSS、不提权、不读取个人卷或用户文件。
++
++## 必须核对的边界
++
++测试入口只接受白名单参数；非测试 apphost、错误规模和无效身份直接拒绝。取消、断管、截断结果、超时和子进程退出异常不能产出完成报告；测试进程、管道及临时资源均在本轮内释放。与现有 wire、bridge、source、coordinator 以及 C82 分段入口做相应回归。若主窗计时测试仍受 GDI 启动异常影响，要单列失败，不拿合成检查替代它。
++
++## 与真实清理的关系
++
++真实 VSS 清理位于 `NtfsPersonalScan.Run` 的 `finally`，而当前详细诊断帧在结果树写入之前发送。C83 只能测合成流程的控制边界，不能提供真实 VSS 删除时长。要进一步拆分真实清理与跨权限交付，需先提出仅测试入口启用的受限分段报告，并在另行确定范围的自有测试卷上验证；不得从本计划推断已有实测许可。
++
++## C83 实施与本机验证
++
++已新增测试 apphost 的精确入口 `DiskAtlas.Tests.exe --ntfs-synthetic-streaming-timing`。父进程用现有受保护管道启动同一程序的普通权限合成子进程；固定测试一万和十万文件，每组各三次。子进程先核对父进程身份、构建内存树，之后才连接管道，使父进程的读取计时不包含夹具建树等待。子进程直接调用生产编码器向管道写帧，父进程同时调用生产读取器；双方核验管道对端身份。成功样本核对节点、两种大小和字节数。错误分支另检查清理未确认的失败帧、取消终态帧、父端预取消、截断、错误子入口参数和输出容量上限，失败不得产出成功耗时；本入口没有模拟传输中途取消。
++
++输出字段中的 `writer_total_ms` 和 `reader_total_ms` 是互相重叠的墙钟区间；`writer_pipe_write_flush_calls_ms` 与 `reader_pipe_read_calls_ms` 只计各自进程在流调用内等待的时间，包含阻塞、复制和运行时成本，不是独立的纯传输耗时。`writer_reader_overlap_ms` 用 Windows 单调计时器的同机时钟求重叠区间。首次写帧前的预验仍在写入总时长中。输出固定声明 `production_streaming_measured=false`、`vss_cleanup_measured=false` 和 `stages_additive=false`；与 C82 的预编码、连接后拷贝不是同一口径。
++
++本机 Release 测试构建零警告；新入口成功，另有现有管道 45 项和协议 277 项通过。未运行真实卷、VSS、管理员助手或主窗计时；本项通过不能替代后续真实清理验收。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 6d6d59c..4131d9c 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C83 测试专用跨进程合成流式对照完成（2026-11-30）
++
++在 C82 顺序分段实验之后，测试 apphost 新增仅固定一万／十万文件的同用户跨进程合成入口。子进程在连接前构建内存树，通过现有私有管道写生产协议帧，主进程并行读取和重建；记录两端重叠区间及各自阻塞流调用。完整树、大小、身份绑定与失败/取消/截断边界均核对。此结果补足 C82 同进程预编码搬运的覆盖，但仍不含 VSS 删除、管理员启动或个人卷扫描，两组时长不可直接相减或相加。[口径与范围](ntfs-synthetic-streaming-plan.md)
++
++C82 合成清理样本已将假对象创建移出计时，并把截断反例放在全部计时后；之前公开的定性结论保持，但本地旧精确样本不再作最新口径。正常软件、默认快扫和协议版本未改；未打包发布。
++
+ ## C82 纯合成交付链分段计时完成（2026-11-30）
+ 
+ 测试项目新增独立入口，在内存生成一万及十万文件，分别测模拟清理、助手协议写入与字节数组拷贝、同进程管道逐帧搬运、主进程协议读取与建树；每组取三次样本。完整解码和统计、清理失败帧、预取消、截断传输已检查。真实 VSS 删除、提权启动和生产流式耗时**没有测量**，各段不可相加当产品总耗时。应用源码和普通扫描路径未改。[口径](ntfs-synthetic-pipeline-timing.md) · [C82 归档](../iterations/2026-11-30-82-ntfs-synthetic-pipeline/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 21c22dc..7da3101 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,11 @@
+ # 开发验证与可选基准
+ 
++## C82/C83 NTFS 纯合成交付链计时
++
++`DiskAtlas.Tests.exe --ntfs-synthetic-pipeline-timing`使用预编码的固定内存树，分开模拟清理、缓冲写入、同进程管道搬运和缓冲读取；`DiskAtlas.Tests.exe --ntfs-synthetic-streaming-timing`启动同一测试 apphost 的普通权限子进程，以现有私有管道并行写入/读取真实协议帧。两档均为一万、十万文件，每档三次。第二个入口必须运行测试 `.exe`，不可用 `dotnet <测试 DLL>` 代替其同程序身份核验。
++
++两者都不访问卷、VHD、VSS 或个人文件。`--fast-scan-wire-tests`、`--fast-scan-bridge-tests` 是相关协议回归；涉及 C82/C83 代码时再运行这两项与对应入口。合成清理不等于真实快照删除；C82 的预编码搬运与 C83 的并发流式等待不是可直接比较的同一段；C83 写入/读取互相重叠且流调用时间含阻塞，均不可相加推算产品总耗时。细节见[顺序分段口径](ntfs-synthetic-pipeline-timing.md)及[跨进程流式口径](ntfs-synthetic-streaming-plan.md)。
++
+ ## C79 助手分段与补查诊断
+ 
+ `--ntfs-scan-diagnostics-tests` 检查固定时钟、阶段缺失/重入、容量、组合计数、二进制往返及 JSON 字段；`--ntfs-scan-diagnostic-wire-tests` 检查显式 opt-in、完整结果前唯一报告、损坏/重复/截断/缺失及清理后失败；`--ntfs-supplement-diagnostics-tests` 使用内存 MFT 页核对驻留、已知零、硬链接、多原因、严格不支持、失败取消和并行结束后的计时边界。均不操作真实卷。
+diff --git a/iterations/2026-11-30-83-ntfs-synthetic-streaming/README.md b/iterations/2026-11-30-83-ntfs-synthetic-streaming/README.md
+new file mode 100644
+index 0000000..c6b2260
+--- /dev/null
++++ b/iterations/2026-11-30-83-ntfs-synthetic-streaming/README.md
+@@ -0,0 +1,20 @@
++# C83 NTFS 跨进程合成流式对照
++
++2026-11-30，基线 `fcfe6a9`。用户要求持续推进后续任务且本时段不发起询问；这轮只用测试程序、内存树和同用户私有管道，不创建 VHD/VSS、不提权、不读取个人卷或文件正文。正常 AsukaLens、快扫协议、界面和默认选择未变，没有打包发布。
++
++## 完成内容
++
++- 新增严格白名单的测试 apphost 入口 `--ntfs-synthetic-streaming-timing` 和同程序子入口。父子核对程序、进程 ID、启动时间和管道对端；子进程在连接前构建固定一万／十万文件树，再用现有编码器直接向管道写入，父进程并发用现有读取器建树。
++- 每档三次，记录写入总时长、写入及刷新调用累计、读取总时长、读取调用累计和写读重叠；固定输出不含路径、名称、身份或原始协议字节。两端调用时间含阻塞且重叠，不能相加当产品耗时，更不能推断 VSS 清理。
++- 错误路径检查清理未确认帧、取消终态帧、父端预取消、截断帧、非法 worker 参数与 stdout 容量边界；不把不完整结果纳入成功样本。修正 C82：假清理夹具在计时前创建，截断反例在三次样本后运行。原 C82 本地精确样本不再作最新口径。
++- 完成[写入端紧凑预验候选方案](../../docs/ntfs-compact-preflight-plan.md)，只做设计和核验门槛，未实现或默认启用。该候选不能从当前合成计时直接得到真实快扫提速结论。
++
++## 验证与限制
++
++Release 测试构建零警告。新跨进程入口成功，现有 bridge 45 项、wire 277 项通过；修正后的 C82 顺序入口也成功。成功样本核对两种大小、节点和文件夹数；失败/取消/截断不发布完成结果。测试仅证明这台机器上固定规模合成流的协议与计时边界，不测真实 VSS 删除、UAC 人工等待、提权助手或 DWM。
++
++C82 附加的主窗口计时检查仍因 `SplitContainer` 首次布局的 GDI 异常未通过。这是独立启动问题，不拿 C83 测试填补，另见本轮后续兼容记录。
++
++## 收尾
++
++无测试镜像、快照或本轮生成的个人数据。实际样本仅在本机核对，不提交原始日志；公开归档只保留范围与通过状态。可恢复补丁为 `changes.patch`，基线、文件 SHA-256 和隔离重放见 `patch-replay.json`。[计时口径](../../docs/ntfs-synthetic-streaming-plan.md) · [验证摘要](verification-summary.json)。
+diff --git a/iterations/2026-11-30-83-ntfs-synthetic-streaming/verification-summary.json b/iterations/2026-11-30-83-ntfs-synthetic-streaming/verification-summary.json
+new file mode 100644
+index 0000000..9892a69
+--- /dev/null
++++ b/iterations/2026-11-30-83-ntfs-synthetic-streaming/verification-summary.json
+@@ -0,0 +1,28 @@
++{
++  "revision": "ntfs-synthetic-streaming-verification-v1",
++  "baseline": "fcfe6a9",
++  "fixture_files": [10000, 100000],
++  "directories_per_size": 100,
++  "samples_per_size": 3,
++  "cross_process_same_user": true,
++  "production_wire_codec": true,
++  "private_pipe_identity_checked": true,
++  "complete_totals_verified": true,
++  "cleanup_failure_terminal_verified": true,
++  "cancel_terminal_and_pre_cancel_verified": true,
++  "mid_transfer_cancel_verified": false,
++  "truncated_transfer_rejected": true,
++  "worker_arguments_rejected_when_invalid": true,
++  "stdout_bound_verified": true,
++  "test_build_warnings": 0,
++  "bridge_checks_passed": 45,
++  "wire_checks_passed": 277,
++  "c82_revised_entry_passed": true,
++  "vss_cleanup_measured": false,
++  "elevation_measured": false,
++  "production_streaming_measured": false,
++  "stages_additive": false,
++  "personal_volume_accessed": false,
++  "snapshot_created": false,
++  "release_created": false
++}
+diff --git a/tests/NtfsSyntheticPipelineTiming.cs b/tests/NtfsSyntheticPipelineTiming.cs
+index db36659..817eb92 100644
+--- a/tests/NtfsSyntheticPipelineTiming.cs
++++ b/tests/NtfsSyntheticPipelineTiming.cs
+@@ -34,13 +34,16 @@ internal static class NtfsSyntheticPipelineTiming
+             var reader = new double[Samples];
+             int wireBytes = -1;
+             int wireFrames = -1;
++            byte[]? truncationSource = null;
+             for (int sample = 0; sample < Samples; sample++)
+             {
+                 token.ThrowIfCancellationRequested();
++                var cleanupFixture = new SyntheticCleanupFixture();
+                 long before = Stopwatch.GetTimestamp();
+-                bool cleaned = CloseSyntheticSource(out int cursorsClosed, out int sessionsClosed);
++                bool cleaned = cleanupFixture.Close();
+                 cleanup[sample] = Milliseconds(before);
+-                Require(cleaned && cursorsClosed == 2 && sessionsClosed == 1, "synthetic cleanup");
++                Require(cleaned && cleanupFixture.CursorsClosed == 2 && cleanupFixture.SessionsClosed == 1,
++                    "synthetic cleanup");
+ 
+                 before = Stopwatch.GetTimestamp();
+                 using var encoded = new MemoryStream();
+@@ -73,11 +76,16 @@ internal static class NtfsSyntheticPipelineTiming
+                     root.FolderCount == DirectoryCount && root.Size == tree.Size &&
+                     root.AllocatedSize == tree.AllocatedSize, "decoded totals");
+ 
+-                // A severed pipe cannot be mistaken for a completed result.
+-                if (sample == 0)
+-                    CheckTruncation(bytes, token);
++                if (sample == Samples - 1)
++                    truncationSource = bytes;
+             }
+ 
++            // Keep failure-path traffic outside all timed samples so it cannot
++            // perturb subsequent samples through GC or warmed pipe buffers.
++            byte[] completeBytes = truncationSource ?? throw new InvalidOperationException("Synthetic pipeline check failed: truncation source");
++            Require(completeBytes.Length > 0, "truncation source");
++            CheckTruncation(completeBytes, token);
++
+             Console.WriteLine(JsonSerializer.Serialize(new
+             {
+                 kind = "ntfs_synthetic_pipeline_v1",
+@@ -104,7 +112,7 @@ internal static class NtfsSyntheticPipelineTiming
+         return 0;
+     }
+ 
+-    private static DiskEntry BuildTree(int nodes, CancellationToken token)
++    internal static DiskEntry BuildTree(int nodes, CancellationToken token)
+     {
+         int files = nodes - DirectoryCount - 1, next = 0;
+         var root = new DiskEntry(RootPath, true)
+@@ -143,8 +151,9 @@ internal static class NtfsSyntheticPipelineTiming
+     private static void Warmup(CancellationToken token)
+     {
+         DiskEntry tree = BuildTree(DirectoryCount + 11, token);
+-        Require(CloseSyntheticSource(out int cursors, out int sessions) &&
+-            cursors == 2 && sessions == 1, "warmup cleanup");
++        var cleanupFixture = new SyntheticCleanupFixture();
++        Require(cleanupFixture.Close() && cleanupFixture.CursorsClosed == 2 &&
++            cleanupFixture.SessionsClosed == 1, "warmup cleanup");
+         using var encoded = new MemoryStream();
+         FastScanWire.WriteResult(encoded, tree, TimeSpan.Zero, Captured, token);
+         byte[] bytes = encoded.ToArray(), arrived = new byte[bytes.Length];
+@@ -159,18 +168,28 @@ internal static class NtfsSyntheticPipelineTiming
+     private static FileStorageInfo Storage(ulong slot, long logical, long allocated) =>
+         new(new FileIdentity(41, (3UL << 48) | slot, 0), allocated, 1, false, logical, Modified);
+ 
+-    private static bool CloseSyntheticSource(out int cursorsClosed, out int sessionsClosed)
++    private sealed class SyntheticCleanupFixture
+     {
+-        int cursors = 0, sessions = 0;
+-        var tracked = new HashSet<IDisposable>
++        private readonly HashSet<IDisposable> tracked;
++        private readonly Func<bool> closeSession;
++        internal int CursorsClosed { get; private set; }
++        internal int SessionsClosed { get; private set; }
++
++        internal SyntheticCleanupFixture()
+         {
+-            new ActionDisposable(() => cursors++),
+-            new ActionDisposable(() => cursors++)
+-        };
+-        bool confirmed = NtfsPersonalSnapshotSource.CloseTrackedCursorsAndSession(tracked,
+-            () => { sessions++; return true; });
+-        cursorsClosed = cursors; sessionsClosed = sessions;
+-        return confirmed && tracked.Count == 0;
++            tracked = new HashSet<IDisposable>
++            {
++                new ActionDisposable(() => CursorsClosed++),
++                new ActionDisposable(() => CursorsClosed++)
++            };
++            closeSession = () => { SessionsClosed++; return true; };
++        }
++
++        internal bool Close()
++        {
++            bool confirmed = NtfsPersonalSnapshotSource.CloseTrackedCursorsAndSession(tracked, closeSession);
++            return confirmed && tracked.Count == 0;
++        }
+     }
+ 
+     private static void CheckFailureAndCancellation()
+diff --git a/tests/NtfsSyntheticStreamingTiming.cs b/tests/NtfsSyntheticStreamingTiming.cs
+new file mode 100644
+index 0000000..f40022f
+--- /dev/null
++++ b/tests/NtfsSyntheticStreamingTiming.cs
+@@ -0,0 +1,359 @@
++using System.Diagnostics;
++using System.Diagnostics.CodeAnalysis;
++using System.IO.Pipes;
++using System.Reflection;
++using System.Security.Principal;
++using System.Text;
++using System.Text.Json;
++
++namespace DiskAtlas;
++
++// Test-apphost-only, same-user child. The fixture is wholly in memory: no
++// selected directory, volume, snapshot, elevated helper or product wire change.
++internal static class NtfsSyntheticStreamingTiming
++{
++    internal const string ParentArgument = "--ntfs-synthetic-streaming-timing";
++    internal const string WorkerArgument = "--ntfs-synthetic-streaming-worker";
++    private const string RootPath = @"B:\AsukaLens-Synthetic";
++    private const int Directories = 100;
++    private const int Samples = 3;
++    private const int MaximumWireBytes = 16 * 1024 * 1024;
++    private const string Success = "success";
++    private const string Truncated = "truncated";
++    private const string FailedCleanup = "failed-cleanup";
++    private const string Cancelled = "cancelled";
++    private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
++
++    internal static bool IsWorkerRequest(string[] args) => args.Length > 0 && args[0] == WorkerArgument;
++
++    internal static int Run()
++    {
++        Require(FastScanBridge.IsTimingHost(Environment.ProcessPath, Assembly.GetEntryAssembly()?.GetName().Name), "test apphost");
++        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
++        var rows = new List<object>();
++        foreach (int files in new[] { 10_000, 100_000 })
++        {
++            var writer = new double[Samples];
++            var pipeCalls = new double[Samples];
++            var reader = new double[Samples];
++            var readCalls = new double[Samples];
++            var overlap = new double[Samples];
++            long bytes = -1;
++            for (int sample = 0; sample < Samples; sample++)
++            {
++                var result = RunOne(files, Success, deadline.Token);
++                Require(result.Writer != null, "worker summary");
++                var worker = result.Writer;
++                if (bytes < 0) bytes = worker.Bytes;
++                Require(bytes == worker.Bytes, "stable wire length");
++                writer[sample] = Ms(worker.WriterEnd - worker.WriterStart);
++                pipeCalls[sample] = Ms(worker.WriteTicks + worker.FlushTicks);
++                reader[sample] = Ms(result.ReaderEnd - result.ReaderStart);
++                readCalls[sample] = Ms(result.ReadTicks);
++                overlap[sample] = Ms(Math.Max(0, Math.Min(worker.WriterEnd, result.ReaderEnd) -
++                    Math.Max(worker.WriterStart, result.ReaderStart)));
++            }
++            rows.Add(new
++            {
++                kind = "ntfs_synthetic_streaming_v1",
++                files, directories = Directories, samples = Samples, wire_bytes = bytes,
++                writer_total_ms = Stats(writer), writer_pipe_write_flush_calls_ms = Stats(pipeCalls),
++                reader_total_ms = Stats(reader), reader_pipe_read_calls_ms = Stats(readCalls),
++                writer_reader_overlap_ms = Stats(overlap),
++                same_user_child = true, actual_wire_codec = true, concurrent_streaming = true,
++                pipe_calls_include_blocking = true, pipe_calls_are_not_pure_transfer = true,
++                writer_reader_times_overlap = true, stages_additive = false,
++                production_streaming_measured = false, vss_cleanup_measured = false,
++                elevation_measured = false, personal_volume_accessed = false
++            });
++        }
++
++        // Invalid terminal paths run after timing so they cannot warm or perturb
++        // one of the three samples. None may publish a completed result.
++        RunOne(10_000, FailedCleanup, deadline.Token);
++        RunOne(10_000, Cancelled, deadline.Token);
++        RunOne(10_000, Truncated, deadline.Token);
++        using var preCancelled = new CancellationTokenSource();
++        preCancelled.Cancel();
++        bool rejected = false;
++        try { RunOne(10_000, Success, preCancelled.Token); }
++        catch (OperationCanceledException) { rejected = true; }
++        Require(rejected, "pre-cancel before pipe or child");
++        CheckWorkerArguments();
++        CheckOutputLimit();
++
++        foreach (var row in rows) Console.WriteLine(JsonSerializer.Serialize(row));
++        Console.WriteLine("PASS NTFS synthetic cross-process streaming: completion/failure/cancel/truncation; no volume or VSS");
++        return 0;
++    }
++
++    internal static int RunWorker(string[] args)
++    {
++        if (args.Length != 6 || args[0] != WorkerArgument || !FastScanBridge.IsTimingHost(Environment.ProcessPath,
++                Assembly.GetEntryAssembly()?.GetName().Name) || !FastScanBridge.ValidPipeName(args[1]) ||
++            !int.TryParse(args[2], out int parentId) || parentId <= 0 ||
++            !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0 ||
++            !int.TryParse(args[4], out int files) || files is not (10_000 or 100_000) ||
++            args[5] is not (Success or FailedCleanup or Cancelled or Truncated)) return 2;
++        try
++        {
++            using var parent = Process.GetProcessById(parentId);
++            string own = Environment.ProcessPath ?? "";
++            if (parent.StartTime.ToUniversalTime().Ticks != parentTicks ||
++                !string.Equals(parent.MainModule?.FileName, own, StringComparison.OrdinalIgnoreCase)) return 2;
++            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
++            // Build the fixture before connecting. Otherwise the parent's
++            // measured reader interval includes this unrelated setup time.
++            DiskEntry? tree = args[5] is Success or Truncated
++                ? NtfsSyntheticPipelineTiming.BuildTree(files + Directories + 1, timeout.Token)
++                : null;
++            timeout.Token.ThrowIfCancellationRequested();
++            using var pipe = new NamedPipeClientStream(".", args[1], PipeDirection.InOut,
++                PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
++            pipe.Connect(10_000);
++            if (!FastScanBridge.GetNamedPipeServerProcessId(pipe.SafePipeHandle, out uint serverPid) || serverPid != parentId)
++                return 2;
++            using var close = timeout.Token.Register(() => { try { pipe.Dispose(); } catch { } });
++            switch (args[5])
++            {
++                case FailedCleanup:
++                    FastScanWire.WriteFailure(pipe, FastScanWireError.CleanupUnconfirmed, false, timeout.Token);
++                    return 0;
++                case Cancelled:
++                    FastScanWire.WriteFailure(pipe, FastScanWireError.Cancelled, true, timeout.Token);
++                    return 0;
++            }
++            Require(tree != null, "synthetic tree prepared");
++            if (args[5] == Truncated)
++            {
++                using var encoded = new MemoryStream();
++                FastScanWire.WriteResult(encoded, tree, TimeSpan.Zero, Captured, timeout.Token);
++                byte[] bytes = encoded.ToArray();
++                Require(bytes.Length is > 1 and <= MaximumWireBytes, "truncated fixture budget");
++                pipe.Write(bytes.AsSpan(0, bytes.Length - 1));
++                pipe.Flush();
++                return 0;
++            }
++            using var meter = new WriteMeter(pipe);
++            long start = Stopwatch.GetTimestamp();
++            FastScanWire.WriteResult(meter, tree, TimeSpan.Zero, Captured, timeout.Token);
++            long end = Stopwatch.GetTimestamp();
++            Require(meter.Bytes is > 0 and <= MaximumWireBytes && meter.WriteCalls > 0 &&
++                meter.FlushCalls > 0 && meter.FirstWrite >= start && meter.LastWrite <= end &&
++                meter.WriteTicks + meter.FlushTicks <= end - start, "writer measurement");
++            Console.WriteLine(JsonSerializer.Serialize(new WorkerReport("ntfs_synthetic_stream_worker_v1", files,
++                Stopwatch.Frequency, start, end, meter.FirstWrite, meter.LastWrite,
++                meter.WriteTicks, meter.FlushTicks, meter.Bytes, meter.WriteCalls, meter.FlushCalls)));
++            return 0;
++        }
++        catch
++        {
++            // This worker has no private source; still avoid exception text or paths.
++            Console.Error.WriteLine("FAIL synthetic stream worker");
++            return 2;
++        }
++    }
++
++    private static Probe RunOne(int files, string mode, CancellationToken cancellation)
++    {
++        cancellation.ThrowIfCancellationRequested();
++        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
++        timeout.CancelAfter(TimeSpan.FromSeconds(30));
++        var token = timeout.Token;
++        string pipeName = "AsukaLens.Ntfs." + Guid.NewGuid().ToString("N");
++        using var server = FastScanBridge.CreatePipe(pipeName);
++        using var close = token.Register(() => { try { server.Dispose(); } catch { } });
++        using var parent = Process.GetCurrentProcess();
++        var start = new ProcessStartInfo(Environment.ProcessPath!)
++        {
++            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true
++        };
++        start.ArgumentList.Add(WorkerArgument);
++        start.ArgumentList.Add(pipeName);
++        start.ArgumentList.Add(parent.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
++        start.ArgumentList.Add(parent.StartTime.ToUniversalTime().Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
++        start.ArgumentList.Add(files.ToString(System.Globalization.CultureInfo.InvariantCulture));
++        start.ArgumentList.Add(mode);
++        Process? child = null;
++        Task<string>? output = null;
++        try
++        {
++            child = Process.Start(start) ?? throw new InvalidOperationException("synthetic child start");
++            output = ReadBoundedOutput(child.StandardOutput.BaseStream, token);
++            var connected = server.WaitForConnectionAsync(token);
++            Require(connected.Wait(TimeSpan.FromSeconds(25), token), "synthetic child connect timeout");
++            connected.GetAwaiter().GetResult();
++            Require(FastScanBridge.GetNamedPipeClientProcessId(server.SafePipeHandle, out uint pid) && pid == child.Id,
++                "synthetic child identity");
++
++            using var meter = new ReadMeter(server);
++            long readerStart = Stopwatch.GetTimestamp();
++            FastScanWireEvent? message = null;
++            bool malformed = false;
++            try { message = new FastScanWireReader(meter, RootPath).Read(token); }
++            catch (FastScanWireException) when (mode == Truncated) { malformed = true; }
++            long readerEnd = Stopwatch.GetTimestamp();
++            token.ThrowIfCancellationRequested();
++            if (mode == Success)
++            {
++                Require(message is { Kind: FastScanWireEventKind.Completed, CleanupConfirmed: true } &&
++                    message.Result?.Root is { } root && root.FileCount == files && root.FolderCount == Directories &&
++                    root.Size == (long)(files / 10) * (32 + 8 * 1024) &&
++                    root.AllocatedSize == (long)(files / 10) * 8 * 4096 && root.UnknownAllocationFiles == 0,
++                    "streamed totals");
++            }
++            else if (mode == FailedCleanup)
++                Require(message is { Kind: FastScanWireEventKind.Failure, Error: FastScanWireError.CleanupUnconfirmed,
++                    CleanupConfirmed: false }, "cleanup failure terminal");
++            else if (mode == Cancelled)
++                Require(message is { Kind: FastScanWireEventKind.Failure, Error: FastScanWireError.Cancelled,
++                    CleanupConfirmed: true }, "cancel terminal");
++            else Require(malformed && message == null, "truncated transfer rejected");
++
++            child.WaitForExitAsync(token).GetAwaiter().GetResult();
++            string stdout = output.GetAwaiter().GetResult();
++            Require(child.ExitCode == 0, "synthetic child exited");
++            if (mode != Success)
++            {
++                Require(stdout.Length == 0, "failure emitted no timing");
++                return new(null, readerStart, readerEnd, meter.ReadTicks);
++            }
++            Require(Encoding.UTF8.GetByteCount(stdout) is > 0 and <= 2048, "bounded worker report");
++            var worker = JsonSerializer.Deserialize<WorkerReport>(stdout.Trim());
++            Require(worker is { Kind: "ntfs_synthetic_stream_worker_v1" } && worker.Files == files &&
++                worker.Frequency == Stopwatch.Frequency && worker.WriterStart > 0 &&
++                worker.FirstWrite >= worker.WriterStart && worker.LastWrite <= worker.WriterEnd &&
++                worker.WriterEnd >= worker.WriterStart && worker.Bytes == meter.Bytes &&
++                worker.Bytes is > 0 and <= MaximumWireBytes && worker.WriteCalls > 0 &&
++                worker.FlushCalls > 0 && worker.WriteTicks >= 0 && worker.FlushTicks >= 0 &&
++                worker.WriteTicks + worker.FlushTicks <= worker.WriterEnd - worker.WriterStart &&
++                meter.ReadTicks >= 0 && meter.ReadTicks <= readerEnd - readerStart,
++                "cross-process report contract");
++            return new(worker, readerStart, readerEnd, meter.ReadTicks);
++        }
++        finally
++        {
++            server.Dispose();
++            if (child != null)
++            {
++                try { if (!child.HasExited) child.Kill(entireProcessTree: true); } catch { }
++                try { child.WaitForExit(5000); } catch { }
++                child.Dispose();
++            }
++            if (output is { IsFaulted: true }) _ = output.Exception;
++        }
++    }
++
++    private static async Task<string> ReadBoundedOutput(Stream stream, CancellationToken token)
++    {
++        byte[] buffer = new byte[2049];
++        int received = 0;
++        while (true)
++        {
++            int count = await stream.ReadAsync(buffer.AsMemory(received), token).ConfigureAwait(false);
++            if (count == 0) break;
++            received += count;
++            if (received == buffer.Length) throw new InvalidDataException("synthetic stdout budget");
++        }
++        return Encoding.UTF8.GetString(buffer, 0, received);
++    }
++
++    private static void CheckWorkerArguments()
++    {
++        string validName = "AsukaLens.Ntfs." + new string('a', 32);
++        Require(RunWorker([WorkerArgument]) == 2 &&
++            RunWorker([WorkerArgument, "wrong", "1", "1", "10000", Success]) == 2 &&
++            RunWorker([WorkerArgument, validName, "1", "1", "10001", Success]) == 2 &&
++            RunWorker([WorkerArgument, validName, "1", "1", "10000", "unknown"]) == 2 &&
++            RunWorker([WorkerArgument, validName, "0", "1", "10000", Success]) == 2,
++            "strict synthetic worker arguments");
++    }
++
++    private static void CheckOutputLimit()
++    {
++        using var exact = new MemoryStream(new byte[2048], writable: false);
++        Require(ReadBoundedOutput(exact, default).GetAwaiter().GetResult().Length == 2048,
++            "exact worker output budget");
++        using var oversized = new MemoryStream(new byte[2049], writable: false);
++        bool rejected = false;
++        try { _ = ReadBoundedOutput(oversized, default).GetAwaiter().GetResult(); }
++        catch (InvalidDataException) { rejected = true; }
++        Require(rejected, "excess worker output rejected");
++    }
++
++    private static double Ms(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
++    private static object Stats(double[] values)
++    {
++        var sorted = values.Order().ToArray();
++        return new { median = sorted[1], min = sorted[0], max = sorted[2] };
++    }
++    private static void Require([DoesNotReturnIf(false)] bool condition, string reason)
++    { if (!condition) throw new InvalidOperationException("Synthetic stream check failed: " + reason); }
++
++    private sealed record WorkerReport(string Kind, int Files, long Frequency, long WriterStart, long WriterEnd,
++        long FirstWrite, long LastWrite, long WriteTicks, long FlushTicks, long Bytes, int WriteCalls, int FlushCalls);
++    private sealed record Probe(WorkerReport? Writer, long ReaderStart, long ReaderEnd, long ReadTicks);
++
++    private sealed class ReadMeter(Stream inner) : Stream
++    {
++        internal long Bytes { get; private set; }
++        internal long ReadTicks { get; private set; }
++        public override bool CanRead => true;
++        public override bool CanSeek => false;
++        public override bool CanWrite => false;
++        public override long Length => throw new NotSupportedException();
++        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
++        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
++        public override int Read(Span<byte> buffer)
++        {
++            long start = Stopwatch.GetTimestamp();
++            int read;
++            try { read = inner.Read(buffer); }
++            finally { ReadTicks += Stopwatch.GetTimestamp() - start; }
++            Require(read >= 0 && Bytes <= MaximumWireBytes - read, "pipe read byte budget");
++            Bytes += read;
++            return read;
++        }
++        public override void Flush() => inner.Flush();
++        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
++        public override void SetLength(long value) => throw new NotSupportedException();
++        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
++    }
++
++    private sealed class WriteMeter(Stream inner) : Stream
++    {
++        internal long Bytes { get; private set; }
++        internal long WriteTicks { get; private set; }
++        internal long FlushTicks { get; private set; }
++        internal long FirstWrite { get; private set; }
++        internal long LastWrite { get; private set; }
++        internal int WriteCalls { get; private set; }
++        internal int FlushCalls { get; private set; }
++        public override bool CanRead => false;
++        public override bool CanSeek => false;
++        public override bool CanWrite => true;
++        public override long Length => throw new NotSupportedException();
++        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
++        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
++        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
++        public override void Write(ReadOnlySpan<byte> buffer)
++        {
++            Require(Bytes <= MaximumWireBytes - buffer.Length, "pipe write byte budget");
++            long start = Stopwatch.GetTimestamp();
++            if (FirstWrite == 0) FirstWrite = start;
++            try { inner.Write(buffer); }
++            finally { long end = Stopwatch.GetTimestamp(); WriteTicks += end - start; LastWrite = end; }
++            Bytes += buffer.Length;
++            WriteCalls++;
++        }
++        public override void Flush()
++        {
++            long start = Stopwatch.GetTimestamp();
++            try { inner.Flush(); }
++            finally { FlushTicks += Stopwatch.GetTimestamp() - start; }
++            FlushCalls++;
++        }
++        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
++        public override void SetLength(long value) => throw new NotSupportedException();
++    }
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 1d854fe..935938d 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -248,6 +248,14 @@ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
+     try { return NtfsSyntheticPipelineTiming.Run(); }
+     catch { Console.Error.WriteLine("FAIL synthetic pipeline; no private details emitted"); return 1; }
+ }
++if (NtfsSyntheticStreamingTiming.IsWorkerRequest(args))
++    return NtfsSyntheticStreamingTiming.RunWorker(args);
++if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.ParentArgument)
++{
++    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic streaming arguments"); return 1; }
++    try { return NtfsSyntheticStreamingTiming.Run(); }
++    catch { Console.Error.WriteLine("FAIL synthetic streaming; no private details emitted"); return 1; }
++}
+ if (args.Length == 1 && args[0] == "--ntfs-personal-index-tests")
+ {
+     try { int n = DiskAtlas.NtfsPrototype.NtfsPersonalIndexTests.Run(); Console.WriteLine($"PASS personal index: {n}; synthetic only"); return 0; }
