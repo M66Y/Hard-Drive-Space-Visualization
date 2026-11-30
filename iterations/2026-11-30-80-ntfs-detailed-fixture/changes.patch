@@ -1,0 +1,109 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index fde3d5129cf8fbe80be984f94d668bee0916554c..2c9af6199342d5b44c09216e993fd04bed285e37 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,4 +1,11 @@
+ # AsukaLens 开发检查点
++## 当前 C80：十万合成文件详细对照完成（2026-11-30）
++
++基线07eded4，工作区起始干净。按用户本轮授权新建/格式化一枚1GiB隔离VHD、十万合成文件、最多两个短时VSS及既定原始页预算，按详细快扫/普通/普通/详细快扫跑完。两次快扫均成功、无回退，三组相邻结果一致；快照清理、镜像卸载/删除由脚本及本机检查确认。本轮权限已用完。
++
++本组普通扫描两次均更快。详细报告显示两次各对夹具一万个非空驻留文件补查，其他原因位为零；索引最终汇总和来源/快照目录核验很短，权限启动、VSS创建、补查及剩余目录/读取/清理都应考虑。人工确认无法从系统启动单独拆出。即使数学扣除整个启动、快照、补查区间，快扫仍较配对普通扫描慢。精确时间和资源仅本机忽略目录 artifacts/product-timing-fixture-C80/live-summary.json，公开见iterations/2026-11-30-80-ntfs-detailed-fixture。
++
++本轮仅补文档、归档和项目记忆；无扫描代码/默认策略改动、未打包。下一步先只读核对目录范围核验、MFT读取及清理/传输是否重复工作，再提出保留一致性和权限边界的优化方案。再读真实卷需新范围。
+ ## 当前 C79：详细计时与补查归因完成（2026-11-28）
+ 
+ 基线 f07105e。接续C77/C78合并实现测试入口：助手内原路径核验/VSS准备/VSS创建/快照目录核验五段（含索引收尾）、唯一对象七位原因组合。普通软件及旧计时不采集，祖先默认/特殊补查/界面不改。详细报告仅在清理确认且完整结果解码后交付，失败不伪造完整诊断；补齐清理已知时的后续失败处理。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 0711794f4210eb2b7d655f2a7a16205d999c1f8c..011e62d918f9f970c846f06f2f18059a41ffe4eb 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-11-30 C80：十万合成文件详细FOOF通过、结果相同且测试盘/快照清理确认。非空驻留补查是唯一补查原因，但单点优化不足以让该组快扫领先；优先只读核对目录/读取/清理重复工作后再定改动。人工权限等待不可拆分，新的真实卷许可不继承。见 iterations/2026-11-30-80-ntfs-detailed-fixture。
+ - 2026-11-28 C79：将C77/C78建议合并为测试专用详细计量，不以未验证的归因修改产品算法。五段时间与七位补查组合可选启用，默认不采集；失败不伪造零或完整报告。诊断后结果失败仍保留已确认清理，脚本端严格白名单重算。新真实卷许可另行确认，无发布。见 iterations/2026-11-28-79-ntfs-detailed-timing。
+ 
+ - 2026-11-27 C75：十万文件 FOOF 前三轮完成且已有相邻比较一致，第四轮快扫权限拒绝，整组不可用于反向配对。工具先保留镜像，管理员确认该卷无残留快照后卸载并删除测试盘。继续现有默认，后续授权独立。见 iterations/2026-11-27-75-ntfs-product-timing-counterbalanced。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index b3d31d6b6c62a8f19d71320f44a284043202b11a..f69f6470d7f89c8990603baa00076c1f0c00c6ee 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,11 @@
+ # 后续开发计划
+ 
++## C80 详细对照完成后的下一步（2026-11-30）
++
++十万合成文件的四轮详细对照已完成，三组相邻结果一致。补查原因集中在非空驻留小文件，最终索引汇总不是主耗时；来源验证和快照目录核验也很短。权限启动含人工等待，VSS 创建、补查、目录范围核验、元信息读取及清理/传输都在关键路径上。即使数学上删掉启动、快照和补查三整个区间，这组快扫的剩余时间仍高于配对普通扫描，因此只改一处无法达到整组领先。
++
++下一轮建议先只读核查目录范围核验、MFT读取及清理/传输是否重复做工作，并用现有数据和代码估算可节省的上限；再给出保留快照一致性、权限边界和统计口径的具体优化方案。不能用两次实验推断其他磁盘或稳定提速。个人卷或再次建盘仍须另行确定当轮范围。[C80 记录](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md)
++
+ ## C79 下一步：一次详细隔离盘诊断（2026-11-28）
+ 
+ C78 建议的内部计时、补查归因和索引收尾已合并实现。下一步用一次隔离盘诊断获取五段耗时和补查原因分布，并检查结果一致、快照清理及测试盘回收。现有脚本支持一万文件 FO 或十万文件 FOOF；选择规模时合并说明预算与授权，不把工具准备拆成多轮确认。该轮用于定位可优化的工作，不重复同快照逐项审计，也不据单组宣称稳定提速。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 6dff5966371c8a4a9eb3fe6b561fcedfa774f300..37ef3757383f4108c9533581d87372569ba0ba8a 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C80 十万合成文件详细对照完成（2026-11-30）
++
++按本轮授权，在新建并格式化的 1 GiB 隔离 VHD 上以“详细快扫、普通、普通、详细快扫”完成四轮。三组相邻结果一致，快扫没有回退；两次临时快照清理、虚拟盘卸载与本轮镜像删除均已确认。这批数据上，普通扫描仍比快扫快。两次快扫均只对夹具中的非空驻留小文件做大小补查；来源验证和索引收尾开销很小，较长区间分布在权限启动、VSS 创建、补查及其余目录/读取/清理工作。实际用时和资源摘要仅留本机。[C80 归档](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md) · [测量口径](ntfs-product-timing.md#c79-可选的助手内部诊断)
++
+ ## C79 详细计时工具已接通（2026-11-28）
+ 
+ 测试入口现可单独计量原路径核验、VSS 准备与创建、快照目录核验及索引收尾，并按唯一对象记录七类补查原因的重叠组合。普通软件、祖先验证默认选择、特殊文件处理和界面保持现状；新报告无名称、路径或原始页。合成检查与相关回归已通过，新字段的真实卷耗时仍待当轮授权后采集，本轮没有建盘或快照，也没有打包发布。[诊断口径](ntfs-product-timing.md#c79-可选的助手内部诊断) · [归档](../iterations/2026-11-28-79-ntfs-detailed-timing/README.md)
+diff --git a/iterations/2026-11-30-80-ntfs-detailed-fixture/README.md b/iterations/2026-11-30-80-ntfs-detailed-fixture/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..450924c550aaabad351293543ba7b1868c6be861
+--- /dev/null
++++ b/iterations/2026-11-30-80-ntfs-detailed-fixture/README.md
+@@ -0,0 +1,19 @@
++# C80 十万合成文件详细快扫对照
++
++2026-11-30，代码基线 `07eded4`。用户本轮明确授权新建并格式化一枚 1 GiB 隔离 VHD，生成十万合成文件，按“详细快扫、普通、普通、详细快扫”测试，仅在该测试盘依次创建最多两个临时 VSS，并使用已约定的读取上限。未扫描个人卷，未改软件或发行包。
++
++## 实际结果
++
++普通权限主窗完成全部四轮，两次快扫均返回详细报告、没有回退。三组相邻结果的范围、对象身份、文件大小、实际占用和排除项一致。两个快照的清理已由工具确认；随后测试盘卸载、本轮镜像删除完成。另查 `artifacts` 中本轮没有留下夹具目录或 VHD 文件。精确耗时、资源和原因桶的本机摘要保存在忽略目录 `artifacts/product-timing-fixture-C80/live-summary.json`，未加入仓库。
++
++在这批十万固定文件上，两次普通扫描均快于快扫。快扫每次都补查了夹具中的一万非空驻留小文件，七类原因位仅“驻留数据占用”出现；硬链接和其他文件没有产生额外补查。助手内的原路径与快照目录核验、并行结束后的索引汇总均较短。主要可见成本来自请求管理员权限与启动、VSS 创建、驻留占用补查，目录范围核验、原始元信息读取和清理/结果传输也各占一段。
++
++人工确认时间与系统启动仍混在一个客户端区间；快扫的详细计量有少量自身开销，不能与历史不带详细模式的数字直接当作前后优化对照。即使将启动、整个快照阶段和整个补查阶段从本组总时间做数学扣减，剩余快扫仍高于对应普通扫描；这是寻找优化方向的上限估算，不代表可以真的删除这些一致性工作。单组隔离盘不证明其他卷上的固定速度关系。
++
++## 核对与收尾
++
++测试包装器对结果做固定 schema、模式顺序、详细报告、三组比较和快照清理状态校验后才接受成功；本轮再次独立解析本机摘要，核对两个快扫各有 128 桶报告、两个普通扫描没有报告、桶总数等于唯一补查对象数，以及 `detached`、`cleanup_completed`、`snapshot_cleanup_confirmed` 均为 true。私有结果由 `artifacts` 根目录移入 C80 忽略目录，源文件已移除，没有重复保留。新镜像和临时快照已清理。本轮没有代码改动，因此没有重新构建、运行合成回归或生成发布资产。
++
++下一步先核对目录范围核验、MFT 读取和清理/传输中是否有重复工作，再决定优化范围。新一轮 VHD、VSS 或个人磁盘读取需另行确定范围。
++
++[公开验收摘要](verification-summary.json) · [可恢复文档补丁](changes.patch) · [补丁重放](patch-replay.json)
+diff --git a/iterations/2026-11-30-80-ntfs-detailed-fixture/verification-summary.json b/iterations/2026-11-30-80-ntfs-detailed-fixture/verification-summary.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..c5d0c2165e2626f12e3999ab958b7f6a400e6517
+--- /dev/null
++++ b/iterations/2026-11-30-80-ntfs-detailed-fixture/verification-summary.json
+@@ -0,0 +1,21 @@
++{
++  "revision": "ntfs-detailed-fixture-verification-v1",
++  "baseline": "07eded4",
++  "fixture_files": 100000,
++  "order": "FOOF",
++  "status": "product_timing_compared",
++  "fast_samples_complete": 2,
++  "ordinary_samples_complete": 2,
++  "fast_fallback": false,
++  "adjacent_comparisons": 3,
++  "all_equal": true,
++  "details_present_for_fast_only": true,
++  "supplement_reason_category": "ResidentAllocationOnly",
++  "snapshot_cleanup_confirmed": true,
++  "detached": true,
++  "cleanup_completed": true,
++  "new_fixture_directory_remaining": false,
++  "new_vhd_file_remaining": false,
++  "personal_volume_scanned": false,
++  "release_created": false
++}
