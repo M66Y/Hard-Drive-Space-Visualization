@@ -1,5 +1,9 @@
 # AsukaLens 项目现状
 
+## C98 NTFS 完整扫描收益上限只读审查（2026-12-01）
+
+对照 [C80 四轮](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md)、[C92 六轮](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)与 [C97 同快照](../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)证据后，暂不为祖先复用候选重建完整主窗口计时入口或测试盘：C80 的固定十万文件夹具中，即使数学上去掉快扫的权限启动、整个快照和整个 Native 补查阶段，剩余仍慢于普通完整扫描；C97 只验证了补查段结果与属性调用减少，耗时受先后顺序影响。该上限不代表其他磁盘的速度。正式快扫、界面和发行包未改；本项没有扫描或卷操作。[审查记录](../iterations/2026-12-01-98-ntfs-benefit-bound/README.md)
+
 ## C97 Native 补查同快照隔离盘对照（2026-12-01）
 
 测试程序集现有固定的 `--ntfs-native-supplement-live` 入口，只接受本项目新建夹具清单；提权后的 worker 再核验 VHD 归属、NTFS 卷、标记及所选根。每份 VSS 只读取一次目录、位图和 MFT，再在**同一快照**内对最多 20,000 个唯一 Native 补查对象分别运行原核验与祖先复用候选，核对身份、类型、删除状态、文件大小、实际占用、链接数和修改时间。原路径与候选的叶元信息句柄均独立打开、读取、释放；异常、取消、超限、来源失效或清理不明不能发布匹配结果。测试专用入口不改变正式程序、默认快扫和界面。[C97 方案与结果](ntfs-native-supplement-live-plan.md) · [迭代归档](../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)

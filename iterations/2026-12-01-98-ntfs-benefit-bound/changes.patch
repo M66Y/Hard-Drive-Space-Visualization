@@ -1,0 +1,79 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 5f57820..28621d5 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C98：NTFS 完整扫描收益上限只读审查（2026-12-01）
++
++基线 `9607226`。C80／C92 固定十万文件夹具均显示普通扫描更快；C80 即使数学上扣去权限启动、整个快照与整个 Native 补查阶段，快扫剩余仍高于普通。C97 仅证明同快照结果一致和祖先属性查询减少，补查耗时受顺序影响。因此暂不开发完整主窗口祖先候选计时入口或新建测试盘，不切正式默认。此项未扫描、建盘或改产品；下一步先只读评审更大阶段的可优化上限，独立 C57/DIB 当前 DPI 专项可并行核查。C97 卷读取许可不延续。[C98 记录](../../../../iterations/2026-12-01-98-ntfs-benefit-bound/README.md)。提交与推送以 Git 实查为准。
++
+ ## 当前 C97：Native 补查同快照隔离盘对照完成（2026-12-01）
+ 
+ 基线 `104d27e`；用户批准的[本轮边界](../../../../docs/ntfs-native-supplement-live-plan.md)是一枚新建并格式化的 1 GiB 隔离 VHD、约十万合成文件、最多两份依次清理的 VSS，每份最多 1,048,576 入口、1 GiB＋2 MiB 原始页、65,536 次 raw 请求、20,000 个唯一 Native 对象。不读个人卷。测试专用同快照对照与提权后夹具复核已完成，新合成 40,254 项、脚本证据修正后 42 项及相关回归、双 Release 构建通过。真实两份快照各 10,000 对象，逐项结果一致、各路叶句柄打开＝释放＝10,000；原路径每轮 20,000 次祖先属性查询，候选 1,168／1,206。耗时顺序影响明显，只能作为 Native 分段样本，不能宣称产品提速。两份快照与 VHD 均确认清理，夹具目录无残留；正式快扫和界面未改，未发布。实测脚本成功报告曾因退出码表漏状态而返回 1，随后无卷合成修正并通过，未重跑盘。下一步先只读评审是否值得做完整主窗口同条件对照；新卷、VSS、raw 权限需另行确认。最终提交推送以 Git 实查为准。[C97 归档](../../../../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 72d7090..69265b8 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C98：暂不只为 Native 补查祖先复用候选开发完整主窗口对照或重复十万文件 VHD。理由是 C80 固定夹具中即使数学上扣掉权限启动、整个快照和整个补查阶段，快扫仍慢于普通；C92 普通扫描也领先，C97 的补查段虽减少属性调用但时间受顺序影响。先找更大成本与收益上限，正式默认不变。旧样本不能外推其他卷；任何新卷/VSS/raw 操作另定本轮范围。见 iterations/2026-12-01-98-ntfs-benefit-bound/。
++
+ - 2026-12-01 C97：测试专用 Native 补查在一份私有快照内分别运行原核验与祖先复用，逐唯一对象核对身份、类型、删除状态、两种大小、链接及修改时间；20,000 对象测试硬上限在队列前生效。提权 worker 复核本轮自有 VHD、卷、标记和数据根，失败或清理未知不产生成功结果。自有隔离盘两种先后顺序各 10,000 对象均匹配、叶句柄释放成对，祖先属性查询显著减少；但 Native 阶段耗时明显受先后和缓存影响，又未测完整主窗与普通扫描，所以维持候选仅测试可选，不改正式快扫。下一项先只读评审完整产品对照价值，新的卷读取须新授权。详见 docs/ntfs-native-supplement-live-plan.md、iterations/2026-12-01-97-ntfs-native-pair-live/。
+ - 2026-12-01 C96：仅在测试宿主显式启用 Native 大小补查祖先复用，真实来源适配器只由私有 VSS owner 创建，固定同一次扫描入口交来的清单实例、来源代际、选中快照根与根身份。每个叶继续实际元信息句柄核验，取消和清理先使证明失效；正式 `LookupSize` 和默认快扫保持原样。理由是 C95 只证明合成回调减少，尚缺真实来源所有权和失败恢复接线；本轮先用合成绑定/关闭反例守住边界，不拿它替代 VHD/VSS 验收或宣传提速。真实隔离盘须另定预算和许可。见 docs/ntfs-native-supplement-ancestor-plan.md、iterations/2026-12-01-96-ntfs-native-source-adapter/。
+ - 2026-12-01 C95：只在测试程序集实现 Native 大小补查祖先证明纯合成候选；必须有根到父的完整同来源/同租约证明才跳过其属性回调，任一祖先未命中或数量／字符预算达到上限即走原完整核验。叶属性、路径、模拟打开与权威元信息核验、失败失效和取消不减。选择这条路是因为十万文件样本的一万次非空驻留补查具有共同父目录重复查询，但先用合成反例守正确性，不能据回调30000→10200推断实际速度；正式快扫不切换。真实来源适配与隔离盘范围后续另行确认。依据 docs/ntfs-native-supplement-ancestor-plan.md、iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 593b936..d88eaa9 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C98 之后：先找完整快扫中更大的成本（2026-12-01）
++
++[收益上限审查](../iterations/2026-12-01-98-ntfs-benefit-bound/README.md)认为，现有固定夹具证据不支持只为 Native 祖先复用候选再建完整主窗口 F／候选／普通对照工具和测试盘。下一项先只读核对目录与原始读取、快照建立和清理、结果交付与发布各阶段的上限及安全边界，找出值得实施的单一改动；若仍要新建卷、VSS、读取原始页或切换产品默认，另给具体方案并取得当轮授权。C57/DIB 当前 DPI 专项独立排查。
++
+ ## C97 之后：先评审是否值得做完整产品耗时对照（2026-12-01）
+ 
+ [C97 隔离盘对照](ntfs-native-supplement-live-plan.md)已证明在自建 1 GiB NTFS 测试卷、两份短时快照内，原核验与祖先复用候选逐对象一致且叶句柄成对释放；每轮 10,000 个唯一补查对象，候选的祖先属性查询明显减少。两种顺序的 Native 阶段耗时差异受缓存与预热显著影响，不能由此推断主窗口完整扫描稳定更快，更不能宣称接近 WizTree。正式快扫和普通扫描保持当前实现，候选仅测试可选。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 214530e..80b103e 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C98 NTFS 完整扫描收益上限只读审查（2026-12-01）
++
++对照 [C80 四轮](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md)、[C92 六轮](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)与 [C97 同快照](../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)证据后，暂不为祖先复用候选重建完整主窗口计时入口或测试盘：C80 的固定十万文件夹具中，即使数学上去掉快扫的权限启动、整个快照和整个 Native 补查阶段，剩余仍慢于普通完整扫描；C97 只验证了补查段结果与属性调用减少，耗时受先后顺序影响。该上限不代表其他磁盘的速度。正式快扫、界面和发行包未改；本项没有扫描或卷操作。[审查记录](../iterations/2026-12-01-98-ntfs-benefit-bound/README.md)
++
+ ## C97 Native 补查同快照隔离盘对照（2026-12-01）
+ 
+ 测试程序集现有固定的 `--ntfs-native-supplement-live` 入口，只接受本项目新建夹具清单；提权后的 worker 再核验 VHD 归属、NTFS 卷、标记及所选根。每份 VSS 只读取一次目录、位图和 MFT，再在**同一快照**内对最多 20,000 个唯一 Native 补查对象分别运行原核验与祖先复用候选，核对身份、类型、删除状态、文件大小、实际占用、链接数和修改时间。原路径与候选的叶元信息句柄均独立打开、读取、释放；异常、取消、超限、来源失效或清理不明不能发布匹配结果。测试专用入口不改变正式程序、默认快扫和界面。[C97 方案与结果](ntfs-native-supplement-live-plan.md) · [迭代归档](../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)
+diff --git a/iterations/2026-12-01-98-ntfs-benefit-bound/README.md b/iterations/2026-12-01-98-ntfs-benefit-bound/README.md
+new file mode 100644
+index 0000000..276a35e
+--- /dev/null
++++ b/iterations/2026-12-01-98-ntfs-benefit-bound/README.md
+@@ -0,0 +1,19 @@
++# C98 NTFS 祖先复用的完整扫描收益上限审查
++
++日期：2026-12-01。基线：`9607226`。本项是只读评审，没有运行扫描、创建 VHD／VSS、读取原始页、修改软件或生成发行包。用户要求每完成一项后留下记录。
++
++## 核对与判断
++
++- [C97 同快照对照](../2026-12-01-97-ntfs-native-pair-live/README.md)证明测试卷中每轮 10,000 个 Native 补查对象的两路结果一致，候选明显减少祖先属性查询；两种先后顺序的耗时相差很大。它测的是 **Native 补查段**，没有主窗口完整总时长或普通扫描基线。
++- [C80 十万文件四轮对照](../2026-11-30-80-ntfs-detailed-fixture/README.md)的两次普通扫描均快于快扫。即使从快扫总时长做不可能实现的数学扣减，去掉权限启动、整个快照阶段和整个补查阶段，剩余仍高于配对普通扫描。因此只优化祖先属性查询，无法据这组夹具推断整次快扫会领先。
++- [C92 六轮对照](../2026-11-30-92-ntfs-compact-live-comparison/README.md)中两次普通扫描也快于所有旧快扫／紧凑写入候选样本。它支持谨慎取舍，但同样只代表当时的固定夹具和机器负载。
++
++**决定：暂不为 C97 候选开发完整主窗口对照入口或再建一枚测试盘，也不切换正式快扫。**先审现有阶段中更大的成本与可优化上限，再决定投入。C97 的真实卷许可已结束，不能用这份审查续用。
++
++## 若将来重新评估
++
++完整对照需新建测试专用祖先复用路线，避免把现有 `FCOOCF` 中的 `C` 误当作本候选；固定夹具要交替运行旧快扫、候选和普通完整扫描。每轮需核相同范围、身份、两种大小、排除项、硬链接、失败回退、快照清理及资源；主窗口总时长要区分人工管理员确认与系统启动，并报告权限助手、VSS、原始读取、Native 补查、交付和发布阶段。先给出新的卷容量、快照次数、原始页预算与清理方案，再取得当轮授权。
++
++## 验证与收尾
++
++核对了上述公开归档、[计时口径](../../docs/ntfs-product-timing.md)、测试工具中的 F/C/O 语义和 C97 测试专用入口。旧样本的数学上限不是可实现的加速方案，也不外推到其他目录、个人卷或整盘。此项没有运行构建或回归，因为未改代码；没有生成本机测试夹具。公开记录不含本机原始报告、私人路径、文件名或原始 NTFS 页。本目录的 `changes.patch` 与 `patch-replay.json` 在提交收尾时生成。
