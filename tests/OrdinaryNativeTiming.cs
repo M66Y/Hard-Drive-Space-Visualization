@@ -5,11 +5,17 @@ using System.Text.Json;
 namespace DiskAtlas;
 
 // Test-apphost-only read-only measurement over files this invocation creates.
-// Read-and-verify time excludes enumeration; full-scan time includes the whole scanner.
+// Read time excludes enumeration and per-file verification; full-scan time includes the whole scanner.
+// Open/close is an overlapping cost proxy, not a separately subtractable stage.
 internal static class OrdinaryNativeTiming
 {
     private const int FilesPerShape = 10_000;
     private const string OwnerMarker = "AsukaLensOrdinaryNativeTiming-v1";
+    private const uint ReadAttributes = 0x80;
+    private const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
+
+    private enum Measurement { Read, OpenClose, Full }
+    private readonly record struct OpenResult(int Fallbacks, int Failures);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CreateHardLinkW(string link, string existing, IntPtr reserved);
@@ -42,34 +48,69 @@ internal static class OrdinaryNativeTiming
                 VerifyScan(baseline);
                 var expected = Facts(baseline);
                 var files = Preenumerate(baseline);
-                ReadAll(files, deadline.Token);
+                Require(files.Length == FilesPerShape);
+                var snapshots = new StorageSnapshot[files.Length];
+                var successes = new bool[files.Length];
+                ReadAll(files, snapshots, successes, deadline.Token);
+                VerifyReads(files, snapshots, successes);
+                Require(OpenAll(files, deadline.Token).Failures == 0);
                 var warmScan = Scan(dataset, deadline.Token);
                 VerifyScan(warmScan);
                 Verify(Facts(warmScan), expected);
 
                 var native = new List<double>(4);
+                var openClose = new List<double>(4);
                 var complete = new List<double>(4);
-                bool[] order = shape == "flat"
-                    ? [true, false, false, true, true, false, false, true]
-                    : [false, true, true, false, false, true, true, false];
-                foreach (bool nativeFirst in order)
+                int fallbackCount = 0;
+                Measurement[] order = shape == "flat"
+                    ? [Measurement.Read, Measurement.OpenClose, Measurement.Full,
+                        Measurement.OpenClose, Measurement.Full, Measurement.Read,
+                        Measurement.Full, Measurement.Read, Measurement.OpenClose,
+                        Measurement.Read, Measurement.Full, Measurement.OpenClose]
+                    : [Measurement.Full, Measurement.OpenClose, Measurement.Read,
+                        Measurement.Read, Measurement.Full, Measurement.OpenClose,
+                        Measurement.OpenClose, Measurement.Read, Measurement.Full,
+                        Measurement.Full, Measurement.Read, Measurement.OpenClose];
+                foreach (Measurement measurement in order)
                 {
                     deadline.Token.ThrowIfCancellationRequested();
                     long start = Stopwatch.GetTimestamp();
                     ScanResult? scanned = null;
-                    if (nativeFirst) ReadAll(files, deadline.Token);
-                    else scanned = Scan(dataset, deadline.Token);
+                    OpenResult opened = default;
+                    switch (measurement)
+                    {
+                        case Measurement.Read: ReadAll(files, snapshots, successes, deadline.Token); break;
+                        case Measurement.OpenClose: opened = OpenAll(files, deadline.Token); break;
+                        case Measurement.Full: scanned = Scan(dataset, deadline.Token); break;
+                    }
                     double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-                    // Full-scan result checks are outside the timed call.
-                    if (nativeFirst) native.Add(elapsed);
-                    else { VerifyScan(scanned!); Verify(Facts(scanned!), expected); complete.Add(elapsed); }
+                    // The two result checks are outside their respective timed calls.
+                    switch (measurement)
+                    {
+                        case Measurement.Read:
+                            VerifyReads(files, snapshots, successes);
+                            native.Add(elapsed);
+                            break;
+                        case Measurement.OpenClose:
+                            Require(opened.Failures == 0);
+                            fallbackCount += opened.Fallbacks;
+                            openClose.Add(elapsed);
+                            break;
+                        case Measurement.Full:
+                            VerifyScan(scanned!);
+                            Verify(Facts(scanned!), expected);
+                            complete.Add(elapsed);
+                            break;
+                    }
                 }
-                Require(native.Count == 4 && complete.Count == 4);
-                native.Sort(); complete.Sort();
+                Require(native.Count == 4 && openClose.Count == 4 && complete.Count == 4);
+                native.Sort(); openClose.Sort(); complete.Sort();
                 Console.WriteLine(JsonSerializer.Serialize(new
                 {
                     shape, files = FilesPerShape, samples = 4,
-                    read_verify_ms_min = native[0], read_verify_ms_median = Median(native), read_verify_ms_max = native[^1],
+                    read_ms_min = native[0], read_ms_median = Median(native), read_ms_max = native[^1],
+                    open_close_ms_min = openClose[0], open_close_ms_median = Median(openClose), open_close_ms_max = openClose[^1],
+                    open_fallbacks = fallbackCount,
                     full_ms_min = complete[0], full_ms_median = Median(complete), full_ms_max = complete[^1],
                     passed = true
                 }));
@@ -137,26 +178,56 @@ internal static class OrdinaryNativeTiming
             .Select(e => (e.Path, File.GetAttributes(e.Path), e.Storage!)).ToArray();
 
     private static void ReadAll((string Path, FileAttributes Attributes, FileStorageInfo Storage)[] files,
+        StorageSnapshot[] snapshots, bool[] successes, CancellationToken token)
+    {
+        for (int index = 0; index < files.Length; index++)
+        {
+            if ((index & 255) == 0) token.ThrowIfCancellationRequested();
+            var file = files[index];
+            successes[index] = NativeStorage.TryReadSnapshot(file.Path, false, file.Attributes, out snapshots[index], out _);
+        }
+    }
+
+    private static void VerifyReads((string Path, FileAttributes Attributes, FileStorageInfo Storage)[] files,
+        StorageSnapshot[] snapshots, bool[] successes)
+    {
+        Require(files.Length == FilesPerShape && snapshots.Length == files.Length && successes.Length == files.Length);
+        for (int index = 0; index < files.Length; index++)
+            Require(successes[index] && snapshots[index].Matches(files[index].Storage));
+    }
+
+    private static OpenResult OpenAll((string Path, FileAttributes Attributes, FileStorageInfo Storage)[] files,
         CancellationToken token)
     {
-        int count = 0;
+        int fallbacks = 0, failures = 0, index = 0;
         foreach (var file in files)
         {
-            if ((count++ & 255) == 0) token.ThrowIfCancellationRequested();
-            Require(NativeStorage.TryReadSnapshot(file.Path, false, file.Attributes, out var snapshot, out _) &&
-                snapshot.Matches(file.Storage));
+            if ((index++ & 255) == 0) token.ThrowIfCancellationRequested();
+            var handle = NativeStorage.CreateFileW(NativeStorage.LongPath(file.Path), ReadAttributes | 1u, 5,
+                IntPtr.Zero, 3, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
+            if (handle.IsInvalid && Marshal.GetLastWin32Error() is 32 or 5)
+            {
+                handle.Dispose();
+                fallbacks++;
+                handle = NativeStorage.CreateFileW(NativeStorage.LongPath(file.Path), ReadAttributes, NativeStorage.ShareAll,
+                    IntPtr.Zero, 3, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
+            }
+            using (handle)
+                if (handle.IsInvalid) failures++;
         }
-        Require(count == FilesPerShape);
+        return new OpenResult(fallbacks, failures);
     }
 
     private readonly record struct EntryFact(string Relative, bool Directory, FileIdentity Identity,
-        long Logical, long Allocated, uint Links, bool Shared, long Files, long Folders,
+        long Logical, long Allocated, uint Links, DateTime? Modified, bool WritableHandleOpen,
+        bool Shared, long Files, long Folders,
         long Unknown, bool Incomplete);
 
     private static EntryFact[] Facts(ScanResult result) =>
         result.Root.Descendants().Prepend(result.Root)
             .Select(e => new EntryFact(Path.GetRelativePath(result.Root.Path, e.Path), e.IsDirectory,
                 e.Storage?.Identity ?? default, e.Size, e.AllocatedSize, e.Storage?.LinkCount ?? 0,
+                e.Storage?.Modified, e.Storage?.WritableHandleOpen ?? false,
                 e.SharedAllocation, e.FileCount, e.FolderCount, e.UnknownAllocationFiles, e.Incomplete))
             .OrderBy(e => e.Relative, StringComparer.OrdinalIgnoreCase).ToArray();
 

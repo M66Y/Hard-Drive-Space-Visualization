@@ -1,8 +1,8 @@
 # 开发验证与可选基准
 
-## C105 自有目录普通扫描逐文件读取计量
+## C107 自有目录普通扫描逐文件读取计量
 
-测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口仅创建本轮自有的一万文件平坦／100 目录夹具，用四次交替暖缓存样本分别量预枚举 `TryReadSnapshot`＋逐项核对和 `DiskScanner(1)` 完整扫描；每轮核身份、两种大小、链接、跳过、未知与预取消。两段**不可相减**或当作冷盘／用户目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md)
+测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口只创建自身归属的一万文件平坦／100 目录夹具，用四次交替暖缓存样本量预枚举 `TryReadSnapshot`、相同打开参数的句柄打开/关闭代理、`DiskScanner(1)` 完整扫描。读取结果写入预分配数组，停表后核身份、两种大小、链接、修改时间、写入中状态；完整扫描也核相同指纹、跳过／未知及预取消。三段**范围重叠，不可相减**，也不能当作冷盘／个人目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 初版记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md) · [C107 修正记录](../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)
 
 ## C104 普通扫描收尾阶段的纯合成计量
 

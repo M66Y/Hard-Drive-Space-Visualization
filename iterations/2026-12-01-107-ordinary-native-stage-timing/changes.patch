@@ -1,0 +1,256 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 688ce24..e1f5797 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C107：普通扫描打开成本已分开观察，仍无可直接省去句柄的方案（2026-12-01）
++
++基线 `a610331`。仅测试程序集修正 C105 计时口径并增加打开/关闭代理；自建一万文件平坦和 100 目录两次各四样本：仅读取约 263–277 ms、打开/关闭约 186–232 ms、完整单路约 266–297 ms。范围重叠不可相减，不能外推个人盘。Release 构建、身份/两种大小/硬链接/修改时间/写入中状态、取消通过，夹具清理。正式扫描未改。C106 未找到可直接替换的同句柄 Win32 接口，下一步需具体产品候选及同条件对照；C99 绘制正式修复另待用户决定。[记录](../../../../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)。
++
+ ## 当前 C106：没有可直接替换同句柄核验的单次 Win32 接口（2026-12-01）
+ 
+ 基线 `d171647`。只读对照 `NativeStorage` 与微软 API：目录批量信息缺逐文件打开/共享状态及硬链接数，Win32 句柄查询无合并全部字段的 `FileStatInfo` 类别，按名称统计接口不满足同句柄身份与写入判定。正式扫描未改、未访问卷或生成夹具。下一项只改善 C105 自有目录测试口径并分出打开/关闭成本代理，不相减不同范围的数字；产品改动另给方案。C99 正式背景修复仍待用户决定。[记录](../../../../iterations/2026-12-01-106-ordinary-metadata-api-audit/README.md)。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index c1a12a0..60d0505 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C107 之后：不凭代理时间删逐文件句柄（2026-12-01）
++
++[C107 计时修正](../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)显示自建暖缓存目录中打开/关闭句柄的成本与完整读取同量级，但代理不独立，不能作为可省略的那部分时间。C106 已排除直接用单次 Win32 接口替换当前同句柄核验。下一步若继续普通扫描优化，先给能保留每叶打开、身份、两种大小、权限、硬链接及写入状态的具体候选与完整产品前后对照；没有此候选则不为微调继续制造测试。需要个人目录、卷或新建隔离盘时须按本轮明确范围另行确认。C99 正式背景修复仍独立等待用户反馈。
++
+ ## C106 之后：先把逐文件成本量准，再讨论正式优化（2026-12-01）
+ 
+ [C106 接口审查](ordinary-metadata-api-audit.md)未找到能直接替换当前同句柄核验且兼容 Windows 10 22H2 的单次 Win32 调用。下项仅改善测试：C105 读取停表后再逐项核对，完整扫描指纹增加修改时间与写入状态，在自建目录交替测与产品相同参数的打开/关闭成本代理；保留正确性、取消、清理与两种大小。不同口径不得相减。是否有产品改动需在测量后另给方案；不因普通“继续”访问个人卷、建 VHD/VSS 或切换正式扫描路径。C99 绘制修复继续单独等待反馈。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 2b38fb8..6926429 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C107 普通扫描逐文件计时口径修正（2026-12-01）
++
++自有目录测试把元信息读取与逐项核对分开计时，并加入同参数的打开/关闭句柄成本代理；完整扫描指纹补核修改时间和写入中状态。两次一万文件暖缓存运行中，仅读取中位约 263–277 ms，打开/关闭代理约 186–232 ms，完整单路扫描约 266–297 ms。三者范围重叠，不能相减或外推个人盘；正式扫描未改。Release 构建及正确性/预取消通过，夹具清理。[C107 记录](../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)
++
+ ## C106 普通扫描元信息接口只读审查（2026-12-01）
+ 
+ 官方 Win32 批量目录项缺硬链接数和逐文件打开/共享判定，`GetFileInformationByHandleEx` 不提供可一次合并当前全部字段的 `FileStatInfo` 类别；按名称统计接口也不能替代同句柄的身份与状态核验。正式扫描未改，不能据此承诺提速。下一步只用自有目录修正 C105 测试计时口径，并单独量打开/关闭成本代理。[审查](ordinary-metadata-api-audit.md) · [C106 记录](../iterations/2026-12-01-106-ordinary-metadata-api-audit/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 93f647c..18c11d7 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,8 +1,8 @@
+ # 开发验证与可选基准
+ 
+-## C105 自有目录普通扫描逐文件读取计量
++## C107 自有目录普通扫描逐文件读取计量
+ 
+-测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口仅创建本轮自有的一万文件平坦／100 目录夹具，用四次交替暖缓存样本分别量预枚举 `TryReadSnapshot`＋逐项核对和 `DiskScanner(1)` 完整扫描；每轮核身份、两种大小、链接、跳过、未知与预取消。两段**不可相减**或当作冷盘／用户目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md)
++测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口只创建自身归属的一万文件平坦／100 目录夹具，用四次交替暖缓存样本量预枚举 `TryReadSnapshot`、相同打开参数的句柄打开/关闭代理、`DiskScanner(1)` 完整扫描。读取结果写入预分配数组，停表后核身份、两种大小、链接、修改时间、写入中状态；完整扫描也核相同指纹、跳过／未知及预取消。三段**范围重叠，不可相减**，也不能当作冷盘／个人目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 初版记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md) · [C107 修正记录](../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)
+ 
+ ## C104 普通扫描收尾阶段的纯合成计量
+ 
+diff --git a/iterations/2026-12-01-107-ordinary-native-stage-timing/README.md b/iterations/2026-12-01-107-ordinary-native-stage-timing/README.md
+new file mode 100644
+index 0000000..28b9d29
+--- /dev/null
++++ b/iterations/2026-12-01-107-ordinary-native-stage-timing/README.md
+@@ -0,0 +1,24 @@
++# C107 普通扫描逐文件计时口径修正
++
++日期：2026-12-01。基线：`a610331`。本轮仅修正测试程序集的自有目录计时，不改正式扫描、三策略、NTFS 快扫或界面；未读个人目录、未提权、无 VHD/VSS/raw，未打包发布。
++
++## 改动与原因
++
++此前 `read_verify_ms` 把 `NativeStorage.TryReadSnapshot` 和逐项断言一起计时，完整扫描却在停表后核对。现在读取结果先写入预分配数组，停表后逐项核身份、逻辑与实际占用、硬链接、修改时间和写入中状态；完整扫描指纹也补上后两项。新加同一批自有文件的“按产品参数打开并关闭句柄”成本代理，保留原打开失败后的共享回退分支和计数。三个样本交替测量，但读取与打开代理范围重叠，不能相减。
++
++## 本机结果
++
++两次独立运行；每次每形态各四个预热后的暖缓存样本，以下是中位墙钟毫秒：
++
++| 自有形态 | 仅读取元信息 | 打开＋关闭代理 | 完整单路扫描 |
++| --- | ---: | ---: | ---: |
++| 10,000 文件平坦，第 1／2 次 | 276.65／275.71 | 232.33／185.99 | 293.55／265.60 |
++| 10,000 文件／100 目录，第 1／2 次 | 273.98／263.09 | 213.50／208.55 | 297.43／291.87 |
++
++每轮代理的回退次数为零；测试通过逐项快照匹配、完整扫描结果、硬链接去重、两种大小、跳过／未知为零及预取消。这个代理只说明自建暖缓存目录中打开句柄值得关注，不是正式扫描可节省的时间；没有产品前后对照，不承诺提速，也不能外推个人盘或冷盘。
++
++## 验证、健壮性与收尾
++
++测试项目 Release 构建零警告、零错误；工具运行两次均通过。复查了取消检查频率、打开失败回退计数、结果核对在停表后执行和唯一归属目录的删除边界。`artifacts` 下无本轮 `ordinary-native-*` 残留；未保存文件名、路径或逐项结果。源代码仅改 `tests/OrdinaryNativeTiming.cs`，并同步本轮状态、计划、测试说明及检查点。
++
++遗留：C106 未发现保持现有统计合同的单次 Win32 替代。正式性能优化需要新的具体方案和同条件产品验收；C99 绘制正式修复另待用户决定。
+diff --git a/tests/OrdinaryNativeTiming.cs b/tests/OrdinaryNativeTiming.cs
+index 21af06b..f25936c 100644
+--- a/tests/OrdinaryNativeTiming.cs
++++ b/tests/OrdinaryNativeTiming.cs
+@@ -5,11 +5,17 @@ using System.Text.Json;
+ namespace DiskAtlas;
+ 
+ // Test-apphost-only read-only measurement over files this invocation creates.
+-// Read-and-verify time excludes enumeration; full-scan time includes the whole scanner.
++// Read time excludes enumeration and per-file verification; full-scan time includes the whole scanner.
++// Open/close is an overlapping cost proxy, not a separately subtractable stage.
+ internal static class OrdinaryNativeTiming
+ {
+     private const int FilesPerShape = 10_000;
+     private const string OwnerMarker = "AsukaLensOrdinaryNativeTiming-v1";
++    private const uint ReadAttributes = 0x80;
++    private const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
++
++    private enum Measurement { Read, OpenClose, Full }
++    private readonly record struct OpenResult(int Fallbacks, int Failures);
+ 
+     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+     private static extern bool CreateHardLinkW(string link, string existing, IntPtr reserved);
+@@ -42,34 +48,69 @@ internal static class OrdinaryNativeTiming
+                 VerifyScan(baseline);
+                 var expected = Facts(baseline);
+                 var files = Preenumerate(baseline);
+-                ReadAll(files, deadline.Token);
++                Require(files.Length == FilesPerShape);
++                var snapshots = new StorageSnapshot[files.Length];
++                var successes = new bool[files.Length];
++                ReadAll(files, snapshots, successes, deadline.Token);
++                VerifyReads(files, snapshots, successes);
++                Require(OpenAll(files, deadline.Token).Failures == 0);
+                 var warmScan = Scan(dataset, deadline.Token);
+                 VerifyScan(warmScan);
+                 Verify(Facts(warmScan), expected);
+ 
+                 var native = new List<double>(4);
++                var openClose = new List<double>(4);
+                 var complete = new List<double>(4);
+-                bool[] order = shape == "flat"
+-                    ? [true, false, false, true, true, false, false, true]
+-                    : [false, true, true, false, false, true, true, false];
+-                foreach (bool nativeFirst in order)
++                int fallbackCount = 0;
++                Measurement[] order = shape == "flat"
++                    ? [Measurement.Read, Measurement.OpenClose, Measurement.Full,
++                        Measurement.OpenClose, Measurement.Full, Measurement.Read,
++                        Measurement.Full, Measurement.Read, Measurement.OpenClose,
++                        Measurement.Read, Measurement.Full, Measurement.OpenClose]
++                    : [Measurement.Full, Measurement.OpenClose, Measurement.Read,
++                        Measurement.Read, Measurement.Full, Measurement.OpenClose,
++                        Measurement.OpenClose, Measurement.Read, Measurement.Full,
++                        Measurement.Full, Measurement.Read, Measurement.OpenClose];
++                foreach (Measurement measurement in order)
+                 {
+                     deadline.Token.ThrowIfCancellationRequested();
+                     long start = Stopwatch.GetTimestamp();
+                     ScanResult? scanned = null;
+-                    if (nativeFirst) ReadAll(files, deadline.Token);
+-                    else scanned = Scan(dataset, deadline.Token);
++                    OpenResult opened = default;
++                    switch (measurement)
++                    {
++                        case Measurement.Read: ReadAll(files, snapshots, successes, deadline.Token); break;
++                        case Measurement.OpenClose: opened = OpenAll(files, deadline.Token); break;
++                        case Measurement.Full: scanned = Scan(dataset, deadline.Token); break;
++                    }
+                     double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+-                    // Full-scan result checks are outside the timed call.
+-                    if (nativeFirst) native.Add(elapsed);
+-                    else { VerifyScan(scanned!); Verify(Facts(scanned!), expected); complete.Add(elapsed); }
++                    // The two result checks are outside their respective timed calls.
++                    switch (measurement)
++                    {
++                        case Measurement.Read:
++                            VerifyReads(files, snapshots, successes);
++                            native.Add(elapsed);
++                            break;
++                        case Measurement.OpenClose:
++                            Require(opened.Failures == 0);
++                            fallbackCount += opened.Fallbacks;
++                            openClose.Add(elapsed);
++                            break;
++                        case Measurement.Full:
++                            VerifyScan(scanned!);
++                            Verify(Facts(scanned!), expected);
++                            complete.Add(elapsed);
++                            break;
++                    }
+                 }
+-                Require(native.Count == 4 && complete.Count == 4);
+-                native.Sort(); complete.Sort();
++                Require(native.Count == 4 && openClose.Count == 4 && complete.Count == 4);
++                native.Sort(); openClose.Sort(); complete.Sort();
+                 Console.WriteLine(JsonSerializer.Serialize(new
+                 {
+                     shape, files = FilesPerShape, samples = 4,
+-                    read_verify_ms_min = native[0], read_verify_ms_median = Median(native), read_verify_ms_max = native[^1],
++                    read_ms_min = native[0], read_ms_median = Median(native), read_ms_max = native[^1],
++                    open_close_ms_min = openClose[0], open_close_ms_median = Median(openClose), open_close_ms_max = openClose[^1],
++                    open_fallbacks = fallbackCount,
+                     full_ms_min = complete[0], full_ms_median = Median(complete), full_ms_max = complete[^1],
+                     passed = true
+                 }));
+@@ -137,26 +178,56 @@ internal static class OrdinaryNativeTiming
+             .Select(e => (e.Path, File.GetAttributes(e.Path), e.Storage!)).ToArray();
+ 
+     private static void ReadAll((string Path, FileAttributes Attributes, FileStorageInfo Storage)[] files,
++        StorageSnapshot[] snapshots, bool[] successes, CancellationToken token)
++    {
++        for (int index = 0; index < files.Length; index++)
++        {
++            if ((index & 255) == 0) token.ThrowIfCancellationRequested();
++            var file = files[index];
++            successes[index] = NativeStorage.TryReadSnapshot(file.Path, false, file.Attributes, out snapshots[index], out _);
++        }
++    }
++
++    private static void VerifyReads((string Path, FileAttributes Attributes, FileStorageInfo Storage)[] files,
++        StorageSnapshot[] snapshots, bool[] successes)
++    {
++        Require(files.Length == FilesPerShape && snapshots.Length == files.Length && successes.Length == files.Length);
++        for (int index = 0; index < files.Length; index++)
++            Require(successes[index] && snapshots[index].Matches(files[index].Storage));
++    }
++
++    private static OpenResult OpenAll((string Path, FileAttributes Attributes, FileStorageInfo Storage)[] files,
+         CancellationToken token)
+     {
+-        int count = 0;
++        int fallbacks = 0, failures = 0, index = 0;
+         foreach (var file in files)
+         {
+-            if ((count++ & 255) == 0) token.ThrowIfCancellationRequested();
+-            Require(NativeStorage.TryReadSnapshot(file.Path, false, file.Attributes, out var snapshot, out _) &&
+-                snapshot.Matches(file.Storage));
++            if ((index++ & 255) == 0) token.ThrowIfCancellationRequested();
++            var handle = NativeStorage.CreateFileW(NativeStorage.LongPath(file.Path), ReadAttributes | 1u, 5,
++                IntPtr.Zero, 3, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
++            if (handle.IsInvalid && Marshal.GetLastWin32Error() is 32 or 5)
++            {
++                handle.Dispose();
++                fallbacks++;
++                handle = NativeStorage.CreateFileW(NativeStorage.LongPath(file.Path), ReadAttributes, NativeStorage.ShareAll,
++                    IntPtr.Zero, 3, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
++            }
++            using (handle)
++                if (handle.IsInvalid) failures++;
+         }
+-        Require(count == FilesPerShape);
++        return new OpenResult(fallbacks, failures);
+     }
+ 
+     private readonly record struct EntryFact(string Relative, bool Directory, FileIdentity Identity,
+-        long Logical, long Allocated, uint Links, bool Shared, long Files, long Folders,
++        long Logical, long Allocated, uint Links, DateTime? Modified, bool WritableHandleOpen,
++        bool Shared, long Files, long Folders,
+         long Unknown, bool Incomplete);
+ 
+     private static EntryFact[] Facts(ScanResult result) =>
+         result.Root.Descendants().Prepend(result.Root)
+             .Select(e => new EntryFact(Path.GetRelativePath(result.Root.Path, e.Path), e.IsDirectory,
+                 e.Storage?.Identity ?? default, e.Size, e.AllocatedSize, e.Storage?.LinkCount ?? 0,
++                e.Storage?.Modified, e.Storage?.WritableHandleOpen ?? false,
+                 e.SharedAllocation, e.FileCount, e.FolderCount, e.UnknownAllocationFiles, e.Incomplete))
+             .OrderBy(e => e.Relative, StringComparer.OrdinalIgnoreCase).ToArray();
+ 
