@@ -18,6 +18,7 @@ internal static class NtfsPersonalScan
         NtfsScanDiagnostics? diagnostics = null
 #if ASUKALENS_TEST_HOST
         , Action<double>? observeSnapshotCleanup = null
+        , bool nativeSupplementAncestorCandidate = false
 #endif
         )
     {
@@ -93,6 +94,12 @@ internal static class NtfsPersonalScan
                     throw new FastScanUnavailableException(FastScanWireError.SourceChanged, false);
                 boundary = NtfsReparsePolicy.Filter(observedScope, token);
                 var scope = boundary.Included;
+#if ASUKALENS_TEST_HOST
+                // Explicit acceptance-only path. The default and product build
+                // continue to call the original LookupSize implementation.
+                using var supplementLease = nativeSupplementAncestorCandidate ?
+                    source.BeginNativeSupplementAncestorLease(scope, token) : null;
+#endif
                 Stage(FastScanWireStage.Reading);
                 readPhase = FastScanFailureDetail.MftBitmapRead;
                 var bits = NtfsMftBitmapSelection.Parse(metadata,
@@ -116,6 +123,10 @@ internal static class NtfsPersonalScan
                 NtfsSnapshotNativeSize Lookup(NtfsSnapshotSizeRequest request, CancellationToken cancellation)
                 {
                     Stage(FastScanWireStage.Supplementing);
+#if ASUKALENS_TEST_HOST
+                    if (supplementLease != null)
+                        return supplementLease.Lookup(scope, request, cancellation);
+#endif
                     return source.LookupSize(scope, request, cancellation);
                 }
                 var index = NtfsSnapshotSizeIndex.BuildAsync(scope, map, Read, bits.IsAllocated, Lookup, token, diagnostics: diagnostics).GetAwaiter().GetResult();

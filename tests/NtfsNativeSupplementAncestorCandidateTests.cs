@@ -88,8 +88,8 @@ internal static class NtfsNativeSupplementAncestorCandidateTests
             Requests = requests.ToArray();
         }
 
-        internal NtfsNativeSupplementAncestorCandidate.SyntheticSource Source() =>
-            new(Inventory, Attributes, Open);
+        internal NtfsNativeSupplementAncestorCandidate.CallbackSource Source(Func<bool>? ownerCurrent = null) =>
+            new(Inventory, Attributes, Open, ownerCurrent);
         internal int AttributeCalls => attributeCalls.Values.Sum();
         internal int LeafAttributeCalls => Requests.Sum(r => Count(Inventory.RelativePath(r.EntryIndex)));
         internal int Count(string relative) => attributeCalls.TryGetValue(relative, out int count) ? count : 0;
@@ -542,6 +542,64 @@ internal static class NtfsNativeSupplementAncestorCandidateTests
             Check(oldLease.Retired && newLease.ProofCount == 2 && next.Count("") == 1 &&
                 next.Opened == 1 && next.Read == 1,
                 "new synthetic source after rescan has its own proof and leaf read");
+        }
+        {
+            var fixture = new Fixture(1, 2);
+            var replacement = new Fixture(1, 2);
+            var generation = new object();
+            object currentGeneration = generation;
+            string root = @"\\?\GLOBALROOT\Device\SyntheticSnapshot\chosen";
+            string currentRoot = root;
+            FileIdentity identity = fixture.Inventory.RootIdentity;
+            FileIdentity currentIdentity = identity;
+            bool active = true;
+            var binding = new NtfsNativeSupplementSourceBinding(fixture.Inventory,
+                generation, root, identity,
+                () => new(active, currentGeneration, currentRoot, currentIdentity));
+            var observed = new List<string>();
+            fixture.OnAttribute = relative => observed.Add(binding.SnapshotPath(relative));
+            fixture.OnOpen = (relative, _) => observed.Add(binding.SnapshotPath(relative));
+            var source = fixture.Source(() => binding.Current(fixture.Inventory));
+            using var lease = source.BeginLease();
+            _ = lease.Lookup(fixture.Inventory, fixture.Requests[0]);
+            string expectedLeaf = root + @"\d00000\f00000.bin";
+            Check(observed.Contains(root) && observed.Count(p => p == expectedLeaf) == 2,
+                "bound source uses the exact selected snapshot root and leaf spelling for attributes and open");
+            Check(!binding.Current(replacement.Inventory),
+                "equal-looking inventory from another scan cannot borrow owner binding");
+            currentGeneration = new object();
+            Check(!binding.Current(fixture.Inventory), "new source generation cannot borrow old proof");
+            currentGeneration = generation;
+            currentRoot = root + "-other";
+            Check(!binding.Current(fixture.Inventory), "different selected root cannot borrow proof");
+            currentRoot = root;
+            currentIdentity = Id(9876);
+            Check(!binding.Current(fixture.Inventory), "different root identity cannot borrow proof");
+            currentIdentity = identity;
+            active = false; // Mirrors the private owner's first Cleanup transition.
+            NtfsNativeSupplementSourceBinding.RetireBeforeNativeCleanup(binding, source);
+            Check(lease.Retired && lease.ProofCount == 0 && !binding.Current(fixture.Inventory),
+                "owner closes before native teardown and clears every ancestor proof");
+            int opened = fixture.Opened;
+            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[1]),
+                "closed snapshot owner cannot open a second metadata leaf");
+            Check(fixture.Opened == opened, "retired binding blocks I/O before native teardown");
+            Reject(() => binding.SnapshotPath("../escape"),
+                "retired binding rejects even a path request");
+        }
+        {
+            var fixture = new Fixture(1, 1);
+            var generation = new object();
+            const string root = @"\\?\GLOBALROOT\Device\SyntheticSnapshot\chosen";
+            var binding = new NtfsNativeSupplementSourceBinding(fixture.Inventory,
+                generation, root, fixture.Inventory.RootIdentity,
+                () => new(true, generation, root, fixture.Inventory.RootIdentity));
+            Reject(() => binding.SnapshotPath("../escape"), "binding rejects parent traversal");
+            Reject(() => binding.SnapshotPath(@"d00000\other.bin"),
+                "binding rejects backslash path injection");
+            Check(binding.SnapshotPath("") == root &&
+                binding.SnapshotPath("d00000/f00000.bin") == root + @"\d00000\f00000.bin",
+                "binding handles selected root and inventory-relative leaf without normalization drift");
         }
         return checks;
     }

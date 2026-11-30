@@ -31,6 +31,10 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
     private FileStorageInfo? rootStorage;
     private NtfsSnapshotVolumeReader? reader;
     private bool readerIssued, closed, cleanupConfirmed;
+#if ASUKALENS_TEST_HOST
+    private NtfsNativeSupplementSourceBinding? nativeSupplementBinding;
+    private NtfsNativeSupplementAncestorCandidate.CallbackSource? nativeSupplementSource;
+#endif
 
     private NtfsPersonalSnapshotSource(NtfsSnapshotVolumeFacts facts, NtfsScanLimits limits)
     { liveFacts = facts; Limits = limits; closeSession = session.Cleanup; }
@@ -230,6 +234,81 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
         Require(value.Storage.Identity == request.Identity && (!request.ExpectedLogicalBytes.HasValue || value.Storage.LogicalBytes == request.ExpectedLogicalBytes.Value), "VssSnapshotNative");
         return value;
     }
+#if ASUKALENS_TEST_HOST
+    // The only live adapter factory. The source itself was constructed by the
+    // elevated private VSS factory; a caller cannot supply a snapshot device.
+    // The test-only scan entry passes the freshly filtered inventory instance.
+    internal NtfsNativeSupplementAncestorCandidate BeginNativeSupplementAncestorLease(
+        NtfsSnapshotNamespaceResult inventory, CancellationToken lifetime = default,
+        int maximumProofs = NtfsNativeSupplementAncestorCandidate.MaximumProofs,
+        int maximumPathCharacters = NtfsNativeSupplementAncestorCandidate.MaximumPathCharacters)
+    {
+        lifetime.ThrowIfCancellationRequested();
+        lock (gate)
+        {
+            Active();
+            Require(ownerThread == Environment.CurrentManagedThreadId &&
+                nativeSupplementSource == null && rootStorage != null &&
+                inventory.Report.CompleteWithinBoundary && inventory.RootIdentity == rootStorage.Identity,
+                "VssSnapshotNative");
+            var boundGeneration = namespaceGeneration;
+            var boundRoot = snapshotDataRoot;
+            var boundIdentity = rootStorage.Identity;
+            NtfsNativeSupplementSourceBinding.OwnerState State()
+            {
+                lock (gate)
+                    return new(!closed, namespaceGeneration, snapshotDataRoot,
+                        rootStorage?.Identity ?? default);
+            }
+            var binding = new NtfsNativeSupplementSourceBinding(inventory,
+                boundGeneration, boundRoot, boundIdentity, State);
+            var source = new NtfsNativeSupplementAncestorCandidate.CallbackSource(inventory,
+                relative =>
+                {
+                    string path = binding.SnapshotPath(relative);
+                    var attributes = File.GetAttributes(path);
+                    binding.EnsureCurrent();
+                    return attributes;
+                },
+                (relative, request, token) =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    string path = binding.SnapshotPath(relative);
+                    var handle = NativeStorage.CreateFileW(NativeStorage.LongPath(path),
+                        NtfsSnapshotMetadata.MetadataReadAccess, NativeStorage.ShareAll,
+                        IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+                    try
+                    {
+                        Require(!handle.IsInvalid, "VssSnapshotNative", Marshal.GetLastWin32Error());
+                        binding.EnsureCurrent();
+                        token.ThrowIfCancellationRequested();
+                        return new NativeSupplementMetadataLease(handle, binding,
+                            request.Directory, liveFacts.Serial);
+                    }
+                    catch { handle.Dispose(); throw; }
+                },
+                () => binding.Current(inventory));
+            var lease = source.BeginLease(lifetime, maximumProofs, maximumPathCharacters);
+            nativeSupplementBinding = binding;
+            nativeSupplementSource = source;
+            return lease;
+        }
+    }
+
+    private sealed class NativeSupplementMetadataLease(SafeFileHandle handle,
+        NtfsNativeSupplementSourceBinding binding, bool directory, ulong serial) :
+        NtfsNativeSupplementAncestorCandidate.IMetadataLease
+    {
+        public NtfsSnapshotNativeSize Read(CancellationToken token)
+        {
+            binding.EnsureCurrent();
+            var result = NtfsSnapshotMetadata.ReadHandle(handle, directory, serial, token);
+            binding.EnsureCurrent();
+            return result;
+        }
+        public void Dispose() => handle.Dispose();
+    }
+#endif
     private NtfsSnapshotNativeSize ReadNativeSize(string relative, bool directory, CancellationToken token)
     {
         try
@@ -273,11 +352,33 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
     internal bool Cleanup()
     {
         NamespaceBackend? backend;
+#if ASUKALENS_TEST_HOST
+        NtfsNativeSupplementSourceBinding? supplementBinding;
+        NtfsNativeSupplementAncestorCandidate.CallbackSource? supplementSource;
         lock (gate)
         {
             if (closed) return cleanupConfirmed;
             if (ownerThread != Environment.CurrentManagedThreadId) return false;
-            closed = true; bool handlesClosed = true;
+            // Stop new native lookups before taking a proof lock. A candidate
+            // callback may need this gate, so proof retirement occurs outside it.
+            closed = true;
+            supplementBinding = nativeSupplementBinding;
+            supplementSource = nativeSupplementSource;
+            nativeSupplementBinding = null;
+            nativeSupplementSource = null;
+        }
+        try { NtfsNativeSupplementSourceBinding.RetireBeforeNativeCleanup(
+            supplementBinding, supplementSource); }
+        catch { /* Closed owner still blocks every callback; VSS cleanup must run. */ }
+#endif
+        lock (gate)
+        {
+#if !ASUKALENS_TEST_HOST
+            if (closed) return cleanupConfirmed;
+            if (ownerThread != Environment.CurrentManagedThreadId) return false;
+            closed = true;
+#endif
+            bool handlesClosed = true;
             backend = namespaceBackend; backend?.Invalidate();
             try { reader?.Dispose(); if (reader != null) handlesClosed &= reader.BufferReleased; } catch { handlesClosed = false; }
             // The delegate was allocated before snapshot creation. Teardown

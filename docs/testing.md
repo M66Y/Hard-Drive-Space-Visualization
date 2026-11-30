@@ -1,5 +1,11 @@
 # 开发验证与可选基准
 
+## C96 Native 补查测试专用来源适配器
+
+`--ntfs-native-supplement-ancestor-tests` 继续用纯合成清单和回调，新增对测试入口实际使用的绑定辅助件检查：清单对象、来源代际、所选根和根身份逐项错配，路径拼写与遍历拒绝，以及来源关闭前失效和关闭后不再打开叶元信息。随后运行 `--ntfs-personal-source-tests`、`--ntfs-snapshot-size-tests`、`--ntfs-snapshot-namespace-tests`、`--ntfs-namespace-ancestor-tests`、`--ntfs-reparse-policy-tests`、`--ntfs-personal-timing-tests`，并构建正式程序和测试程序集。C96 本机结果分别为 10,096、52、46、84、94、36、71 项，两个 Release 构建零警告。
+
+适配器只编入 `ASUKALENS_TEST_HOST`；正常版仍调用原 `LookupSize`。合成断言验证绑定与失效逻辑，**没有**调用真实 VSS、Windows ACL 或原生句柄。后续隔离盘的同快照结果及耗时必须另按当轮授权实测，不能由这些项代替。[范围](ntfs-native-supplement-ancestor-plan.md) · [C96 归档](../iterations/2026-12-01-96-ntfs-native-source-adapter/README.md)
+
 ## C95 Native 大小补查祖先复用纯合成候选
 
 `--ntfs-native-supplement-ancestor-tests` 只使用合成目录、模拟属性回调及模拟叶元信息查询，不创建快照、打开真实文件或读取卷。检查原完整核验与候选的结果、两种大小、链接数和失败分类一致；共同祖先属性查询可下降，但每个唯一待补查对象的叶属性、模拟打开与权威元信息校验次数不得下降。覆盖八路并发首次未命中、0／1／8,192 容量、4 Mi UTF-16 字符预算、同名不同父目录、硬链接别名、来源代际和租约隔离、取消、关闭、ACL 拒绝、链接/类型变化、句柄身份或大小矛盾，以及失效与并发读取交错时证明锁不包围回调。合成检查不证明真实 Windows 权限、VSS 一致性、原生句柄释放或产品提速；真实隔离盘另定当轮范围。[候选边界](ntfs-native-supplement-ancestor-plan.md)

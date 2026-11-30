@@ -2,9 +2,9 @@ using DiskAtlas.NtfsPrototype;
 
 namespace DiskAtlas;
 
-// Test-only policy model. No real VSS source, directory, file or native handle
-// can be opened through this type. A later product adapter must independently
-// bind the same immutable snapshot and pass the validated leaf path to ReadHandle.
+// Test-host-only policy. Synthetic tests provide callbacks; the private VSS
+// owner may provide native callbacks after binding its own immutable snapshot.
+// This type never creates a snapshot or grants a caller snapshot authority.
 internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
 {
     internal const int MaximumProofs = 8192;
@@ -17,22 +17,25 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
         NtfsSnapshotNativeSize Read(CancellationToken token);
     }
 
-    internal sealed class SyntheticSource
+    internal sealed class CallbackSource
     {
         private readonly object gate = new();
         private readonly object generation = new();
         private readonly HashSet<NtfsNativeSupplementAncestorCandidate> leases = [];
         private readonly Func<string, FileAttributes> attributes;
         private readonly Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open;
+        private readonly Func<bool>? ownerCurrent;
         private bool closed;
 
-        internal SyntheticSource(NtfsSnapshotNamespaceResult inventory,
+        internal CallbackSource(NtfsSnapshotNamespaceResult inventory,
             Func<string, FileAttributes> attributes,
-            Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open)
+            Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open,
+            Func<bool>? ownerCurrent = null)
         {
             Inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
             this.attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
             this.open = open ?? throw new ArgumentNullException(nameof(open));
+            this.ownerCurrent = ownerCurrent;
         }
 
         internal NtfsSnapshotNamespaceResult Inventory { get; }
@@ -42,6 +45,9 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
             if (maximumProofs is < 0 or > MaximumProofs ||
                 maximumPathCharacters is < 0 or > MaximumPathCharacters)
                 throw Failure();
+            // Check the owner outside this gate: its callback may enter the VSS
+            // source gate. Cleanup closes this source after releasing that gate.
+            if (ownerCurrent != null && !ownerCurrent()) throw Failure();
             lock (gate)
             {
                 if (closed) throw Failure();
@@ -67,7 +73,9 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
 
         internal bool Current(object token)
         {
-            lock (gate) return !closed && ReferenceEquals(generation, token);
+            lock (gate)
+                if (closed || !ReferenceEquals(generation, token)) return false;
+            return ownerCurrent == null || ownerCurrent();
         }
         internal void Release(NtfsNativeSupplementAncestorCandidate lease)
         {
@@ -80,7 +88,7 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
 
     private sealed record PathNode(NtfsSnapshotNamespaceEntry Entry, string Relative);
     private sealed record Proof(NtfsSnapshotNamespaceEntry Entry, string Relative, Proof? Parent);
-    private readonly SyntheticSource source;
+    private readonly CallbackSource source;
     private readonly object sourceGeneration;
     private readonly CancellationToken lifetime;
     private readonly CancellationTokenRegistration cancellation;
@@ -90,7 +98,7 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
     private int proofCharacters, retired, fullPathFallbacks;
     private bool exhausted;
 
-    private NtfsNativeSupplementAncestorCandidate(SyntheticSource source, object sourceGeneration,
+    private NtfsNativeSupplementAncestorCandidate(CallbackSource source, object sourceGeneration,
         CancellationToken lifetime, int maximumProofs, int maximumPathCharacters)
     {
         this.source = source;
