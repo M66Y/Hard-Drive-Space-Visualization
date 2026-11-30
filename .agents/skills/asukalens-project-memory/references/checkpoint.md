@@ -1,4 +1,8 @@
 # AsukaLens 开发检查点
+## 当前 C84：主窗 GDI 初始布局异常定位（2026-11-30）
+
+测试 apphost 的原完整主窗计时在扫描前复现 `SplitContainer.RepaintSplitterRect` GDI `ExternalException`，与官方 dotnet/winforms #14562/#14565 相同调用链。当前 .NET 10.0.14；未证实本机瞬间处于锁屏／会话切换。早期缩放的测试开关原型仍失败，已撤回，正常代码不变；主窗检查仍未通过。见 docs/winforms-splitcontainer-gdi.md 与 iterations/2026-11-30-84-winforms-gdi-audit/。后续仅做针对性兼容设计，不能把异常吞掉或混入 NTFS 性能结论。
+
 ## 当前 C83：跨进程纯合成流式计时完成（2026-11-30）
 
 基线 `fcfe6a9`。测试 apphost 增加普通权限同程序子进程，用私有管道并发写入/读取固定一万和十万文件的内存树；不创建 VHD/VSS、不提权、不读个人卷，不改产品默认路径。两端时间重叠且流调用含阻塞，不能相加或扣减 C80；真实 VSS 清理仍未测。C82 夹具创建及截断反例已移出正式样本。

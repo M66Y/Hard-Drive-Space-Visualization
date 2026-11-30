@@ -1,0 +1,118 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 407e6e7..c1982c5 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,4 +1,8 @@
+ # AsukaLens 开发检查点
++## 当前 C84：主窗 GDI 初始布局异常定位（2026-11-30）
++
++测试 apphost 的原完整主窗计时在扫描前复现 `SplitContainer.RepaintSplitterRect` GDI `ExternalException`，与官方 dotnet/winforms #14562/#14565 相同调用链。当前 .NET 10.0.14；未证实本机瞬间处于锁屏／会话切换。早期缩放的测试开关原型仍失败，已撤回，正常代码不变；主窗检查仍未通过。见 docs/winforms-splitcontainer-gdi.md 与 iterations/2026-11-30-84-winforms-gdi-audit/。后续仅做针对性兼容设计，不能把异常吞掉或混入 NTFS 性能结论。
++
+ ## 当前 C83：跨进程纯合成流式计时完成（2026-11-30）
+ 
+ 基线 `fcfe6a9`。测试 apphost 增加普通权限同程序子进程，用私有管道并发写入/读取固定一万和十万文件的内存树；不创建 VHD/VSS、不提权、不读个人卷，不改产品默认路径。两端时间重叠且流调用含阻塞，不能相加或扣减 C80；真实 VSS 清理仍未测。C82 夹具创建及截断反例已移出正式样本。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index d4b52e1..77fbe73 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-11-30 C84：原主窗计时 GDI 异常与 WinForms 上游 SplitContainer 即时绘制问题同栈，但本机触发条件未完全确认。提前缩放候选两次仍失败，完整撤回；不能在外层 OnLayout 吞异常，以免跳过内部面板布局恢复。保留失败可见与 .NET 10 当前路径，另评估正式运行时/应用侧定向方案。见 docs/winforms-splitcontainer-gdi.md。
+ - 2026-11-30 C83：为补足同进程预编码搬运，采用同用户、同测试程序的跨进程纯合成流式对照；子进程在连接前建树，避免读取段混入夹具准备。保留现有协议和产品默认路径，明确两端重叠及阻塞，不能反推 VSS 清理。C82 假对象建立、截断反例移出正式样本。写入端紧凑预验仍只做非默认方案，须先过字节/拒绝/资源等价门槛。见 docs/ntfs-synthetic-streaming-plan.md、docs/ntfs-compact-preflight-plan.md。
+ - 2026-11-30 C82：先做测试专用合成交付链计时，复用真实协议，但把缓冲写入、同进程管道拷贝和读取拆开；假清理只验证控制边界，明确不代表 VSS 删除。运行结果不直接扣减 C80，也不切换生产快扫。真实清理与跨权限交付若需分段，要另定 opt-in 方案及隔离卷范围。已有完整主窗计时复现历史 GDI 异常，独立记录而不掩成通过。见 docs/ntfs-synthetic-pipeline-timing.md、iterations/2026-11-30-82-ntfs-synthetic-pipeline。
+ - 2026-11-30 C81：C80 已补推。源码审查发现祖先属性与树交付有重复工作，但 MFT 页已去重、清理幂等；C80 阶段上限说明单点小改不足以赢得该组端到端对照。保留现有一致性和跨权限校验，不默认采用 C71 祖先候选。先设计纯合成的清理/传输分段计时，再决定实现；新卷权限另定。见 docs/ntfs-pipeline-audit.md、iterations/2026-11-30-81-ntfs-pipeline-audit。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 0d5abda..384712d 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C84 主窗 WinForms 兼容问题（2026-11-30）
++
++[定位记录](winforms-splitcontainer-gdi.md)核对了主窗口初次布局的 GDI 异常与 WinForms 上游问题；“提前缩放”隔离原型不生效，已撤回。下一步保持原测试失败可见，先确认正式打包的桌面运行时是否含上游修复或可用维护分支；若仍没有，单独评审不吞异常的应用侧兼容方案及 DPI/布局回归。不能将这一项算成 NTFS 扫描故障，也不为让测试变绿而略过主窗绘制。
++
+ ## C83 跨进程合成流式对照后的下一步（2026-11-30）
+ 
+ [C83 测试入口](ntfs-synthetic-streaming-plan.md)已将固定内存树通过同用户私有管道交给另一个测试进程并发解码；可以看到写入和读取等待重叠，流调用计时还包含阻塞。它仍不测真实快照删除、管理员启动或生产进程调度，不能把 C82 与 C83 数值相减推算快扫瓶颈。C82 旧模拟清理样本也已修正计时边界，不能当 VSS 清理参考。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 4131d9c..ed983a7 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C84 主窗初次布局 GDI 异常已定位，兼容修复未采纳（2026-11-30）
++
++测试 apphost 的完整主窗口计时在扫描前稳定复现 `SplitContainer.RepaintSplitterRect → Graphics.FillRectangle` 的 `ExternalException`。该调用链与 WinForms 上游报告及主线修复吻合，当前机器使用 .NET 10.0.14；本机当时是否正发生显示会话切换尚未证实。隔离的“提前至窗口句柄建立时缩放”原型仍在显示前失败，已完整撤回，正常程序和测试入口无该改动。原主窗计时检查继续标记为未通过；不能用 C82/C83 合成测试代替。[问题与边界](winforms-splitcontainer-gdi.md)
++
+ ## C83 测试专用跨进程合成流式对照完成（2026-11-30）
+ 
+ 在 C82 顺序分段实验之后，测试 apphost 新增仅固定一万／十万文件的同用户跨进程合成入口。子进程在连接前构建内存树，通过现有私有管道写生产协议帧，主进程并行读取和重建；记录两端重叠区间及各自阻塞流调用。完整树、大小、身份绑定与失败/取消/截断边界均核对。此结果补足 C82 同进程预编码搬运的覆盖，但仍不含 VSS 删除、管理员启动或个人卷扫描，两组时长不可直接相减或相加。[口径与范围](ntfs-synthetic-streaming-plan.md)
+diff --git a/docs/winforms-splitcontainer-gdi.md b/docs/winforms-splitcontainer-gdi.md
+new file mode 100644
+index 0000000..850ba6d
+--- /dev/null
++++ b/docs/winforms-splitcontainer-gdi.md
+@@ -0,0 +1,15 @@
++# 主窗口初次布局中的 SplitContainer GDI 异常
++
++2026-11-30，C82 附加运行 `--ntfs-product-timing-tests` 时，测试在开始扫描前的 `MainForm.PrepareInitialLayout` 中抛出 `System.Runtime.InteropServices.ExternalException`。调用链经 `SplitContainer.RepaintSplitterRect` 到 `Graphics.FillRectangle`。受控重现时自建的小目录及进程已清理；这项主窗检查没有通过，不能拿独立的合成 NTFS 检查代替它。
++
++[WinForms 官方问题 #14562](https://github.com/dotnet/winforms/issues/14562)报告了 .NET 10 中相同的内部调用链，场景是窗口布局期间发生锁屏／显示会话切换。[上游修复 #14565](https://github.com/dotnet/winforms/pull/14565)针对 `SplitContainer` 在布局中立即绘制时的暂时 GDI 失败作了局部处理，合入主线并关联 11.0-preview7。我们本机的堆栈与之吻合，因此这是强线索；但尚未证明本机复现的瞬间确有显示会话切换，也不能把上游修复自动算作当前 .NET 10 应用的验收结果。
++
++## 后续处理边界
++
++当前界面只有一个 `WallpaperSplitContainer`，由 `MainForm.OnLoad` 中的显式 DPI `Scale` 触发布局。官方 [.NET 10 源码](https://github.com/dotnet/winforms/blob/release/10.0/src/System.Windows.Forms/System/Windows/Forms/Layout/Containers/SplitContainer.cs)在刷新分隔条后还要设置分隔位置、恢复两个面板布局；直接在应用子类的 `OnLayout` 外层捕获异常会跳过这些动作，因此不能作为修复。
++
++曾做隔离的早期缩放原型：仅测试开关把首次 `PrepareInitialLayout` 移到主窗口句柄建立时，默认路径不变。受控测试见到分隔控件此刻尚未建立句柄，但仍在 `Shown` 前得到同一个 `ExternalException`；可能是父控件缩放期间建立了子句柄。原型已经完整撤回，未留在产品或测试入口。两次测试都使用自有窗口，没有访问卷或 VSS。这排除了“简单提前缩放”作为已验证修复，**仍未证明本机异常由锁屏触发**。
++
++下一步先在正常显示会话中对照测试入口和普通启动，记录是否只出现在测试初始化时；不循环运行会创建临时目录的检查来猜概率。若需要应用侧兼容处理，应先做隔离原型验证布局、DPI 和下次重绘能恢复；不能用全局吞异常、把测试标绿或顺带改现有布局背景。评估 .NET 运行时修复时核对实际打包的 WinForms 版本与可用的正式支持版本，框架升级另按项目大版本规则制定兼容和回退方案。
++
++本文件是独立问题记录，不改变 NTFS 快扫耗时结论，不授权新的磁盘操作，也不表示兼容修复已实施。
+diff --git a/iterations/2026-11-30-84-winforms-gdi-audit/README.md b/iterations/2026-11-30-84-winforms-gdi-audit/README.md
+new file mode 100644
+index 0000000..a55f6c6
+--- /dev/null
++++ b/iterations/2026-11-30-84-winforms-gdi-audit/README.md
+@@ -0,0 +1,15 @@
++# C84 主窗口初次布局 GDI 异常定位
++
++2026-11-30，基线 `329f89d`。本轮只查测试 apphost 的窗口初始化问题，不修改 NTFS 扫描、统计、协议或发布包。受控测试使用自建小目录和隔离配置，没有读取个人卷、创建 VHD/VSS 或提权。
++
++## 发现
++
++原 `--ntfs-product-timing-tests` 在扫描开始前的 `MainForm.PrepareInitialLayout` 抛出 `ExternalException`，经 `SplitContainer.RepaintSplitterRect` 到 GDI `FillRectangle`。官方 WinForms 问题和主线修复记录了相同调用链，报告的触发场景为显示会话切换；本机复现时是否发生该切换未证实，不能写成已查明全部根因。开发机当前桌面运行时为 .NET 10.0.14。
++
++尝试了仅测试开关启用的早期缩放原型。在主窗口 `HandleCreated` 时观察到分隔控件尚无句柄，但两次隔离运行仍在窗口显示前抛出相同异常。原型代码、入口和测试文件均已撤回；产品默认路径没有改变。外层捕获 `OnLayout` 也不适合，因为框架会跳过之后的分隔位置设置及面板恢复。
++
++## 结果和后续
++
++本轮没有给这个启动问题宣称修复；原主窗计时检查仍未通过。后续核对正式包所含 WinForms 版本，并单独设计能在失败后保证布局恢复的兼容方案。不要以合成扫描通过替代原主窗检查，也不要把它混作快扫性能结论。详见[定位及上游来源](../../docs/winforms-splitcontainer-gdi.md)。
++
++自建测试进程和夹具已停止并清理。此轮只保存脱敏问题描述和可恢复文档补丁 `changes.patch`；基线、哈希和重放在 `patch-replay.json`。
+diff --git a/iterations/2026-11-30-84-winforms-gdi-audit/verification-summary.json b/iterations/2026-11-30-84-winforms-gdi-audit/verification-summary.json
+new file mode 100644
+index 0000000..ecf7db3
+--- /dev/null
++++ b/iterations/2026-11-30-84-winforms-gdi-audit/verification-summary.json
+@@ -0,0 +1,18 @@
++{
++  "revision": "winforms-splitcontainer-gdi-audit-v1",
++  "baseline": "329f89d",
++  "framework": "net10.0-windows",
++  "local_desktop_runtime": "10.0.14",
++  "product_ui_timing_completed": false,
++  "exception_stage": "before-scan-initial-layout",
++  "exception_category": "ExternalException",
++  "upstream_same_stack_found": true,
++  "local_display_transition_proven": false,
++  "early_scale_prototype_passed": false,
++  "prototype_reverted": true,
++  "normal_app_path_changed": false,
++  "owned_fixture_cleaned": true,
++  "personal_volume_accessed": false,
++  "snapshot_created": false,
++  "release_created": false
++}
