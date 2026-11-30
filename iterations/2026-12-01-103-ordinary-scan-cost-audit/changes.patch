@@ -1,0 +1,65 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 50bfd18..79d08df 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C103：普通扫描热点仍需分段计量（2026-12-01）
++
++基线 `5ab9b1d`。只读查 `DiskScanner`、原生元信息读取、末尾汇总排序和既有基准。每文件句柄核身份／两种大小／硬链接不可直接删；汇总排序未独立计时。若用户选择普通扫描方向，先用自建目录＋内存树的测试专用计量定位，必要时再动算法；不因 C102 的无快照障碍就猜测元信息必是瓶颈。本项无盘测试、产品改动或发布。[记录](../../../../iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md)。
++
+ ## 当前 C102：无快照 NTFS 来源尚无同源证明（2026-12-01）
+ 
+ 基线 `f8b3905`。只读对照代码及微软 API：普通 USN 仅用于完整结果间的增量刷新；live 枚举不带两种大小，同一打开周期重复写入可不产生新 USN，故首尾空区间不足以证明目录/MFT/Native 同时点。长期 VSS 只代表旧时点。正式快扫未改，无盘操作。下一步先给纯合成一致性门禁方案；即使模型通过也不代表真实卷可取代快照。C99 根背景正式修复待用户决定。[记录](../../../../iterations/2026-12-01-102-ntfs-live-source-review/README.md)。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 3c1a574..f8b4da8 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C103 之后：普通扫描先分段计量，再决定是否优化（2026-12-01）
++
++[C103 只读审查](../iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md)指出普通扫描的原生逐文件元信息读取不可无条件省略，末尾汇总排序又尚未单列计时。若用户选择此方向，先在测试程序中用自建目录和预建内存树分别量完整扫描／原生读取／汇总排序，并守两种大小、身份、链接和取消；不改产品默认。若纯树成本小则立即停止这条微优化。C102 的无快照路线若继续，先证明一致性接受条件；C99 背景修复另待用户决定。任何个人卷、VHD/VSS 或 raw 范围须独立确认。
++
+ ## C102 之后：无快照路线先证明一致性边界（2026-12-01）
+ 
+ [C102 只读审查](ntfs-live-source-review.md)表明，USN 空区间也不能证明 live MFT、目录和 Native 大小同一时点；长期复用快照不是当前刷新。暂不改正式快扫或以“省掉 VSS”承诺提速。下一项可先设计测试专用纯合成一致性门禁，覆盖重复写入无新记录、日志失效、跨界移动、链接、权限、大小变化和取消；只有明确可验证的接受条件才讨论隔离盘，否则停止替代路线。该模型不授权新建卷、快照、读取个人页或切产品默认。C99 当前 DPI 背景修复方案仍单独等待用户决定。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 3a2fd75..6800767 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C103 普通完整扫描成本只读审查（2026-12-01）
++
++当前普通扫描已批量枚举目录，但每文件仍需句柄核验身份、两种大小和链接数；不能直接用枚举大小替代。扫描末尾的占用汇总与逐目录排序可独立计量，目前无阶段耗时证据。下一步只建议测试专用分段计量，先自建小目录和纯内存树，证据成立再评估算法改动；本项未读个人目录、建盘或改正式软件。[C103 记录](../iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md)
++
+ ## C102 NTFS 无快照来源只读审查（2026-12-01）
+ 
+ 现有普通刷新的 USN 日志不能证明一次 live 快扫中的目录、MFT 和大小来自同一时点。微软的 USN 记录不含两种大小，同一打开周期的同类重复写入可能不产生新记录；因此目前不能仅靠首尾水位移除 VSS。正式快扫与界面未改，本项未访问卷或提权。建议下一步先评审纯合成一致性门禁，明确拒绝与回退，不能据其通过宣称真实速度或正确性。[C102 记录](../iterations/2026-12-01-102-ntfs-live-source-review/README.md) · [来源审查](ntfs-live-source-review.md)
+diff --git a/iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md b/iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md
+new file mode 100644
+index 0000000..2e89229
+--- /dev/null
++++ b/iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md
+@@ -0,0 +1,17 @@
++# C103 普通完整扫描成本只读审查
++
++日期：2026-12-01。基线：`5ab9b1d`。承接 C102 的来源结论，本项只审查现有普通完整扫描的可测成本；未编辑扫描代码、运行基准、读取个人目录、提权、创建 VHD／VSS 或发布。
++
++## 发现
++
++1. `Core.cs` 的 `DiskScanner.ScanDirectory` 已使用 `FileSystemEnumerable` 枚举名称、属性、初始大小和时间，但每个文件仍通过 `NativeStorage.TryRead` 打开元信息句柄，核对身份、逻辑大小、实际占用、链接数和写入状态；压缩／稀疏还需必要补查。不能为省一次打开而直接信枚举大小，否则会削弱两种口径、硬链接和变化处理。
++2. `StorageMetrics.Calculate` 及随后每目录排序位于扫描末尾，属于可独立计量的纯树工作。现有公开记录没有给它单列耗时；不能凭它出现在末尾就认定为瓶颈。
++3. [既有扫描性能方案](../../docs/scan-performance-plan.md)的 32,000 文件基线：单路、预枚举的原生元信息读取约 981 ms，平坦自动完整扫描约 1,226 ms。这两个测量口径不同，**不能相减**得出枚举或汇总成本，也不能外推十万文件。SSD 自动模式和高速模式的目录并发上限同为 8；高速只在大型平坦目录借用空闲补查额度，混合目录曾略慢，不能盲目扩大并发。
++
++## 决定与下一项
++
++先不改算法。若用户选择继续普通扫描方向，优先开发**测试专用的分段计量**：自建 10,000 文件目录测完整扫描、文件元信息读取及结果指纹；预建内存树单测 `StorageMetrics.Calculate`＋排序的墙钟与分配。固定相同数据、预热和换序，完整结果核对身份、两种大小、硬链接、跳过项和取消。若汇总排序很小则停止该方向；若元信息读取占优，再给不削弱句柄核验的具体优化方案。100,000 文件只在较小样本无法判断时扩大，不能把纯内存结果当产品速度。
++
++## 验证、限制与清理
++
++核对 `Core.cs`、`NativeStorage.cs`、`src/Scanning/FileReadBudget.cs`、既有 `--response-benchmark`、`--scan-benchmark`、`--policy-benchmark` 和 `--parallel-file-tests` 入口及公开历史结论。只读审查不需要重新构建或运行基准；尚无新性能数字。未生成夹具、日志或二进制，无本轮临时内容需清理。公开记录无私人路径、文件清单或机器标识。
