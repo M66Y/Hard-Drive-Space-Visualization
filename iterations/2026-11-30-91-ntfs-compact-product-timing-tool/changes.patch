@@ -1,0 +1,1525 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 7180925..97c1e57 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,122 +1,15 @@
+ # AsukaLens 开发检查点
+ 
+-# C90 接续（2026-11-30）
++## 当前 C91：紧凑快扫六轮计时工具（2026-11-30）
+ 
+-基线 `c0a927f`，C90 主窗 GDI 兼容修复与本机验证已完成。自有双面板分隔控件替代主界面唯一原生 `SplitContainer`，原生空白对照和提前缩放均失败；主窗计时 34 项、分隔几何两档、工作区布局两档、完整 UI 回归两档已通过。当前 DPI 的独立 C57 合成层与 DIB 专项失败，96 DPI 通过；正常软件保留 C55 回退，后续单独查，不计入 NTFS 故障。受影响源码、测试、文档与 C90 归档属本轮；提交/推送以实际 Git 状态为准。未读个人卷、未建 VHD/VSS、未提权或发布。下一步在新授权范围内做隔离盘端到端对照，不把合成提速外推。
++基线 `22b7567`。用户已确认只开发测试工具，不建盘、不读个人卷、不创建快照或提权。测试程序新增 F（旧 writer）/C（紧凑预验）/O（普通完整）固定六轮 `FCOOCF`、`CFOOFC` 主窗口计时与独立校验；正式程序和默认快扫不含 C 入口。自建小目录 F/C 指纹一致，C 清理未知错误不回退；候选/旧报告纯合成校验、bridge/coordinator/wire 及双项目 Release 构建通过。实际 VHD/VSS 端到端速度和真实候选 worker 尚未测；本轮代码、脚本、文档与归档待收尾提交推送，结果以 Git 实查为准。下一步若做隔离盘真实对照，须重新确认范围、权限和读取预算。C57/DIB 当前 DPI 独立专项仍单列。
+ 
+-# C89 接续（2026-11-30）
+-
+-本轮 C84–C88 五个本地提交已在 fetch 确认远端无新进展后非强推同步到 main，最新已推 `f4780ae`。C89 正进行纯合成接收端断开、阶段合同和主窗异常定位归档；提交／推送以收尾实查为准。十万文件接收端读到首字节后主动断连，候选 writer 按预期失败且不输出完成样本。纯合成阶段合同不测 VSS 清理。临时测试开关让 WinForms GDI 异常即时打印，与 C84 同栈，已撤回；产品尚未修复。未读个人卷、未建 VHD/VSS、未打包。
+-## 当前 C88：紧凑候选中途失败与资源边界（2026-11-30）
+-
+-基线 `745cbbf`。测试 apphost 在候选第一条 Node 帧正文送 32 字节后分别注入 I/O 错误和取消，父端拒绝残帧；资源样本显示十万合成文件独立 worker 峰值中位约旧135.5–135.9 MB、候选121.2 MB，含启动/预建树，不能当产品峰值。C88/C87/旧C83 复验通过、Release 构建零警告。默认软件无改，未访问个人卷/VHD/VSS/提权或发行。后续先让主窗测试入口可靠，再另定隔离盘完整同条件对照；当前不能宣称真实快扫提速。见 docs/ntfs-compact-boundary-checks.md、iterations/2026-11-30-88-ntfs-compact-boundaries/。本地提交已领先远端，GitHub CLI 网络连接不通，继续安全补推。
+-
+-## 当前 C87：同管道紧凑预验合成对照（2026-11-30）
+-
+-基线 `4c938f4`。旧 writer 与 C85 测试专用候选按 ABBA／BAAB 在同用户私有管道并发读写，一万／十万各四样本、两次独立运行；十万完整交付中位约 466→425、505→478 毫秒，一万一次改善、一次近持平。完整树、两种大小、协议字节、清理未确认/取消终态/候选预取消/两种截断、入口参数与输出上限通过；旧 C83 入口仍通过。无写入中途取消、峰值、VSS/提权/真实卷。默认产品不变，C86 合并写入已否决。GitHub 连接不通，本地 C84–C86 已提交但未推送，继续非强推重试。见 docs/ntfs-compact-streaming-comparison.md 与 iterations/2026-11-30-87-ntfs-compact-streaming/。
+-
+-## 当前 C86：合成写入候选换序对照（2026-11-30）
+-
+-基线 `cc68da6`。测试 apphost 增加 64 KiB 有界管道写入合并入口及紧凑预验的首帧／内存写入换序入口，均不进正常软件。前者十万文件底层 Write 3134→134，但两次完整交付中位方向相反，一万文件均退化，**不采纳**。后者十万文件两组首帧/整体内存写入缩短，约 17 MiB 分配量下降，一万文件方向不稳；仍待同管道端到端与真实来源，不能默认。未访问卷、VHD/VSS 或提权，未打包。详见 docs/ntfs-bounded-pipe-candidate-plan.md、docs/ntfs-compact-preflight-plan.md 和 iterations/2026-11-30-86-ntfs-writer-candidates/。C84/C85 本地提交尚待 GitHub 连接恢复后补推，远端状态以实际 fetch/push 为准。
+-
+-## 当前 C85：测试专用紧凑写入前校验候选（2026-11-30）
+-
+-基线 `22dc7ed`，仅测试入口可显式选择平面预验，默认 `FastScanWire.WriteResult` 保留临时 `TreeBuilder`，协议、接收端和界面未变。一万／十万文件逐字节等价，58 项候选及 wire277、bridge45、coordinator68、source52 通过，双项目 Release 构建零警告。十万文件当前线程分配下降约 17.6 MiB／12.3%，无峰值内存或真实扫描耗时结论；候选不默认。关联 docs/ntfs-compact-preflight-plan.md 与 iterations/2026-11-30-85-ntfs-compact-preflight/。C84 提交在本机，GitHub 连接重置导致暂未推送；后续重试 fetch 再非强推。未读个人卷、未建 VHD/VSS、未打包发布。
+-
+-## 当前 C84：主窗 GDI 初始布局异常定位（2026-11-30）
+-
+-测试 apphost 的原完整主窗计时在扫描前复现 `SplitContainer.RepaintSplitterRect` GDI `ExternalException`，与官方 dotnet/winforms #14562/#14565 相同调用链。当前 .NET 10.0.14；未证实本机瞬间处于锁屏／会话切换。早期缩放的测试开关原型仍失败，已撤回，正常代码不变；主窗检查仍未通过。见 docs/winforms-splitcontainer-gdi.md 与 iterations/2026-11-30-84-winforms-gdi-audit/。后续仅做针对性兼容设计，不能把异常吞掉或混入 NTFS 性能结论。
+-
+-## 当前 C83：跨进程纯合成流式计时完成（2026-11-30）
+-
+-基线 `fcfe6a9`。测试 apphost 增加普通权限同程序子进程，用私有管道并发写入/读取固定一万和十万文件的内存树；不创建 VHD/VSS、不提权、不读个人卷，不改产品默认路径。两端时间重叠且流调用含阻塞，不能相加或扣减 C80；真实 VSS 清理仍未测。C82 夹具创建及截断反例已移出正式样本。
+-
+-Release 测试构建零警告；新入口、修订 C82 入口、bridge 45、wire 277 通过。写入端紧凑预验仅有方案，未实现或采纳。主窗口 GDI 启动异常是独立待处理项，不能用合成结果替代其未完成的检查。范围见 docs/ntfs-synthetic-streaming-plan.md 与 iterations/2026-11-30-83-ntfs-synthetic-streaming/。
+-
+-## 当前 C82：纯合成交付链计时完成（2026-11-30）
+-
+-基线 `5c830c0`，开始时 main/origin 一致、工作区干净。仅测试项目新增 `--ntfs-synthetic-pipeline-timing`：内存一万/十万文件，模拟清理、现有 FastScanWire 写入、同进程命名管道逐帧搬运、现有读取器建树分别取三次；精确样本留在 ignored artifacts/ntfs-synthetic-pipeline-C82.jsonl。`vss_cleanup_measured=false`，各段不相加、不外推 C80。未创建 VHD/VSS、未读个人卷、未改正常扫描路径或发布包。
+-
+-测试构建零警告，新入口、wire 277、bridge 45、source 52、coordinator 68、personal timing 58 通过。额外尝试完整主窗计时，初始 SplitContainer 布局复现 GDI ExternalException，未获得通过结果；仅本机忽略日志保留，需与本轮合成性能结论分开。后续如要真实清理/传输分段，先定 opt-in 观察方案，新隔离卷需当轮授权。详细见 docs/ntfs-synthetic-pipeline-timing.md 与 iterations/2026-11-30-82-ntfs-synthetic-pipeline。
+-
+-## 当前 C81：补推与流水线只读审查完成（2026-11-30）
+-
+-C80 本地提交 `372565f` 已补推 `main`，本地与远端引用一致。C81 以该提交为基线，只读核对目录范围、MFT 页、清理与结果交付。确认祖先属性重复、根一次常数级查询和多个整树遍历；MFT 主读取已按唯一页去重，`Cleanup`/`Dispose` 未重复删除快照。必要的句柄/身份/链接、助手发送前和跨进程校验保留，不能把整段时间当可省。详细结论见 docs/ntfs-pipeline-audit.md；C80 精确数据仍仅在忽略目录。
+-
+-本轮无产品源码修改、卷操作、扫描、打包或发布。下一步先审纯合成分段计时方案，再决定是否实施；新真实卷权限不继承。文档及归档随 C81 单独提交，最终远端状态以 Git 为准。
+-
+-## 当前 C80：十万合成文件详细对照完成（2026-11-30）
+-
+-基线07eded4，工作区起始干净。按用户本轮授权新建/格式化一枚1GiB隔离VHD、十万合成文件、最多两个短时VSS及既定原始页预算，按详细快扫/普通/普通/详细快扫跑完。两次快扫均成功、无回退，三组相邻结果一致；快照清理、镜像卸载/删除由脚本及本机检查确认。本轮权限已用完。
+-
+-本组普通扫描两次均更快。详细报告显示两次各对夹具一万个非空驻留文件补查，其他原因位为零；索引最终汇总和来源/快照目录核验很短，权限启动、VSS创建、补查及剩余目录/读取/清理都应考虑。人工确认无法从系统启动单独拆出。即使数学扣除整个启动、快照、补查区间，快扫仍较配对普通扫描慢。精确时间和资源仅本机忽略目录 artifacts/product-timing-fixture-C80/live-summary.json，公开见iterations/2026-11-30-80-ntfs-detailed-fixture。
+-
+-本轮仅补文档、归档和项目记忆；无扫描代码/默认策略改动、未打包。下一步先只读核对目录范围核验、MFT读取及清理/传输是否重复工作，再提出保留一致性和权限边界的优化方案。再读真实卷需新范围。
+-## 当前 C79：详细计时与补查归因完成（2026-11-28）
+-
+-基线 f07105e。接续C77/C78合并实现测试入口：助手内原路径核验/VSS准备/VSS创建/快照目录核验五段（含索引收尾）、唯一对象七位原因组合。普通软件及旧计时不采集，祖先默认/特殊补查/界面不改。详细报告仅在清理确认且完整结果解码后交付，失败不伪造完整诊断；补齐清理已知时的后续失败处理。
+-
+-两项目构建零警告；诊断86、wire48、补查11、相关扫描/来源/VSS合成回归，计时主窗34、核心38、advanced25均通过。脚本证据174、管道10、提醒17、守卫36、共享JSON150通过，5脚本语法通过。审查补齐信封与单行大小边界、双向模式绑定、外层白名单重算及补查对象数/阶段交叉约束。
+-
+-本轮未创建VHD/VSS、未读取个人卷或原始页、未发布。新字段真实成本未测，下一步按docs/development-plan.md重新确认隔离盘诊断范围，不继承C76授权。C78此前网络未推送，本轮fetch已恢复；本轮收尾提交与上轮一起推送main，最终状态以Git为准。详见iterations/2026-11-28-79-ntfs-detailed-timing及docs/ntfs-product-timing.md。归档和本轮文档均属本轮改动，无外来未提交文件。
+-## 当前 C78：权限和快照来源准备的计时审查（2026-11-28）
+-
+-基线 8f88716。复核已有 C76 四轮数据及主窗、助手、VSS 的时序。末轮比首轮增加的时间集中在请求启动到返回，其他阶段合计缩短。人工确认与系统启动的时间无法单独识别。两次快扫即使扣除整个启动调用仍慢于配对的普通扫描；只保留首次 Reading 后的全部耗时，则两组比较各有胜负。快照阶段包含原卷核验、VSS 调用和快照目录绑定。后续建议将助手内分段及大小补查归因合并在测试工具中验证，实施范围待确认。未新建卷或快照。见 iterations/2026-11-28-78-ntfs-startup-audit。
+-
+-## 当前 C77：十万文件补查成本只读审查（2026-11-27）
+-
+-基线 dc86118，上轮提交已推送。C76 的客户端补查阶段从首个原生补查起，一直覆盖到并行任务和全索引汇总完成。已有样本无法按原因还原补查次数或耗时。固定夹具中最值得核查的是 32 字节文件的非空驻留数据；C24 旧原型只有调用总数和按生成规则填写的工作量。按 C76 每对数据扣掉整个阶段，普通扫描仍更快。下一步待选启动及快照开销审查，或纯合成的分类计数。本轮只读原报告和源码，无新增卷操作或发行。见 iterations/2026-11-27-77-ntfs-supplement-audit。
+-
+-## 当前 C76：十万文件四轮对照已完成（2026-11-27）
+-
+-基线 2e61ccf。按本轮单独授权，在新建的 1 GiB 隔离盘生成十万合成文件，按快扫、普通、普通、快扫完成四轮主窗计时。三组相邻结果一致，两次快扫均按快扫完成。两个快照清理、隔离盘卸载和镜像删除均已确认，本轮许可已用完。实际计时和资源记录留在本机。
+-
+-本组普通扫描两次用时均低于两次快扫。快扫中权限确认与助手启动合计为最大单段，无法单独计量人工等待；普通扫描后一次更快，缓存和预热影响仍未分离。计时包装器现在可在两次快扫发起权限申请时即时提醒；合成提醒、报告和管道验证共 105 项通过。默认扫描路径沿用原核验。后续可先用已有数据审查大小补查成本，具体范围另定。见 iterations/2026-11-27-76-ntfs-product-timing-complete。
+-
+-## 当前 C75：十万文件前三轮完成，隔离盘已回收（2026-11-27）
+-
+-基线 fc89677，用户明确授权一枚新建并格式化的 1 GiB 隔离 VHD、十万合成文件、依次最多两个 VSS 与必要原始页。原计划 FOOF，实际前三轮返回、两组相邻比较一致，第四轮收到 PermissionDenied，退出 1，未完成反向配对。没有追加扫描，原授权已用完。现有测速只供诊断，无稳定提速结论。
+-
+-最初快照清理证据缺失，工具保留镜像。管理员复查过程绑定本轮拥有的镜像、卷和标记，确认无活动计时进程及该卷无残留快照后，卸载并删除了本轮镜像。没有删除其他 VSS 或文件。私有两份结果保存在 ignored artifacts/product-timing-fixture-C75；临时副本及回收脚本清理。
+-
+-已加可选 -Counterbalanced 模式和四轮证据校验，旧 FO 继续受支持，准备缺参拒绝运行，相关检查 606 项通过，构建零警告。公开边界、失败和回收状态及可恢复补丁见 iterations/2026-11-27-75-ntfs-product-timing-counterbalanced。生产源码、发布和默认路径不变。若复测，须重新明确新镜像和快照范围并处理每次系统提示。
+-
+-## 当前 C74：隔离盘完整快扫端到端首对完成（2026-11-27）
+-
+-基线 039759e。用户明确授权新建并格式化一个 1 GiB VHD，仅测试盘一个临时 VSS 及必要原始页。首次启动在执行前被拦截，取得明确授权以后执行一次。用现有固定一万合成文件，普通权限真实主窗依次跑快扫和自动策略强制完整扫描，结果一致、无快扫回退。快照清理、隔离盘卸载和删除确认，许可已用完。
+-
+-本组普通扫描更快，快扫阶段中权限/助手启动区间最大，人工等待和系统启动无法拆分。普通扫描后跑，顺序和缓存影响未分离，未形成稳定整盘收益结论。生产源码、默认路径、用户配置未改。本机原始测量结果留在 ignored artifacts/product-timing-fixture-C74/live-summary.json，公开只含固定状态和预算，重复临时结果已删除。
+-
+-测试工具沿用夹具归属守卫、普通权限主窗和生产助手，通过 SID/PID 双端绑定及有界管道交接。相关 1608 项通过，另有准备缺参拒绝，构建零警告。公开验收、补丁与指纹见 iterations/2026-11-27-74-ntfs-product-timing-fixture。后续如要比较更大规模或反转顺序，另定范围与预算，不复用该轮许可。
+-
+-## 当前 C73：四轮顺序对照完成（2026-11-27）
+-
+-基线 9b77670。用户确认本轮相同范围，使用同一临时快照依次执行候选、原核验、原核验、候选。Matched，退出 0。路径、身份、属性、时间、计数、目录覆盖一致，四个租约及句柄均已释放，本次快照已删除。该轮许可已用完。
+-
+-两次实测的领先方随顺序改变，四轮对照的最后两轮耗时接近。暂未复现稳定的目录枚举提速，默认继续用原核验。影响可能包括系统缓存和程序预热。整盘端到端收益待单独验证。真实耗时/条目数仅留在本机临时摘要。
+-
+-比较检查 113、协议驱动 300，合计 2153 项通过，测试构建零警告。旧入口及产品默认路径保留。本轮公开状态、范围、补丁和指纹见 iterations/2026-11-27-73-namespace-ancestor-order。下一项候选是完整快扫的端到端比较，新增真实盘读盘范围另行制定并确认。
+-
+-## 当前 C72：目录祖先复用真实验收通过（2026-11-26）
+-
+-基线 1110b6a。用户确认本轮范围后在同一临时快照上各完整枚举一次，顺序为原核验、祖先复用。Matched，退出 0。路径、父标识、完整对象身份、类型/属性、修改时间、计数、目录覆盖均一致，句柄已释放且本次快照清理已确认。授权范围内的一对实测已经执行完毕，后续不得沿用本轮许可追加扫描。
+-
+-候选作为第二轮观察到目录耗时下降。暖缓存和顺序的影响尚未分离，未测整盘收益、复用命中率或真实过程取消。测试助手显式选择两条生产枚举路径。正常路径仍默认原核验，本轮未改 UI、特殊补查或发布产物。实际耗时和条目计数仅留本机扫描范围外的临时摘要。
+-
+-测试工具指纹与准备阶段一致，新增比较 99、协议驱动 279 项，合计相关检查 2181 项，测试构建零警告。公开范围、结果与补丁见 iterations/2026-11-26-72-namespace-ancestor-live。若继续研究，先确认新的对照范围并反转或交替运行顺序，再判断默认采纳及端到端收益。
+-
+-## 当前C71：祖先验证复用候选完成合成验证（2026-11-24）
+-
+-基线7e6f21d（C70规则分流），此前产品C#为2781ebb，开始main/origin一致且工作区干净。用户批准C69目录枚举候选实现和合成验证；特殊大小补查/界面不动，真实磁盘另询问，不打包发布。此次没有VSS/raw/VHD或个人目录授权，也没有执行这些操作。
+-
+-新增NtfsNamespaceAncestorValidation：最多8192条不可变证明，仅当前Source/Namespace租约，绑定私有代际/完整目录身份/父级与规范相对路径。保留末级属性预查、真实目录打开/ACL、句柄身份/标签和完整分页；缺父证明/容量满回原Resolve，矛盾/错误拒绝，取消/来源关闭/租约结束清空。重复打开不替换证明，避免旧证明链留存。Source工厂显式reuseValidatedAncestors:true启用；正常管道仍默认false，只增加using收尾。未新增UI开关或个人扫描入口。
+-
+-应用和测试--no-restore构建零警告；初次restore因沙箱无法读用户级NuGet配置失败，未改配置。新增纯合成94项通过，原namespace84/source52/index27/reparse36/large-profile25/size46/bridge45/coordinator68/core38/advanced25通过，共540项。计数1→1/501→201/2145→65是合成属性回调，不是实际I/O或提速。特殊LookupSize/ReadNativeSize和原Resolve、NativeCursor实际打开/核验逻辑保持基线，源指纹等价核查随归档保留。
+-
+-实现及限制docs/ntfs-namespace-ancestor-candidate.md；归档iterations/2026-11-24-71-namespace-ancestor-reuse。本轮代码/测试/说明/记忆统一归档，按授权完成核验、清理和提交推送main；最终提交与上传状态以Git为准。正常在用程序、C55和活跃demo不替换/清理。真实Source兼容/权限/清理与实际收益尚未验；需要新范围确认，不沿用C68。下一步由用户决定受控实测与采纳，不自动默认启用。
+-
+-C69审查和用户保留的3处暂停文档删除（30bbec9）已保留。C70规则整理见iterations/2026-11-24-70-project-rules，产品事实不受影响。C69审查证据见iterations/2026-11-24-69-namespace-audit，不改写其候选未实现的历史时点。
++## 近期关键历史索引
+ 
++- C90 基线 `c0a927f`：自有双面板分隔控件绕开首次布局 GDI 异常，恢复自建目录主窗计时；当前 DPI C57/DIB 专项仍失败，96 DPI 通过。详见 `iterations/2026-11-30-90-splitter-gdi-compat/`。
++- C85–C89：紧凑预验仅测试可选；一万／十万合成字节等价、同管道阶段/中途断连/资源边界已查，默认未改，真实完整收益未知。详见 `docs/ntfs-compact-preflight-plan.md`、`docs/ntfs-compact-boundary-checks.md` 及相应迭代目录。C86 的 64 KiB 合并写入因收益不稳不采纳。
++- C74–C83：隔离盘普通/旧快扫与纯合成管道计时揭示阶段成本，普通曾领先，真实 VSS 清理不能由合成测量推断。历史范围与许可均已结束，详见 `docs/ntfs-product-timing.md` 和各迭代记录。
++- C71–C73：目录祖先复用候选合成与受控实测通过，但顺序反转后收益不稳，正式快扫仍原核验；详见 `docs/ntfs-namespace-ancestor-candidate.md` 与归档。
+ ## 已接受产品与历史证据
+ 
+ - C67实现e578eb7：三阶段界面均获用户接受；默认100/原有/舒适、C57+DIB/C55失败回退、现有图片/焦点/Zoom/字号/完整圆角及1.15倍沿边柔光保留；无悬停文字/动态说明行。C61对象联动和主动进入父目录不变。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 579a8cb..2bccfcd 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C91 六轮计时工具之后（2026-11-30）
++
++测试专用 F/C/O 主窗计时、六轮固定换序、严格报告和旧入口保护已完成合成与自建目录验证。下一步先审具体隔离盘范围与预算，再在**新建且仅属本轮**的测试卷上进行完整端到端对照；核对四次短时快照清理、两种大小和范围指纹、失败停止、主窗时长及缓存/顺序影响。只有实际可比且两种顺序的候选收益稳定，才讨论是否改产品默认。本轮没有创建 VHD/VSS 或得到新的卷操作授权；当前 DPI 的 C57/DIB 专项仍单列待查，不随 NTFS 工具通过视为解决。[C91 方案与门槛](ntfs-compact-live-timing-tool-plan.md)
++
+ ## C90 主窗计时恢复后的下一步（2026-11-30）
+ 
+ 主窗 GDI 布局故障已用自有分隔控件绕开，`--ntfs-product-timing-tests` 的两次自建目录检查通过。下一项如需比较紧凑预验候选与现有快扫，仍要另定隔离卷/快照范围，完成同条件、含权限启动与实际清理的端到端对照；本轮没有取得真实提速结论。当前 DPI 的独立 C57 合成层专项未通过，正常软件会回退 C55；后续单独复核该环境下的合成层资源与显示会话，不把它混作 NTFS 或本轮分隔条故障。无新授权不自动建盘、读个人卷或发布。[C90 验证记录](winforms-splitcontainer-gdi.md)
+diff --git a/docs/ntfs-compact-live-timing-tool-plan.md b/docs/ntfs-compact-live-timing-tool-plan.md
+new file mode 100644
+index 0000000..93150fe
+--- /dev/null
++++ b/docs/ntfs-compact-live-timing-tool-plan.md
+@@ -0,0 +1,18 @@
++# 紧凑写入候选的真实主窗计时工具方案
++
++日期：2026-11-30。实施状态：C91 已按本方案接通测试专用 F/C/O 六轮主窗口计时、隔离盘包装器与严格报告校验；C90 恢复了自建目录主窗计时。**工具就绪不等于真实收益已测**。本轮没有授权新的卷或快照操作，也没有改变正式软件默认快扫。
++
++## 本轮先做工具与合成验证
++
++1. 只在 `DiskAtlas.Tests` 编译时定义测试标识，加入独立的紧凑快扫 worker 入口。只有经过现有同程序、父进程身份和私有管道验证的测试 apphost 才可选择候选 writer；正常 `DiskAtlas.exe` 不含该入口，原快扫 F 始终调用旧 writer。扫描、VSS、目录核验、补查、清理确认、接收端独立校验和界面发布保持原路径。
++2. 测试计时入口增加固定模式 C，保留 F（旧快扫）与 O（普通完整扫描）。目录仍只从标准输入传入；公开结果只标模式、阶段、耗时、资源和两种大小是否一致，不输出目录、文件名、身份、原始页或异常全文。报告要把 F/C 的权限等待、快照、补查、传输与主窗发布都计入总时长，且标明其中人工确认时间不可单独测量。
++3. 增加独立的严格报告校验，保留现有 FO/FOOF 工具及其白名单不变。新工具只接受固定换序 `FCOOCF` 或 `CFOOFC`，最多六轮、四次快扫；每一对相邻扫描都核对范围、身份、文件大小、实际占用、部分结果和清理确认。任何不一致、回退、超时或清理未知都停止性能结论和后续轮次。
++4. 先用自建小目录和纯合成协议数据验证选择器：F/C 生成相同结果，旧入口不可误选 C，错误参数、断管、取消、清理未确认和过量报告均被拒绝；核对测试进程退出、临时目录释放和正式程序构建不包含测试入口。此阶段不新建 VHD/VSS、不提权、不读个人卷，也不改变默认软件。
++
++C91 已完成上述工具和可在无卷权限下验证的部分。自建小目录在真实主窗中用注入的合成快扫结果核对 F/C 视图、指纹及清理未知错误传播；候选 writer 的字节与失败边界由独立合成协议测试验证。**仍未在真实 NTFS 来源上执行 C worker**，故隔离盘清理、权限等待、实际完整耗时及失败恢复需要下一轮真实夹具验收。
++
++## 工具通过后才决定真实对照
++
++建议使用一枚新建的 1 GiB 隔离 VHD、固定十万合成文件。换序六轮包含旧快扫两次、紧凑快扫两次、普通扫描两次，快扫最多各创建一次短时 VSS；每轮仍按现有 1,048,576 入口、1 GiB＋2 MiB 原始读取、65,536 次请求和十分钟扫描上限。原始页可能带邻近记录及驻留小文件片段，只在内存解析必要元信息；不保留或上传清单/原始页。结果仅保存脱敏汇总到仓库忽略的本机目录。确认四次快照清理后才卸载、删除本轮镜像；失败或清理状态不明时停止并保留镜像供核验。实际操作、权限和预算需单独取得当轮明确授权，本方案不构成许可。
++
++六轮是为了让 F/C 两种快扫各在前后位置出现，同时保留普通扫描的同条件基线。人工 UAC 和系统缓存仍会带来波动，最终报告给出每轮与换序结果，不把单次差异或合成写入段收益称为稳定整盘提速。若候选只有小幅且不稳定的收益，继续保留为非默认测试路径。
+diff --git a/docs/ntfs-product-timing.md b/docs/ntfs-product-timing.md
+index 1ae7ce1..13e78cd 100644
+--- a/docs/ntfs-product-timing.md
++++ b/docs/ntfs-product-timing.md
+@@ -1,5 +1,11 @@
+ # NTFS 完整主窗计时工具
+ 
++## C91 紧凑候选的测试专用六轮入口
++
++`DiskAtlas.Tests.exe --ntfs-compact-product-timing-ui` 只接受 stdin 中的固定 `FCOOCF` 或 `CFOOFC` 及一行目录；F 为现有 writer，C 为测试程序集里的紧凑预验 writer，O 为自动策略强制完整扫描。所有六轮使用同一真实主窗计时、权限助手、接收端独立验证与结果指纹，候选仍不进入正式程序。外层隔离盘包装器是 `scripts/ntfs-prototype/Invoke-NtfsCompactProductTimingFixture.ps1`，仅能让自有镜像的 owner 提供测试范围；实际运行须重新确认当轮 VHD/VSS/raw 读取预算。
++
++新报告校验只接受六轮、相邻比较及安全终态，限制 786432 字节、单行 64 KiB；不一致、回退、超时或快照清理未知均不形成性能结论。F/C 两种模式均使用普通主窗计时开销，不额外打开详细诊断；合成检查不能替代真实 VSS 清理与端到端提速证据。完整边界见[工具方案](ntfs-compact-live-timing-tool-plan.md)。
++
+ ## C83 跨进程合成流式对照
+ 
+ 测试 apphost 另提供 `--ntfs-synthetic-streaming-timing`。它在普通权限下启动同一测试程序，用已有私有管道实际并行写帧和读帧；合成目录树在连接前构建，避免把夹具准备混入读取段。写入与读取的时间重叠，流调用内时间含阻塞，仍不能拆出真实 VSS 清理或管理员助手启动。[测试范围与字段](ntfs-synthetic-streaming-plan.md)
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 9beb5f2..92f90fa 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C91 紧凑快扫完整计时工具已接通，真实收益待测（2026-11-30）
++
++测试程序集现在可显式选择旧快扫 F、紧凑预验候选 C、普通完整扫描 O，以 `FCOOCF` 或 `CFOOFC` 固定顺序在同一套主窗口计时链路中运行。C 仅改变测试助手在已确认来源清理后的结果写入前校验；NTFS 扫描、VSS、接收端核验、界面发布与默认产品快扫仍走原逻辑。正式程序构建不包含 C 的命令入口，旧 FO/FOOF 包装器继续独立工作。[工具方案与边界](ntfs-compact-live-timing-tool-plan.md)
++
++本轮只完成测试工具、严格六轮报告校验及合成／自建小目录验证。新报告仅保留固定阶段、耗时、资源和结果可比布尔；范围与文件名留在私有输入，不写公开归档。候选 F/C 的自建目录结果指纹一致；快扫的真实 VHD/VSS 读取、权限等待、完整收益与失败恢复仍待下一轮明确授权后实测。不能把这轮工具通过写成候选已提速或可设为默认。[C91 归档](../iterations/2026-11-30-91-ntfs-compact-product-timing-tool/README.md)
++
+ ## C90 主窗口分隔条 GDI 兼容修复（2026-11-30）
+ 
+ 主界面唯一的 `SplitContainer` 已换成项目自有的双面板分隔控件，保留左右比例、拖动/键盘调整、背景透出和原布局。原因是 .NET 10 的原生分隔条会在布局中直接调用 GDI；本机连纯空白原生分隔窗也复现同一异常，提前缩放仍失败。新控件只在正常绘制阶段画分隔处，不会因即时 GDI 绘制失败而中断面板布局。[定位与验证](winforms-splitcontainer-gdi.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index e485e33..670a382 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C91 紧凑候选完整计时工具
++
++更改测试专用 F/C 路由或六轮包装器时，构建应用及测试项目，运行 `--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及 `tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1`、`tests/NtfsCompactProductTimingProgress.Tests.ps1` 和旧 `tests/NtfsProductTimingFixtureEvidence.Tests.ps1`。合成和自建小目录不创建 VHD/VSS；真实测试盘、快照、raw 与提权须另按当轮批准范围运行。验证正式程序不含紧凑候选入口，结果指纹一致且错误/清理未知不追加轮次。详见[计时工具](ntfs-product-timing.md)。
++
+ ## C89 合成接收端断开
+ 
+ `DiskAtlas.Tests.exe --ntfs-synthetic-compact-boundary-tests` 现在还核对十万文件发送途中接收端读到前缀后断开：子进程须以预期写入失败退出，不能输出完成样本，父进程须释放私有管道和子进程。仍属于纯合成协议边界，不测真实 VSS、权限助手或磁盘。
+diff --git a/iterations/2026-11-30-91-ntfs-compact-product-timing-tool/README.md b/iterations/2026-11-30-91-ntfs-compact-product-timing-tool/README.md
+new file mode 100644
+index 0000000..8155484
+--- /dev/null
++++ b/iterations/2026-11-30-91-ntfs-compact-product-timing-tool/README.md
+@@ -0,0 +1,22 @@
++# C91 紧凑快扫完整计时工具
++
++日期：2026-11-30。基线：`22b7567`。用户确认先开发测试工具，范围限纯合成与自建小目录；未授权本轮新建测试盘、VSS、raw、个人卷或提权。正常软件、默认快扫、界面与正式发行均不变。
++
++## 决定与实现
++
++已有 C85 候选只在合成协议中可选，旧隔离盘包装器只跑 F/O，无法比较候选的真实主窗口耗时。因此测试程序集显式定义 `ASUKALENS_TEST_HOST`，新增独立 C worker 与 `--ntfs-compact-product-timing-ui`；旧 F writer 和产品 `DiskAtlas.dll` 不含新 worker verb。F/C 共用 `NtfsPersonalScan`、原权限/私有管道、来源清理、接收验证和主窗发布，仅在写入前校验处选不同实现。普通完整 O 保持自动模式强制完整扫描。
++
++新包装器只允许自有隔离盘的固定六轮 `FCOOCF`／`CFOOFC`，旧 FO/FOOF 不变。严格报告检查绑定模式、阶段、相邻范围/身份/文件大小/实际占用/排除项比较和清理状态；报告最多 786432 字节，单行最多 64 KiB。差异、回退、超时或清理未知不出性能结论；清理未知时保留夹具，不强制卸载。
++
++## 验证与限制
++
++- 应用和测试项目 Release 构建零警告；正式程序二进制未发现 C worker 字面入口。测试入口 F/C 对自建小目录的主窗结果指纹一致，候选清理未知错误直接传播、不转普通扫描；`--ntfs-product-timing-tests` 42 项。
++- `--ntfs-personal-timing-tests` 70 项；紧凑 writer 合成边界 58 项；bridge 45、coordinator 68、wire 277 项通过。
++- 新六轮报告合成校验 43 项、新进度读取 10 项、旧 FO/FOOF 报告校验 174 项通过；PowerShell 解析和差异空白检查通过。
++- 真实 C worker 未在 NTFS/VSS 来源上执行；自建目录主窗使用注入的合成快扫结果。上述通过证明工具路由、报告与合成结果，不证明真实提速、系统快照清理或产品可默认采纳。真实完整对照需新一轮确认测试盘与读取预算。
++
++## 文件与清理
++
++关键文件：`src/Scanning/Ntfs/FastScanBridge.cs`、`tests/NtfsPersonalTimingDriver.cs`、`tests/NtfsProductTiming.cs`、`tests/Program.cs`、`scripts/ntfs-prototype/Invoke-NtfsScale.ps1`、新增紧凑包装器/校验器/测试，以及 `docs/ntfs-compact-live-timing-tool-plan.md`。`changes.patch` 与 `patch-replay.json` 保存本轮可恢复差异和文件哈希。
++
++测试自建目录由检查自身清理，未保留原始页、文件清单、日志或 VHD；没有打包、创建标签或 Release。编译输出保留供继续开发使用。
+diff --git a/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1 b/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
+new file mode 100644
+index 0000000..0eb0c5a
+--- /dev/null
++++ b/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
+@@ -0,0 +1,347 @@
++#requires -Version 7.4
++# Strict, test-only evidence for the six-run compact writer comparison.
++# Load KernelMatrixEvidence.ps1 and ProductTimingFixtureEvidence.ps1 first.
++# This file does not widen the existing FO/FOOF parser or its owner contract.
++
++function Assert-CompactTimingFields($Value, [string[]]$Fields) {
++    if ($Value -isnot [Collections.IDictionary] -or $Value.Count -ne $Fields.Length) { throw 'invalid' }
++    foreach ($key in $Value.Keys) { if ($key -cnotin $Fields) { throw 'invalid' } }
++}
++
++function Assert-CompactTimingFlag($Value, [bool]$Expected) {
++    if ($Value -isnot [bool] -or $Value -ne $Expected) { throw 'invalid' }
++}
++
++function Assert-CompactTimingNextStage([string]$Stage, [string]$Mode, $Stages) {
++    $bridge = @('Bridge_LaunchStarting','Bridge_LaunchReturned','Bridge_Connected','Bridge_ResultDecoded')
++    $fast = @('Fast_Preparing','Fast_Snapshot','Fast_Discovering','Fast_Reading','Fast_Supplementing',
++        'Fast_Building','Fast_Cleanup')
++    $ordinary = @('Ordinary_Preparing','Ordinary_Scanning','Ordinary_Verifying','Ordinary_Reusing','Ordinary_Finalizing')
++    if ($Stages.Count -ge 127 -or $Stages.Contains('UiHandoff') -or
++        ($Stages.Count -gt 0 -and $Stage -ceq $Stages[$Stages.Count-1])) { throw 'invalid' }
++    if ($Mode -ceq 'O') {
++        if ($Stages.Count -eq 0) {
++            if ($Stage -cne 'Ordinary_Start') { throw 'invalid' }
++        } elseif ($Stage -cne 'UiHandoff' -and $Stage -cnotin $ordinary) { throw 'invalid' }
++    } elseif ($Stage -cin $bridge) {
++        $step = [array]::IndexOf($bridge, $Stage)
++        if ($Stages.Contains($Stage) -or ($step -eq 0 -and $Stages.Count -ne 0) -or
++            ($step -gt 0 -and -not $Stages.Contains($bridge[$step-1])) -or
++            ($step -lt 3 -and $Stages.Count -ne $step) -or
++            ($step -eq 3 -and ($Stages[$Stages.Count-1] -cne 'Fast_Cleanup' -or
++                -not $Stages.Contains('Fast_Building')))) { throw 'invalid' }
++    } elseif ($Stage -cin $fast) {
++        if (-not $Stages.Contains('Bridge_Connected') -or $Stages.Contains('Bridge_ResultDecoded') -or
++            $Stages.Contains('Fast_Cleanup')) { throw 'invalid' }
++        $previous = $Stages[$Stages.Count-1]
++        switch -CaseSensitive ($Stage) {
++            'Fast_Preparing' { if ($previous -cne 'Bridge_Connected') { throw 'invalid' } }
++            'Fast_Snapshot' { if ($previous -cnotin @('Bridge_Connected','Fast_Preparing')) { throw 'invalid' } }
++            'Fast_Reading' { if ($previous -cnotin @('Fast_Snapshot','Fast_Discovering')) { throw 'invalid' } }
++            'Fast_Discovering' { if ($previous -cne 'Fast_Reading' -or $Stages.Contains($Stage)) { throw 'invalid' } }
++            'Fast_Supplementing' { if ($previous -cne 'Fast_Reading' -or
++                -not $Stages.Contains('Fast_Discovering')) { throw 'invalid' } }
++            'Fast_Building' { if ($previous -cnotin @('Fast_Reading','Fast_Supplementing') -or
++                -not $Stages.Contains('Fast_Discovering')) { throw 'invalid' } }
++            'Fast_Cleanup' { if (-not $Stages.Contains('Fast_Snapshot')) { throw 'invalid' } }
++        }
++    } elseif ($Stage -cne 'UiHandoff' -or -not $Stages.Contains('Bridge_ResultDecoded')) { throw 'invalid' }
++}
++
++function ConvertTo-CompactProductTimingFixtureEnvelope([string]$Json, [string]$Kind, [string]$Order) {
++    try {
++        if ($Kind -cnotin @('Ready','Reply') -or $Order -cnotin @('FCOOCF','CFOOFC')) { throw 'invalid' }
++        Assert-UniqueJsonKeys $Json -MaxUtf8Bytes $(if ($Kind -ceq 'Reply') { 1048576 } else { 65536 })
++        $value = ConvertFrom-Json -InputObject $Json -AsHashtable -NoEnumerate -Depth 16
++        $fields = if ($Kind -ceq 'Ready') { @('revision','scope','volume','order','files') } else {
++            @('revision','order','exit_code','report')
++        }
++        Assert-CompactTimingFields $value $fields
++        if ($value.revision -isnot [string] -or $value.revision -cne 'compact-product-timing-fixture-v1' -or
++            $value.order -isnot [string] -or $value.order -cne $Order) { throw 'invalid' }
++        if ($Kind -ceq 'Ready') {
++            if ($value.scope -isnot [string] -or $value.volume -isnot [string] -or
++                ($value.files -isnot [int] -and $value.files -isnot [long]) -or $value.files -ne 100000) { throw 'invalid' }
++        } elseif (($value.exit_code -isnot [int] -and $value.exit_code -isnot [long]) -or
++            $value.exit_code -notin @(0,1,3) -or $value.report -isnot [string]) { throw 'invalid' }
++        return $value
++    } catch { throw 'COMPACT_PRODUCT_TIMING_FIXTURE_ENVELOPE_INVALID' }
++}
++
++# The old evidence parser is the authority for every stage/sample field. Give
++# it one real run and a fixed, harmless ordinary anchor, or one previously
++# validated fast run and a real ordinary run. This does not synthesize a result
++# fingerprint: the six original adjacent comparisons are checked below.
++function New-CompactTimingOrdinaryAnchor {
++    $stages = @('Ordinary_Start','Ordinary_Preparing','Ordinary_Scanning','Ordinary_Finalizing','UiHandoff')
++    $rows = [Collections.Generic.List[object]]::new()
++    $intervals = [ordered]@{UiStart=2.0}
++    $transitions = [Collections.Generic.List[object]]::new()
++    $transitions.Add([ordered]@{phase='UiStart';at_ms=0.0})
++    $at = 2
++    foreach ($stage in $stages) {
++        $rows.Add([ordered]@{revision='personal-ntfs-product-timing-v1';kind='stage';mode='O';stage=$stage})
++        $intervals[$stage] = 2.0
++        $transitions.Add([ordered]@{phase=$stage;at_ms=$at})
++        $at += 2
++    }
++    $resources = [ordered]@{cpu_ms=0.0;sampled_peak_working_set_bytes=$null;process_read_bytes=$null;
++        process_write_bytes=$null;start_working_set_bytes=$null;end_working_set_bytes=$null;samples=0}
++    $rows.Add([ordered]@{revision='personal-ntfs-product-timing-v1';kind='sample';mode='O'
++        total_ms=$at;coordinator_available_ms=($at-2);ui_handoff_query_and_final_paint_ms=2
++        bridge_ms=$null;publication_validation_ms=$null;first_observed_preview_ms=$null
++        intervals=$intervals;transitions=$transitions.ToArray();dropped_transition_details=0
++        ui_resources=$resources;helper_resources_at_result=$null
++        helper_resource_scope='launch returned to decoded result; excludes earlier initialization and later shutdown'
++        launch_wait_includes_consent_and_startup=$false;human_wait_separately_measurable=$false
++        phases_observed_at_client=$true;cleanup_transfer_decode_combined=$false
++        ui_drawing_included=$true;synchronous_final_paint_included=$true;dwm_presentation_measured=$false
++        initialization_excluded=$true;audit_added=$false;cleanup_confirmed=$true;fallback=$false;physical_io_measured=$false
++        resource_sample_interval_ms=250;gc_between_runs=$true;compact_diagnostics_retained_between_runs=$true})
++    return ,$rows.ToArray()
++}
++
++function ConvertTo-CompactTimingLegacyRun([object[]]$Rows) {
++    $copy = [Collections.Generic.List[object]]::new()
++    foreach ($row in $Rows) {
++        $clone = [ordered]@{}
++        foreach ($key in $row.Keys) { $clone[$key] = $row[$key] }
++        if ($clone.mode -ceq 'C') { $clone.mode = 'F' }
++        $copy.Add($clone)
++    }
++    return ,$copy.ToArray()
++}
++
++function New-CompactTimingEqualComparison {
++    return [ordered]@{revision='personal-ntfs-timing-v2';kind='comparison';left='F';right='O'
++        included_scope_equal=$true;root_metrics_equal=$true;exclusions_equal=$true;exclusion_details_complete=$true
++        other_issues_absent=$true;allocation_known=$true;all_equal=$true;changes_or_scope_difference_observed=$false
++        added_entries_observed=$false;removed_entries_observed=$false;entry_type_changes_observed=$false
++        identity_changes_observed=$false;file_logical_changes_observed=$false;file_allocation_changes_observed=$false
++        file_link_changes_observed=$false;snapshot_mtime_check_available=$true
++        changed_entry_mtime_after_snapshot=$false;difference_categories_prove_external_changes=$false}
++}
++
++function Assert-CompactTimingRun([object[]]$Rows, [string]$Mode, [object[]]$FirstFastRows,
++    [object[]]$OrdinaryAnchor) {
++    $normalized = ConvertTo-CompactTimingLegacyRun $Rows
++    $pair = [Collections.Generic.List[object]]::new()
++    if ($Mode -ceq 'O') {
++        if ($null -eq $FirstFastRows) { throw 'invalid' }
++        $pair.AddRange([object[]]$FirstFastRows)
++        $pair.AddRange([object[]]$normalized)
++    } else {
++        $pair.AddRange([object[]]$normalized)
++        $pair.AddRange([object[]]$OrdinaryAnchor)
++    }
++    $pair.Add((New-CompactTimingEqualComparison))
++    $pair.Add([ordered]@{revision='personal-ntfs-timing-v2';kind='complete';order='FO';compared=$true
++        all_equal=$true;requested_order_finished=$true;performance_conclusion_allowed=$false;files_written=$false
++        diagnostic_pair_only=$true;stable_speedup_claim_allowed=$false;ui_drawing_included=$true})
++    $report = (($pair.ToArray() | ForEach-Object { ConvertTo-Json -InputObject $_ -Compress -Depth 16 }) -join "`n") + "`n"
++    $evidence = ConvertTo-NtfsProductTimingFixtureEvidence $report 0 FO
++    if (-not $evidence.comparable -or -not $evidence.cleanup_confirmed) { throw 'invalid' }
++    return [ordered]@{sample=$(if ($Mode -ceq 'O') { $evidence.ordinary } else { $evidence.fast });normalized=$normalized}
++}
++
++function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int]$ExitCode,
++    [string]$Order = 'FCOOCF') {
++    $invalid = 'COMPACT_PRODUCT_TIMING_FIXTURE_EVIDENCE_INVALID'
++    try {
++        if ($Order -cnotin @('FCOOCF','CFOOFC') -or $ExitCode -notin @(0,1,3) -or
++            [string]::IsNullOrEmpty($Report) -or [Text.Encoding]::UTF8.GetByteCount($Report) -gt 786432) { throw 'invalid' }
++        if ($Report.EndsWith("`r`n")) { $Report = $Report.Substring(0,$Report.Length-2) }
++        elseif ($Report.EndsWith("`n")) { $Report = $Report.Substring(0,$Report.Length-1) }
++        $lines = $Report -split '\r?\n'
++        if ($lines.Count -gt 774) { throw 'invalid' }
++        $ordinaryAnchor = New-CompactTimingOrdinaryAnchor
++        $firstFastRows = $null
++        $pending = [Collections.Generic.List[object]]::new()
++        $pendingStages = [Collections.Generic.List[string]]::new()
++        $samples = [Collections.Generic.List[object]]::new()
++        $comparisonCount = 0
++        $lastEqual = $true
++        $terminal = $null
++        $fastStages = @('Bridge_LaunchStarting','Bridge_LaunchReturned','Bridge_Connected','Bridge_ResultDecoded',
++            'Fast_Preparing','Fast_Snapshot','Fast_Discovering','Fast_Reading','Fast_Supplementing','Fast_Building','Fast_Cleanup',
++            'Snapshot','Discovering','Reading','Supplementing','Building','Cleanup')
++        $ordinaryStages = @('Ordinary_Start','Ordinary_Preparing','Ordinary_Scanning','Ordinary_Verifying',
++            'Ordinary_Reusing','Ordinary_Finalizing')
++        $failureCodes = @('AppHostRequired','Unsupported','PermissionDenied','LimitExceeded','SourceChanged',
++            'SnapshotFailed','ReadFailed','Cancelled','ProtocolError','CleanupUnconfirmed','InternalError',
++            'TimingInputOrFingerprint','TimingFailed')
++        foreach ($line in $lines) {
++            if ($null -ne $terminal) { throw 'invalid' }
++            Assert-UniqueJsonKeys $line
++            $row = ConvertFrom-Json -InputObject $line -AsHashtable -NoEnumerate -Depth 16
++            if ($row -isnot [Collections.IDictionary] -or $row.revision -isnot [string] -or
++                $row.kind -isnot [string]) { throw 'invalid' }
++            if (-not $lastEqual -and $row.kind -cne 'complete') { throw 'invalid' }
++            $awaitingComparison = $samples.Count -gt 1 -and $comparisonCount -lt ($samples.Count - 1)
++            $nextMode = if ($samples.Count -lt 6) { [string]$Order[$samples.Count] } else { $null }
++            switch -CaseSensitive ($row.kind) {
++                'stage' {
++                    Assert-CompactTimingFields $row @('revision','kind','mode','stage')
++                    if ($row.revision -cne 'personal-ntfs-product-timing-v1' -or $null -eq $nextMode -or
++                        $awaitingComparison -or $row.mode -isnot [string] -or $row.mode -cne $nextMode -or
++                        $row.stage -isnot [string] -or $pending.Count -ge 127) { throw 'invalid' }
++                    Assert-CompactTimingNextStage $row.stage $nextMode $pendingStages
++                    $pending.Add($row)
++                    $pendingStages.Add($row.stage)
++                }
++                'sample' {
++                    if ($row.revision -cne 'personal-ntfs-product-timing-v1' -or $null -eq $nextMode -or
++                        $awaitingComparison -or $row.mode -isnot [string] -or $row.mode -cne $nextMode) { throw 'invalid' }
++                    $pending.Add($row)
++                    $run = Assert-CompactTimingRun $pending.ToArray() $nextMode $firstFastRows $ordinaryAnchor
++                    $samples.Add([ordered]@{mode=$nextMode;sample=$run.sample})
++                    if ($null -eq $firstFastRows) { $firstFastRows = $run.normalized }
++                    $pending.Clear()
++                    $pendingStages.Clear()
++                }
++                'comparison' {
++                    $equalFields = @('included_scope_equal','root_metrics_equal','exclusions_equal',
++                        'exclusion_details_complete','other_issues_absent','allocation_known')
++                    $differenceFields = @('added_entries_observed','removed_entries_observed','entry_type_changes_observed',
++                        'identity_changes_observed','file_logical_changes_observed','file_allocation_changes_observed',
++                        'file_link_changes_observed','changed_entry_mtime_after_snapshot')
++                    Assert-CompactTimingFields $row (@('revision','kind','left','right','all_equal',
++                        'changes_or_scope_difference_observed','snapshot_mtime_check_available',
++                        'difference_categories_prove_external_changes')+$equalFields+$differenceFields)
++                    if ($row.revision -cne 'personal-ntfs-timing-v2' -or -not $awaitingComparison -or
++                        $pending.Count -ne 0 -or $row.left -isnot [string] -or $row.right -isnot [string] -or
++                        $row.left -cne $samples[$samples.Count-2].mode -or
++                        $row.right -cne $samples[$samples.Count-1].mode) { throw 'invalid' }
++                    $allEqual = $true
++                    foreach ($field in $equalFields) {
++                        if ($row[$field] -isnot [bool]) { throw 'invalid' }
++                        $allEqual = $allEqual -and $row[$field]
++                    }
++                    foreach ($field in $differenceFields) {
++                        if ($row[$field] -isnot [bool] -or ($allEqual -and $row[$field])) { throw 'invalid' }
++                    }
++                    Assert-CompactTimingFlag $row.all_equal $allEqual
++                    Assert-CompactTimingFlag $row.changes_or_scope_difference_observed (-not $allEqual)
++                    Assert-CompactTimingFlag $row.difference_categories_prove_external_changes $false
++                    Assert-CompactTimingFlag $row.snapshot_mtime_check_available ($row.left -cne 'O' -or $row.right -cne 'O')
++                    if ($row.left -ceq 'O' -and $row.right -ceq 'O') {
++                        Assert-CompactTimingFlag $row.changed_entry_mtime_after_snapshot $false
++                    }
++                    $lastEqual = $allEqual
++                    $comparisonCount++
++                }
++                'complete' {
++                    $finished = $samples.Count -eq 6
++                    $fields = @('revision','kind','order','compared','all_equal','requested_order_finished',
++                        'performance_conclusion_allowed','files_written')
++                    if ($lastEqual) { $fields += @('diagnostic_pair_only','stable_speedup_claim_allowed','ui_drawing_included') }
++                    Assert-CompactTimingFields $row $fields
++                    if ($row.revision -cne 'personal-ntfs-timing-v2' -or $pending.Count -ne 0 -or
++                        $comparisonCount -eq 0 -or $awaitingComparison -or ($lastEqual -and -not $finished) -or
++                        $row.order -isnot [string] -or $row.order -cne $Order -or
++                        $ExitCode -ne $(if ($lastEqual) { 0 } else { 3 })) { throw 'invalid' }
++                    Assert-CompactTimingFlag $row.compared $true
++                    Assert-CompactTimingFlag $row.all_equal $lastEqual
++                    Assert-CompactTimingFlag $row.requested_order_finished $finished
++                    Assert-CompactTimingFlag $row.performance_conclusion_allowed $false
++                    Assert-CompactTimingFlag $row.files_written $false
++                    if ($lastEqual) {
++                        Assert-CompactTimingFlag $row.diagnostic_pair_only $false
++                        Assert-CompactTimingFlag $row.stable_speedup_claim_allowed $false
++                        Assert-CompactTimingFlag $row.ui_drawing_included $true
++                    }
++                    $terminal = [ordered]@{status=$(if ($lastEqual) {'comparable'} else {'not_comparable'})
++                        comparable=$lastEqual;cleanup_confirmed=$true;code=$null}
++                }
++                'failed' {
++                    Assert-CompactTimingFields $row @('revision','kind','code','stage','cleanup_confirmed',
++                        'further_runs_started','performance_conclusion_allowed')
++                    if ($row.revision -cne 'personal-ntfs-timing-v2' -or $ExitCode -ne 1 -or
++                        ($samples.Count -eq 6 -and -not $awaitingComparison) -or
++                        $row.code -isnot [string] -or $row.code -cnotin $failureCodes -or
++                        $row.stage -isnot [string] -or
++                        $row.stage -cnotin (@('Preparing','UiHandoff','FingerprintOutsideTiming')+$fastStages+$ordinaryStages) -or
++                        ($awaitingComparison -and $row.stage -cne 'FingerprintOutsideTiming') -or
++                        ($nextMode -ceq 'O' -and $row.stage -cin $fastStages)) { throw 'invalid' }
++                    if ($row.cleanup_confirmed -isnot [bool] -or $pending.Count -gt 127) { throw 'invalid' }
++                    Assert-CompactTimingFlag $row.further_runs_started $false
++                    Assert-CompactTimingFlag $row.performance_conclusion_allowed $false
++                    # No unvalidated fast run can attest its own VSS cleanup.
++                    $settled = $pending.Count -eq 0 -and ($awaitingComparison -or $nextMode -ceq 'O')
++                    $terminal = [ordered]@{status='failed';comparable=$false
++                        cleanup_confirmed=($settled -and $row.cleanup_confirmed);code=$row.code}
++                }
++                default { throw 'invalid' }
++            }
++        }
++        if ($null -eq $terminal) { throw 'invalid' }
++        $old = @($samples.ToArray() | Where-Object { $_.mode -ceq 'F' } | Select-Object -First 1)
++        $compact = @($samples.ToArray() | Where-Object { $_.mode -ceq 'C' } | Select-Object -First 1)
++        $ordinary = @($samples.ToArray() | Where-Object { $_.mode -ceq 'O' } | Select-Object -First 1)
++        return [ordered]@{status=$terminal.status;comparable=$terminal.comparable
++            cleanup_confirmed=$terminal.cleanup_confirmed;code=$terminal.code
++            old_fast_ms=$(if ($old.Count) { $old[0].sample.total_ms })
++            compact_ms=$(if ($compact.Count) { $compact[0].sample.total_ms })
++            ordinary_ms=$(if ($ordinary.Count) { $ordinary[0].sample.total_ms })
++            samples=$samples.ToArray();completed_comparisons=$comparisonCount}
++    } catch { throw $invalid }
++}
++
++function ConvertTo-CompactProductTimingFixtureSummary([string]$Json, [string]$Report,
++    [int]$RunnerExitCode, [int]$OwnerExitCode, [string]$Order = 'FCOOCF') {
++    try {
++        function Assert-SameCompactTimingValue($Actual, $Expected) {
++            if ($null -eq $Expected) { if ($null -ne $Actual) { throw 'invalid' }; return }
++            if ($Expected -is [Collections.IDictionary]) {
++                if ($Actual -isnot [Collections.IDictionary] -or $Actual.Count -ne $Expected.Count) { throw 'invalid' }
++                foreach ($key in $Expected.Keys) {
++                    if ($key -cnotin @($Actual.Keys)) { throw 'invalid' }
++                    Assert-SameCompactTimingValue $Actual[$key] $Expected[$key]
++                }
++            } elseif ($Expected -is [array]) {
++                if ($Actual -isnot [array] -or $Actual.Length -ne $Expected.Length) { throw 'invalid' }
++                for ($index=0; $index -lt $Expected.Length; $index++) {
++                    Assert-SameCompactTimingValue $Actual[$index] $Expected[$index]
++                }
++            } elseif ($Expected -is [bool]) {
++                if ($Actual -isnot [bool] -or $Actual -ne $Expected) { throw 'invalid' }
++            } elseif ($Expected -is [string]) {
++                if ($Actual -isnot [string] -or $Actual -cne $Expected) { throw 'invalid' }
++            } elseif (($Expected -is [int] -or $Expected -is [long]) -and
++                ($Actual -isnot [int] -and $Actual -isnot [long])) { throw 'invalid' }
++            elseif ($Actual -isnot [int] -and $Actual -isnot [long] -and $Actual -isnot [double]) { throw 'invalid' }
++            elseif (-not [double]::IsFinite([double]$Actual) -or [double]$Actual -ne [double]$Expected) { throw 'invalid' }
++        }
++        Assert-UniqueJsonKeys $Json
++        $value = ConvertFrom-Json -InputObject $Json -AsHashtable -NoEnumerate -Depth 16
++        $evidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence $Report $RunnerExitCode $Order
++        $status = if ($evidence.comparable) { 'product_timing_compared' } elseif ($evidence.status -ceq 'not_comparable') {
++            'product_timing_not_comparable'
++        } else { 'failed' }
++        $stage = switch -CaseSensitive ($status) {
++            'product_timing_compared' { 'ProductTimingCompared' }
++            'product_timing_not_comparable' { 'ProductTimingNotComparable' }
++            default { 'RunProductTiming' }
++        }
++        $code = switch -CaseSensitive ($status) {
++            'product_timing_compared' { 'None' }
++            'product_timing_not_comparable' { 'ResultsDiffer' }
++            default { 'ProductTimingFixtureFailed' }
++        }
++        if ($value -isnot [Collections.IDictionary] -or $value.status -isnot [string] -or
++            $value.status -cnotin @($status,'cleanup_failed') -or
++            $value.detached -isnot [bool] -or $value.cleanup_completed -isnot [bool]) { throw 'invalid' }
++        $cleanupFailed = $value.status -ceq 'cleanup_failed'
++        if (($cleanupFailed -and $value.cleanup_completed) -or
++            (-not $cleanupFailed -and (-not $value.detached -or -not $value.cleanup_completed)) -or
++            (-not $evidence.cleanup_confirmed -and (-not $cleanupFailed -or $value.detached))) { throw 'invalid' }
++        $exit = if ($cleanupFailed -or $status -ceq 'failed') { 1 } elseif ($status -ceq 'product_timing_not_comparable') { 3 } else { 0 }
++        if ($OwnerExitCode -ne $exit) { throw 'invalid' }
++        $safe = [ordered]@{schema=1;mode='compact-product-timing';status=$value.status;stage=$stage;code=$code
++            exit_code=$RunnerExitCode;detached=$value.detached;cleanup_completed=$value.cleanup_completed
++            scale_benchmark=$null;snapshot_cleanup_confirmed=$evidence.cleanup_confirmed;native_error=0
++            product_timing=$evidence;product_timing_order=$Order;fixture_files=100000}
++        Assert-SameCompactTimingValue $value $safe
++        return $safe
++    } catch { throw 'COMPACT_PRODUCT_TIMING_FIXTURE_SUMMARY_INVALID' }
++}
+diff --git a/scripts/ntfs-prototype/CompactProductTimingProgress.ps1 b/scripts/ntfs-prototype/CompactProductTimingProgress.ps1
+new file mode 100644
+index 0000000..1d5ead2
+--- /dev/null
++++ b/scripts/ntfs-prototype/CompactProductTimingProgress.ps1
+@@ -0,0 +1,47 @@
++#requires -Version 7.4
++# Bounded stdout capture. Only exact fixed stage markers become user notices;
++# all report JSON remains in memory for strict validation by both processes.
++function Read-CompactProductTimingReport {
++    param(
++        [Parameter(Mandatory)][IO.StreamReader]$Reader,
++        [Parameter(Mandatory)][ValidateSet('FCOOCF','CFOOFC')][string]$Order,
++        [Parameter(Mandatory)][Text.StringBuilder]$Report,
++        [Parameter(Mandatory)][Threading.CancellationToken]$Cancellation
++    )
++    $starts = @{
++        F = '{"revision":"personal-ntfs-product-timing-v1","kind":"stage","mode":"F","stage":"Bridge_LaunchStarting"}'
++        C = '{"revision":"personal-ntfs-product-timing-v1","kind":"stage","mode":"C","stage":"Bridge_LaunchStarting"}'
++        O = '{"revision":"personal-ntfs-product-timing-v1","kind":"stage","mode":"O","stage":"Ordinary_Start"}'
++    }
++    $maximum = 786432
++    $buffer = [char[]]::new(4096)
++    $memory = [Memory[char]]::new($buffer)
++    $round = 0
++    $lineStart = 0
++    while ($true) {
++        $Cancellation.ThrowIfCancellationRequested()
++        $read = $Reader.ReadAsync($memory, $Cancellation).AsTask().WaitAsync($Cancellation).GetAwaiter().GetResult()
++        if ($read -eq 0) { break }
++        $offset = $Report.Length
++        if ($read -gt $maximum - $offset) { throw 'COMPACT_PRODUCT_TIMING_REPORT_LIMIT' }
++        $chunk = [string]::new($buffer, 0, $read)
++        [void]$Report.Append($chunk)
++        for ($end = $chunk.IndexOf("`n"); $end -ge 0; $end = $chunk.IndexOf("`n", $end + 1)) {
++            $length = $offset + $end - $lineStart
++            if ($length -gt 65536) { throw 'COMPACT_PRODUCT_TIMING_LINE_LIMIT' }
++            if ($round -lt $Order.Length -and $length -le 128) {
++                $line = $Report.ToString($lineStart, $length).TrimEnd([char]13)
++                $mode = [string]$Order[$round]
++                if ($line -ceq $starts[$mode]) {
++                    $round++
++                    if ($mode -cne 'O') {
++                        Write-Output "COMPACT_PRODUCT_TIMING: Fast scan $round/$($Order.Length) requesting administrator permission"
++                    }
++                }
++            }
++            $lineStart = $offset + $end + 1
++        }
++        if ($Report.Length - $lineStart -gt 65536) { throw 'COMPACT_PRODUCT_TIMING_LINE_LIMIT' }
++    }
++    if ([Text.Encoding]::UTF8.GetByteCount($Report.ToString()) -gt $maximum) { throw 'COMPACT_PRODUCT_TIMING_REPORT_LIMIT' }
++}
+diff --git a/scripts/ntfs-prototype/Invoke-NtfsCompactProductTimingFixture.ps1 b/scripts/ntfs-prototype/Invoke-NtfsCompactProductTimingFixture.ps1
+new file mode 100644
+index 0000000..42ac4ca
+--- /dev/null
++++ b/scripts/ntfs-prototype/Invoke-NtfsCompactProductTimingFixture.ps1
+@@ -0,0 +1,119 @@
++#requires -Version 7.4
++[CmdletBinding()]
++param([switch]$Counterbalanced)
++
++# Test-only six-run product timing. The owner creates its own image; this
++# ordinary process cannot select an existing drive, image or user directory.
++$ErrorActionPreference = 'Stop'
++Set-StrictMode -Version Latest
++$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
++$timer = Join-Path $repository 'tests/bin/Release/net10.0-windows/DiskAtlas.Tests.exe'
++$artifacts = Join-Path $repository 'artifacts'
++$ownerScript = Join-Path $PSScriptRoot 'Invoke-NtfsScale.ps1'
++$tokenName = [guid]::NewGuid().ToString('N')
++$result = Join-Path $artifacts ('ntfs-live-result-' + $tokenName + '.json')
++$name = 'AsukaLens.Timing.' + $tokenName
++$order = if ($Counterbalanced) { 'CFOOFC' } else { 'FCOOCF' }
++$owner = $null; $window = $null; $pipe = $null
++$stage = 'Validate'
++. (Join-Path $PSScriptRoot 'ProductTimingFixturePipe.ps1')
++. (Join-Path $PSScriptRoot 'CompactProductTimingProgress.ps1')
++. (Join-Path $PSScriptRoot 'KernelMatrixEvidence.ps1')
++. (Join-Path $PSScriptRoot 'ProductTimingFixtureEvidence.ps1')
++. (Join-Path $PSScriptRoot 'CompactProductTimingFixtureEvidence.ps1')
++try {
++    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
++    try {
++        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
++        if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'ORDINARY_PROCESS_REQUIRED' }
++        $sid = $identity.User
++    } finally { $identity.Dispose() }
++    if (-not (Test-Path -LiteralPath $timer -PathType Leaf)) { throw 'TIMER_NOT_BUILT' }
++    $space = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($artifacts))
++    if ($space.AvailableFreeSpace -lt 2GB) { throw 'FIXTURE_SPACE' }
++    Initialize-ProductTimingFixturePipe
++    $acl = [IO.Pipes.PipeSecurity]::new()
++    $acl.SetAccessRuleProtection($true, $false)
++    $acl.SetOwner($sid)
++    $acl.AddAccessRule([IO.Pipes.PipeAccessRule]::new($sid, [IO.Pipes.PipeAccessRights]::FullControl,
++        [Security.AccessControl.AccessControlType]::Allow))
++    $pipe = [IO.Pipes.NamedPipeServerStreamAcl]::Create($name, [IO.Pipes.PipeDirection]::InOut, 1,
++        [IO.Pipes.PipeTransmissionMode]::Byte, [IO.Pipes.PipeOptions]::Asynchronous, 65536, 65536,
++        $acl, [IO.HandleInheritability]::None, [IO.Pipes.PipeAccessRights]0)
++
++    $stage = 'Provisioning'
++    Write-Output 'COMPACT_PRODUCT_TIMING: Provisioning (administrator prompt)'
++    $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'pwsh.exe'))
++    $start.UseShellExecute = $true
++    $start.Verb = 'runas'
++    $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
++    foreach ($argument in @('-NoProfile', '-NonInteractive', '-File', $ownerScript,
++        '-ResultPath', $result, '-ProductTimingPipe', $name, '-ProductTimingParentId', [string]$PID,
++        '-ProductTimingOrder', $order)) {
++        $start.ArgumentList.Add($argument)
++    }
++    $owner = [Diagnostics.Process]::Start($start)
++    if ($null -eq $owner) { throw 'FIXTURE_OWNER_NOT_STARTED' }
++    $connect = [Threading.CancellationTokenSource]::new([TimeSpan]::FromSeconds(90))
++    try { $pipe.WaitForConnectionAsync($connect.Token).GetAwaiter().GetResult() }
++    finally { $connect.Dispose() }
++    [uint32]$clientPid = 0
++    if (-not [AsukaLensProductTimingPipe]::GetNamedPipeClientProcessId($pipe.SafePipeHandle, [ref]$clientPid) -or
++        $clientPid -ne $owner.Id) { throw 'FIXTURE_OWNER_BINDING' }
++    $ready = [AsukaLensProductTimingPipe]::Read($pipe, 480)
++    $fixture = ConvertTo-CompactProductTimingFixtureEnvelope $ready Ready $order
++    Assert-ProductTimingScope $fixture.scope $fixture.volume
++
++    $stage = 'Run'
++    Write-Output ('COMPACT_PRODUCT_TIMING: Fixture verified; running ' + $order + ' in an ordinary-privilege window')
++    $startTimer = [Diagnostics.ProcessStartInfo]::new($timer)
++    $startTimer.WorkingDirectory = $repository
++    $startTimer.UseShellExecute = $false
++    $startTimer.CreateNoWindow = $true
++    $startTimer.RedirectStandardInput = $true
++    $startTimer.RedirectStandardOutput = $true
++    $startTimer.RedirectStandardError = $true
++    $startTimer.StandardInputEncoding = [Text.UTF8Encoding]::new($false)
++    $startTimer.ArgumentList.Add('--ntfs-compact-product-timing-ui')
++    $window = [Diagnostics.Process]::Start($startTimer)
++    if ($null -eq $window) { throw 'TIMING_WINDOW_NOT_STARTED' }
++    # Private errors can contain paths. Drain without collecting or exporting.
++    $errors = $window.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
++    $window.StandardInput.WriteLine($order)
++    $window.StandardInput.WriteLine($fixture.scope)
++    $window.StandardInput.Close()
++    $deadline = [Threading.CancellationTokenSource]::new([TimeSpan]::FromMinutes(85))
++    try {
++        $report = [Text.StringBuilder]::new()
++        Read-CompactProductTimingReport -Reader $window.StandardOutput -Order $order -Report $report -Cancellation $deadline.Token
++        [void]$window.WaitForExitAsync($deadline.Token).GetAwaiter().GetResult()
++        [void]$errors.WaitAsync($deadline.Token).GetAwaiter().GetResult()
++    } finally { $deadline.Dispose() }
++    Assert-ProductTimingScope $fixture.scope $fixture.volume
++
++    $stage = 'Cleanup'
++    Write-Output 'COMPACT_PRODUCT_TIMING: Window exited; checking snapshots and detaching fixture'
++    $reply = [ordered]@{revision='compact-product-timing-fixture-v1';order=$order;
++        exit_code=$window.ExitCode;report=$report.ToString()}
++    [AsukaLensProductTimingPipe]::Write($pipe, ($reply | ConvertTo-Json -Compress), 10)
++    if (-not $owner.WaitForExit(120000)) { throw 'FIXTURE_CLEANUP_TIMEOUT' }
++    if (-not (Test-Path -LiteralPath $result -PathType Leaf)) { throw 'FIXTURE_RESULT_MISSING' }
++    $resultFile = Get-Item -LiteralPath $result -Force
++    if (($resultFile.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $resultFile.Length -gt 65536) {
++        throw 'FIXTURE_RESULT_INVALID'
++    }
++    $resultText = Get-Content -LiteralPath $result -Raw -Encoding utf8
++    $summary = ConvertTo-CompactProductTimingFixtureSummary $resultText $report.ToString() $window.ExitCode $owner.ExitCode $order
++    Write-Output ($summary | ConvertTo-Json -Depth 12)
++    exit $owner.ExitCode
++} catch {
++    # Never print exception text, paths, names, volume IDs, or raw reports.
++    [ordered]@{mode='compact-product-timing';status='driver_failed';stage=$stage;
++        owner_started=($null -ne $owner);fixture_result_available=(Test-Path -LiteralPath $result -PathType Leaf)} |
++        ConvertTo-Json -Compress | Write-Output
++    exit 1
++} finally {
++    if ($null -ne $pipe) { $pipe.Dispose() }
++    if ($null -ne $window) { $window.Dispose() }
++    if ($null -ne $owner) { $owner.Dispose() }
++}
+diff --git a/scripts/ntfs-prototype/Invoke-NtfsScale.ps1 b/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
+index 1494559..07ced24 100644
+--- a/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
++++ b/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
+@@ -6,7 +6,7 @@ param([Parameter(Mandatory)][string]$ResultPath,
+     [Parameter(Mandatory,ParameterSetName='SnapshotScale')][ValidateSet(10000,100000)][int]$SnapshotFileCount,
+     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidatePattern('^AsukaLens\.Timing\.[0-9a-f]{32}$')][string]$ProductTimingPipe,
+     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidateRange(1,2147483647)][int]$ProductTimingParentId,
+-    [Parameter(ParameterSetName='ProductTiming')][ValidateSet('FO','FOOF')][string]$ProductTimingOrder = 'FO',
++    [Parameter(ParameterSetName='ProductTiming')][ValidateSet('FO','FOOF','FCOOCF','CFOOFC')][string]$ProductTimingOrder = 'FO',
+     [Parameter(ParameterSetName='ProductTiming')][switch]$ProductTimingDetailed)
+ 
+ # Isolated scale mode: never accepts an existing image, disk or target directory.
+@@ -14,7 +14,10 @@ $ErrorActionPreference='Stop'
+ Set-StrictMode -Version Latest
+ if ($PSCmdlet.ParameterSetName -ceq 'Snapshot' -and -not $Snapshot) { throw 'SNAPSHOT_SWITCH_REQUIRED' }
+ $productTiming = $PSCmdlet.ParameterSetName -ceq 'ProductTiming'
+-$productTimingLarge = $productTiming -and $ProductTimingOrder -ceq 'FOOF'
++if ($productTiming -and $ProductTimingOrder -cnotin @('FO','FOOF','FCOOCF','CFOOFC')) { throw 'PRODUCT_TIMING_ORDER_CASE' }
++$productTimingCompact = $productTiming -and $ProductTimingOrder -cin @('FCOOCF','CFOOFC')
++if ($productTimingCompact -and $ProductTimingDetailed) { throw 'COMPACT_DETAILS_UNSUPPORTED' }
++$productTimingLarge = $productTiming -and $ProductTimingOrder -cne 'FO'
+ $productTimingFiles = if ($productTimingLarge) { 100000 } else { 10000 }
+ $usingSnapshots=[bool]($Snapshot -or $SnapshotFileCount -or $productTiming)
+ $repositoryRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+@@ -39,6 +42,7 @@ if ($SnapshotFileCount) { . (Join-Path $PSScriptRoot 'VssScaleEvidence.ps1') }
+ if ($productTiming) {
+     . (Join-Path $PSScriptRoot 'ProductTimingFixturePipe.ps1')
+     . (Join-Path $PSScriptRoot 'ProductTimingFixtureEvidence.ps1')
++    if ($productTimingCompact) { . (Join-Path $PSScriptRoot 'CompactProductTimingFixtureEvidence.ps1') }
+ }
+ function Assert-NoReparsePath([string]$Path) {
+     $full = [IO.Path]::GetFullPath($Path)
+@@ -249,13 +253,23 @@ public static class AsukaLensScaleImage {
+         Assert-ProductTimingScope $scope $volumeId
+         # From this point only a verified terminal report can permit detachment.
+         $snapshotRunnerAttempted = $true
+-        $ready = [ordered]@{ revision='product-timing-fixture-v1'; scope=$scope; volume=$volumeId; order=$ProductTimingOrder; files=$productTimingFiles }
++        $ready = [ordered]@{ revision=$(if($productTimingCompact){'compact-product-timing-fixture-v1'}else{'product-timing-fixture-v1'});
++            scope=$scope; volume=$volumeId; order=$ProductTimingOrder; files=$productTimingFiles }
+         if ($ProductTimingDetailed) { $ready.detailed=$true }
+         [AsukaLensProductTimingPipe]::Write($productPipe, ($ready | ConvertTo-Json -Compress), 10)
+-        $message = [AsukaLensProductTimingPipe]::Read($productPipe, $(if ($productTimingLarge) { 2700 } else { 1500 }))
+-        $reply = ConvertTo-ProductTimingFixtureEnvelope $message Reply $ProductTimingOrder -Detailed:$ProductTimingDetailed
++        $message = [AsukaLensProductTimingPipe]::Read($productPipe,
++            $(if($productTimingCompact){5400}elseif($productTimingLarge){2700}else{1500}))
++        $reply = if ($productTimingCompact) {
++            ConvertTo-CompactProductTimingFixtureEnvelope $message Reply $ProductTimingOrder
++        } else {
++            ConvertTo-ProductTimingFixtureEnvelope $message Reply $ProductTimingOrder -Detailed:$ProductTimingDetailed
++        }
+         $runnerExit = [int]$reply.exit_code
+-        $productEvidence = ConvertTo-NtfsProductTimingFixtureEvidence $reply.report $runnerExit -Order $ProductTimingOrder -Detailed:$ProductTimingDetailed
++        $productEvidence = if ($productTimingCompact) {
++            ConvertTo-NtfsCompactProductTimingFixtureEvidence $reply.report $runnerExit $ProductTimingOrder
++        } else {
++            ConvertTo-NtfsProductTimingFixtureEvidence $reply.report $runnerExit -Order $ProductTimingOrder -Detailed:$ProductTimingDetailed
++        }
+         $snapshotCleanupConfirmed = $productEvidence.cleanup_confirmed
+         if (-not $snapshotCleanupConfirmed) { throw 'PRODUCT_TIMING_SNAPSHOT_CLEANUP_UNKNOWN' }
+         if ($productEvidence.comparable) {
+@@ -369,7 +383,7 @@ public static class AsukaLensScaleImage {
+         if ($workspaceOwned) { Assert-OwnedTree; Remove-Item -LiteralPath $workspace -Recurse -Force }
+         $cleaned = $true
+     } catch { $status = 'cleanup_failed' }
+-    $result=[ordered]@{schema=1;mode=$(if($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
++    $result=[ordered]@{schema=1;mode=$(if($productTimingCompact){'compact-product-timing'}elseif($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
+         exit_code=$runnerExit;detached=$detached;cleanup_completed=$cleaned;
+         scale_benchmark=$(if($status -ceq 'scale_benchmarked'){$scaleEvidence}else{$null})}
+     if ($usingSnapshots) {
+diff --git a/src/Scanning/Ntfs/FastScanBridge.cs b/src/Scanning/Ntfs/FastScanBridge.cs
+index 671b3ac..0e4eaf4 100644
+--- a/src/Scanning/Ntfs/FastScanBridge.cs
++++ b/src/Scanning/Ntfs/FastScanBridge.cs
+@@ -18,6 +18,9 @@ internal static class FastScanBridge
+     internal const string WorkerArgument = "--ntfs-scan-worker";
+     internal const string TimingWorkerArgument = "--ntfs-timing-worker";
+     internal const string DetailedTimingWorkerArgument = "--ntfs-detailed-timing-worker";
++#if ASUKALENS_TEST_HOST
++    internal const string CompactTimingWorkerArgument = "--ntfs-compact-timing-worker";
++#endif
+     private const string PipePrefix = "AsukaLens.Ntfs.";
+     private const byte CancelCommand = 0x43;
+     private static int cleanupUnconfirmed;
+@@ -36,12 +39,25 @@ internal static class FastScanBridge
+         return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails);
+     }
+ 
++#if ASUKALENS_TEST_HOST
++    internal static ScanResult ScanCompactForTiming(string path, IProgress<ScanProgress>? progress, CancellationToken token,
++        Action<FastScanWireStage>? observeStage = null, Action<FastScanTimingPoint, Process?>? observeTiming = null,
++        Action<NtfsScanDiagnosticReport>? observeDetails = null)
++    {
++        if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
++            throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
++        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
++        timeout.CancelAfter(TimeSpan.FromMinutes(10));
++        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails, compactCandidate: true);
++    }
++#endif
++
+     internal static bool IsTimingHost(string? executable, string? assembly) =>
+         string.Equals(Path.GetFileName(executable), "DiskAtlas.Tests.exe", StringComparison.OrdinalIgnoreCase) && assembly == "DiskAtlas.Tests";
+ 
+     private static ScanResult ScanCore(string path, IProgress<ScanProgress>? progress, CancellationToken token, bool timing,
+         Action<FastScanWireStage>? observeStage, Action<FastScanTimingPoint, Process?>? observeTiming,
+-        Action<NtfsScanDiagnosticReport>? observeDetails)
++        Action<NtfsScanDiagnosticReport>? observeDetails, bool compactCandidate = false)
+     {
+         token.ThrowIfCancellationRequested();
+         if (Volatile.Read(ref cleanupUnconfirmed) != 0)
+@@ -69,7 +85,12 @@ internal static class FastScanBridge
+         {
+             progress?.Report(new(0, 0, 0, "等待管理员授权", ScanPhase.Preparing, Message: "仅本次快扫使用短时管理员助手。"));
+             var start = new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+-            start.ArgumentList.Add(observeDetails != null ? DetailedTimingWorkerArgument : timing ? TimingWorkerArgument : WorkerArgument); start.ArgumentList.Add(pipeName);
++#if ASUKALENS_TEST_HOST
++            start.ArgumentList.Add(TimingWorkerVerb(timing, observeDetails != null, compactCandidate));
++#else
++            start.ArgumentList.Add(observeDetails != null ? DetailedTimingWorkerArgument : timing ? TimingWorkerArgument : WorkerArgument);
++#endif
++            start.ArgumentList.Add(pipeName);
+             start.ArgumentList.Add(parent.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+             start.ArgumentList.Add(parent.StartTime.ToUniversalTime().Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+             try
+@@ -204,6 +225,22 @@ internal static class FastScanBridge
+     internal static bool IsTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == TimingWorkerArgument;
+     internal static bool IsDetailedTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == DetailedTimingWorkerArgument;
+ 
++#if ASUKALENS_TEST_HOST
++    internal static string TimingWorkerVerb(bool timing, bool details, bool compactCandidate) =>
++        compactCandidate ? CompactTimingWorkerArgument : details ? DetailedTimingWorkerArgument :
++        timing ? TimingWorkerArgument : WorkerArgument;
++
++    internal static bool IsCompactTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == CompactTimingWorkerArgument;
++
++    internal static int RunCompactTimingWorker(string[] args)
++    {
++        if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name) ||
++            args.Length != 4 || args[0] != CompactTimingWorkerArgument) return 2;
++        string[] invocation = args.ToArray(); invocation[0] = WorkerArgument;
++        return RunWorker(invocation, compactCandidate: true);
++    }
++#endif
++
+     internal static int RunDetailedTimingWorker(string[] args)
+     {
+         if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name) ||
+@@ -222,19 +259,21 @@ internal static class FastScanBridge
+ 
+     internal static int RunWorker(string[] args,
+         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation = null,
+-        bool collectDiagnostics = false)
++        bool collectDiagnostics = false, bool compactCandidate = false)
+     {
+         if (args.Length != 4 || args[0] != WorkerArgument || !ValidPipeName(args[1]) || !int.TryParse(args[2], out int parentId) || parentId <= 0 ||
+             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0) return 2;
+         int exit = 2;
+         if (collectDiagnostics && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
+-        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics));
++        if (compactCandidate && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
++        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics, compactCandidate));
+         thread.SetApartmentState(ApartmentState.MTA); thread.Start(); thread.Join();
+         return exit;
+     }
+ 
+     private static int WorkerCore(string pipeName, int parentId, long parentTicks,
+-        Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation, bool collectDiagnostics)
++        Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation, bool collectDiagnostics,
++        bool compactCandidate)
+     {
+         try
+         {
+@@ -264,8 +303,14 @@ internal static class FastScanBridge
+                 sourceClosed = true;
+                 // The scan method returns only after confirmed source cleanup.
+                 if (diagnostics != null) FastScanWire.WriteDiagnostics(pipe, diagnostics.Snapshot(), CancellationToken.None);
+-                FastScanWire.WriteResult(pipe, result.Root, result.Elapsed, result.CapturedAt, CancellationToken.None,
+-                    result.ExcludedReparseEntries, result.Exclusions);
++#if ASUKALENS_TEST_HOST
++                if (compactCandidate)
++                    FastScanWire.WriteResultCompactCandidate(pipe, result.Root, result.Elapsed, result.CapturedAt,
++                        CancellationToken.None, result.ExcludedReparseEntries, result.Exclusions);
++                else
++#endif
++                    FastScanWire.WriteResult(pipe, result.Root, result.Elapsed, result.CapturedAt, CancellationToken.None,
++                        result.ExcludedReparseEntries, result.Exclusions);
+                 pipe.Flush(); return 0;
+             }
+             catch (FastScanUnavailableException ex)
+diff --git a/tests/DiskAtlas.Tests.csproj b/tests/DiskAtlas.Tests.csproj
+index c7a8a15..6bfaf73 100644
+--- a/tests/DiskAtlas.Tests.csproj
++++ b/tests/DiskAtlas.Tests.csproj
+@@ -5,6 +5,7 @@
+     <UseWindowsForms>true</UseWindowsForms>
+     <Nullable>enable</Nullable>
+     <ImplicitUsings>enable</ImplicitUsings>
++    <DefineConstants>$(DefineConstants);ASUKALENS_TEST_HOST</DefineConstants>
+     <RestoreConfigFile>$(MSBuildThisFileDirectory)..\NuGet.Config</RestoreConfigFile>
+   </PropertyGroup>
+   <ItemGroup>
+diff --git a/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1 b/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
+new file mode 100644
+index 0000000..eed70fe
+--- /dev/null
++++ b/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
+@@ -0,0 +1,220 @@
++#requires -Version 7.4
++# Synthetic JSONL and JSON envelopes only. No volume, VSS, GUI or elevation.
++$ErrorActionPreference = 'Stop'
++Set-StrictMode -Version Latest
++. (Join-Path $PSScriptRoot '../scripts/ntfs-prototype/KernelMatrixEvidence.ps1')
++. (Join-Path $PSScriptRoot '../scripts/ntfs-prototype/ProductTimingFixtureEvidence.ps1')
++. (Join-Path $PSScriptRoot '../scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1')
++$checks = 0
++function Check([bool]$Condition, [string]$Name) {
++    if (-not $Condition) { throw ('FAIL ' + $Name) }
++    $script:checks++
++    Write-Output ('PASS compact product evidence ' + $Name)
++}
++function Reject([scriptblock]$Operation, [string]$Code, [string]$Name) {
++    $message = $null
++    try { & $Operation | Out-Null } catch { $message = $_.Exception.Message }
++    Check ($message -ceq $Code) $Name
++}
++function Join-Rows([object[]]$Rows) {
++    return (($Rows | ForEach-Object { ConvertTo-Json -InputObject $_ -Depth 16 -Compress }) -join "`n") + "`n"
++}
++function New-FastRows([string]$Mode) {
++    $stages = @('Bridge_LaunchStarting','Bridge_LaunchReturned','Bridge_Connected','Fast_Snapshot',
++        'Fast_Reading','Fast_Discovering','Fast_Reading','Fast_Supplementing','Fast_Building',
++        'Fast_Cleanup','Bridge_ResultDecoded','UiHandoff')
++    $rows = [Collections.Generic.List[object]]::new()
++    $intervals = [ordered]@{UiStart=2.0}
++    $transitions = [Collections.Generic.List[object]]::new()
++    $transitions.Add([ordered]@{phase='UiStart';at_ms=0.0})
++    $at = 2
++    foreach ($stage in $stages) {
++        $rows.Add([ordered]@{revision='personal-ntfs-product-timing-v1';kind='stage';mode=$Mode;stage=$stage})
++        if (-not $intervals.Contains($stage)) { $intervals[$stage] = 0.0 }
++        $intervals[$stage] += 2
++        $transitions.Add([ordered]@{phase=$stage;at_ms=$at})
++        $at += 2
++    }
++    $resources = [ordered]@{cpu_ms=10.5;sampled_peak_working_set_bytes=5000;process_read_bytes=1024;
++        process_write_bytes=$null;start_working_set_bytes=$null;end_working_set_bytes=4000;samples=2}
++    $rows.Add([ordered]@{revision='personal-ntfs-product-timing-v1';kind='sample';mode=$Mode
++        total_ms=$at;coordinator_available_ms=($at-2);ui_handoff_query_and_final_paint_ms=2
++        bridge_ms=4.5;publication_validation_ms=0.5;first_observed_preview_ms=$null
++        intervals=$intervals;transitions=$transitions.ToArray();dropped_transition_details=0
++        ui_resources=$resources;helper_resources_at_result=$resources
++        helper_resource_scope='launch returned to decoded result; excludes earlier initialization and later shutdown'
++        launch_wait_includes_consent_and_startup=$true;human_wait_separately_measurable=$false
++        phases_observed_at_client=$true;cleanup_transfer_decode_combined=$true
++        ui_drawing_included=$true;synchronous_final_paint_included=$true;dwm_presentation_measured=$false
++        initialization_excluded=$true;audit_added=$false;cleanup_confirmed=$true;fallback=$false;physical_io_measured=$false
++        resource_sample_interval_ms=250;gc_between_runs=$true;compact_diagnostics_retained_between_runs=$true})
++    return ,$rows.ToArray()
++}
++function New-Comparison([string]$Left, [string]$Right, [switch]$Different) {
++    return [ordered]@{revision='personal-ntfs-timing-v2';kind='comparison';left=$Left;right=$Right
++        included_scope_equal=(-not $Different);root_metrics_equal=(-not $Different);exclusions_equal=$true
++        exclusion_details_complete=$true;other_issues_absent=$true;allocation_known=$true
++        all_equal=(-not $Different);changes_or_scope_difference_observed=[bool]$Different
++        added_entries_observed=$false;removed_entries_observed=$false;entry_type_changes_observed=$false
++        identity_changes_observed=$false;file_logical_changes_observed=[bool]$Different
++        file_allocation_changes_observed=$false;file_link_changes_observed=$false
++        snapshot_mtime_check_available=($Left -cne 'O' -or $Right -cne 'O')
++        changed_entry_mtime_after_snapshot=$false;difference_categories_prove_external_changes=$false}
++}
++function New-Complete([string]$Order, [switch]$Different, [switch]$Incomplete) {
++    $row = [ordered]@{revision='personal-ntfs-timing-v2';kind='complete';order=$Order;compared=$true
++        all_equal=(-not $Different);requested_order_finished=(-not $Incomplete)
++        performance_conclusion_allowed=$false;files_written=$false}
++    if (-not $Different) {
++        $row.diagnostic_pair_only=$false
++        $row.stable_speedup_claim_allowed=$false
++        $row.ui_drawing_included=$true
++    }
++    return $row
++}
++function New-Group([string]$Order='FCOOCF', [int]$DifferenceAt=-1) {
++    $rows = [Collections.Generic.List[object]]::new()
++    for ($index=0; $index -lt $Order.Length; $index++) {
++        $mode = [string]$Order[$index]
++        $run = if ($mode -ceq 'O') { New-CompactTimingOrdinaryAnchor } else { New-FastRows $mode }
++        $rows.AddRange([object[]]$run)
++        if ($index -eq 0) { continue }
++        $different = $index -eq $DifferenceAt
++        $rows.Add((New-Comparison ([string]$Order[$index-1]) $mode -Different:$different))
++        if ($different) {
++            $rows.Add((New-Complete $Order -Different -Incomplete:($index -lt 5)))
++            break
++        }
++    }
++    if ($DifferenceAt -lt 1) { $rows.Add((New-Complete $Order)) }
++    return ,$rows.ToArray()
++}
++function New-OwnerSummary([string]$Report, [int]$RunnerExit=0, [string]$Order='FCOOCF',
++    [switch]$CleanupFailure) {
++    $evidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence $Report $RunnerExit $Order
++    $state = if ($evidence.comparable) { 'product_timing_compared' } elseif ($evidence.status -ceq 'not_comparable') {
++        'product_timing_not_comparable'
++    } else { 'failed' }
++    $stage = if ($state -ceq 'product_timing_compared') { 'ProductTimingCompared' } elseif ($state -ceq 'product_timing_not_comparable') {
++        'ProductTimingNotComparable'
++    } else { 'RunProductTiming' }
++    $code = if ($state -ceq 'product_timing_compared') { 'None' } elseif ($state -ceq 'product_timing_not_comparable') {
++        'ResultsDiffer'
++    } else { 'ProductTimingFixtureFailed' }
++    return [ordered]@{schema=1;mode='compact-product-timing'
++        status=$(if ($CleanupFailure) { 'cleanup_failed' } else { $state });stage=$stage;code=$code
++        exit_code=$RunnerExit;detached=(-not $CleanupFailure);cleanup_completed=(-not $CleanupFailure)
++        scale_benchmark=$null;snapshot_cleanup_confirmed=$evidence.cleanup_confirmed;native_error=0
++        product_timing=$evidence;product_timing_order=$Order;fixture_files=100000}
++}
++
++$evidenceError = 'COMPACT_PRODUCT_TIMING_FIXTURE_EVIDENCE_INVALID'
++$envelopeError = 'COMPACT_PRODUCT_TIMING_FIXTURE_ENVELOPE_INVALID'
++$summaryError = 'COMPACT_PRODUCT_TIMING_FIXTURE_SUMMARY_INVALID'
++foreach ($order in @('FCOOCF','CFOOFC')) {
++    $rows = New-Group $order
++    $report = Join-Rows $rows
++    $safe = ConvertTo-NtfsCompactProductTimingFixtureEvidence $report 0 $order
++    Check ($safe.comparable -and $safe.cleanup_confirmed -and $safe.samples.Length -eq 6 -and
++        $safe.completed_comparisons -eq 5) ($order + ' full group accepted')
++    Check ((@($safe.samples | ForEach-Object { $_.mode }) -join '') -ceq $order -and
++        $safe.old_fast_ms -eq 26 -and $safe.compact_ms -eq 26 -and $safe.ordinary_ms -eq 12) ($order + ' mode and timings retained')
++    $summary = New-OwnerSummary $report -Order $order
++    $summaryJson = ConvertTo-Json -InputObject $summary -Depth 16 -Compress
++    Check ((ConvertTo-CompactProductTimingFixtureSummary $summaryJson $report 0 0 $order).status -ceq
++        'product_timing_compared') ($order + ' owner summary independently validated')
++    $ready = [ordered]@{revision='compact-product-timing-fixture-v1';scope='synthetic';volume='synthetic'
++        order=$order;files=100000}
++    $reply = [ordered]@{revision='compact-product-timing-fixture-v1';order=$order;exit_code=0;report=$report}
++    Check ((ConvertTo-CompactProductTimingFixtureEnvelope (ConvertTo-Json -InputObject $ready -Compress) Ready $order).files -eq 100000 -and
++        (ConvertTo-CompactProductTimingFixtureEnvelope (ConvertTo-Json -InputObject $reply -Compress) Reply $order).report -ceq $report) ($order + ' ready/reply envelopes bound')
++    Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence $report 0 $(if ($order -ceq 'FCOOCF') {'CFOOFC'} else {'FCOOCF'}) } $evidenceError ($order + ' wrong caller order rejected')
++    Reject { ConvertTo-NtfsProductTimingFixtureEvidence $report 0 FO } 'PRODUCT_TIMING_FIXTURE_EVIDENCE_INVALID' ($order + ' old parser stays closed')
++    $wrongSummary = $summary | ConvertTo-Json -Depth 16 -Compress
++    Reject { ConvertTo-CompactProductTimingFixtureSummary $wrongSummary $report 0 3 $order } $summaryError ($order + ' owner exit mismatch rejected')
++}
++
++$rows = New-Group
++$report = Join-Rows $rows
++$samples = @($rows | Where-Object { $_.kind -ceq 'sample' })
++$comparisons = @($rows | Where-Object { $_.kind -ceq 'comparison' })
++$secondSampleIndex = [array]::IndexOf($rows, $samples[1])
++$firstComparisonIndex = [array]::IndexOf($rows, $comparisons[0])
++$secondSample = $samples[1]
++$secondSample.mode='F'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'compact sample cannot be relabeled as legacy fast'
++$secondSample.mode='C'
++$comparisons[0].left='C'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'adjacent comparison labels bound to actual modes'
++$comparisons[0].left='F'
++$comparisons[0].snapshot_mtime_check_available=$false
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'two fast modes require snapshot comparison marker'
++$comparisons[0].snapshot_mtime_check_available=$true
++$samples[1].cleanup_confirmed=$false
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'candidate cleanup cannot be false on success'
++$samples[1].cleanup_confirmed=$true
++$samples[1].fallback=$true
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'candidate fallback cannot be reported as full fast result'
++$samples[1].fallback=$false
++$samples[1].unexpected='synthetic'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'unexpected sample field rejected'
++$samples[1].Remove('unexpected')
++$rows[$firstComparisonIndex],$rows[$secondSampleIndex] = $rows[$secondSampleIndex],$rows[$firstComparisonIndex]
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'comparison cannot precede second sample'
++$rows[$firstComparisonIndex],$rows[$secondSampleIndex] = $rows[$secondSampleIndex],$rows[$firstComparisonIndex]
++
++$different = New-Group -DifferenceAt 1
++$differentReport = Join-Rows $different
++$differentSafe = ConvertTo-NtfsCompactProductTimingFixtureEvidence $differentReport 3
++Check ($differentSafe.status -ceq 'not_comparable' -and $differentSafe.samples.Length -eq 2 -and
++    $differentSafe.completed_comparisons -eq 1) 'first adjacent mismatch stops all later runs'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence $differentReport 0 } $evidenceError 'mismatch requires exit 3'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($differentReport + (Join-Rows @(New-FastRows F))) 3 } $evidenceError 'later run after mismatch rejected'
++$badDifference = New-Group -DifferenceAt 1
++(@($badDifference | Where-Object { $_.kind -ceq 'complete' })[0]).requested_order_finished=$true
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $badDifference) 3 } $evidenceError 'early mismatch cannot claim full order'
++
++$failureRows = [Collections.Generic.List[object]]::new()
++$failureRows.AddRange([object[]](New-FastRows F))
++$failureRows.Add((New-FastRows C)[0])
++$failureRows.Add([ordered]@{revision='personal-ntfs-timing-v2';kind='failed';code='Cancelled';stage='Bridge_LaunchStarting'
++    cleanup_confirmed=$false;further_runs_started=$false;performance_conclusion_allowed=$false})
++$failureReport = Join-Rows $failureRows.ToArray()
++$failed = ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 1
++Check ($failed.status -ceq 'failed' -and -not $failed.comparable -and -not $failed.cleanup_confirmed -and
++    $failed.samples.Length -eq 1) 'incomplete candidate run never attests VSS cleanup'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 0 } $evidenceError 'failure requires exit 1'
++$failureRows[13].stage='PrivatePath'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $failureRows.ToArray()) 1 } $evidenceError 'unfinished run stage cannot carry arbitrary text'
++$failureRows[13].stage='Bridge_LaunchStarting'
++$failureRows[-1].further_runs_started=$true
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $failureRows.ToArray()) 1 } $evidenceError 'failure must stop later runs'
++$failureRows[-1].further_runs_started=$false
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ((Join-Rows $failureRows.ToArray()) + (Join-Rows @(New-CompactTimingOrdinaryAnchor))) 1 } $evidenceError 'no report rows permitted after failure'
++$failedSummary=New-OwnerSummary $failureReport -RunnerExit 1 -CleanupFailure
++Check ((ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $failedSummary -Depth 16 -Compress) $failureReport 1 1).status -ceq 'cleanup_failed') 'unknown cleanup keeps fixture attached'
++
++$report=Join-Rows (New-Group)
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ((' ' * 786433)+$report) 0 } $evidenceError 'six-run report capped at 786432 UTF-8 bytes'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ((' ' * 65536)+$report) 0 } $evidenceError 'individual report line remains capped at 64 KiB'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"kind":"stage"','"kind":"stage","Kind":"stage"')) 0 } $evidenceError 'case-alias duplicate JSON key rejected'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"kind":"stage"','"kind":"stage","private_path":"synthetic"')) 0 } $evidenceError 'private field rejected before output'
++$ready = [ordered]@{revision='compact-product-timing-fixture-v1';scope='synthetic';volume='synthetic';order='FCOOCF';files=100000}
++$readyJson = ConvertTo-Json -InputObject $ready -Compress
++Reject { ConvertTo-CompactProductTimingFixtureEnvelope ($readyJson.Replace('"files":100000','"files":"100000"')) Ready FCOOCF } $envelopeError 'ready count must be integer'
++Reject { ConvertTo-CompactProductTimingFixtureEnvelope ($readyJson.Replace('"files":100000','"files":100000,"path":"synthetic"')) Ready FCOOCF } $envelopeError 'ready private field rejected'
++Reject { ConvertTo-CompactProductTimingFixtureEnvelope $readyJson Ready FOOF } $envelopeError 'legacy order cannot select compact fixture'
++$reply=[ordered]@{revision='compact-product-timing-fixture-v1';order='FCOOCF';exit_code=0;report=$report}
++$replyJson=ConvertTo-Json -InputObject $reply -Compress
++Reject { ConvertTo-CompactProductTimingFixtureEnvelope ($replyJson.Replace('"exit_code":0','"exit_code":0,"Exit_Code":0')) Reply FCOOCF } $envelopeError 'reply duplicate alias rejected'
++Reject { ConvertTo-CompactProductTimingFixtureEnvelope (ConvertTo-Json -InputObject ([ordered]@{revision='compact-product-timing-fixture-v1';order='FCOOCF';exit_code=0;report=('x' * 1048576)}) -Compress) Reply FCOOCF } $envelopeError 'outer transport stays within 1 MiB'
++$summary=New-OwnerSummary $report
++$summary.private='synthetic'
++Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'owner summary private field rejected'
++$summary.Remove('private')
++$summary.product_timing.samples[1].mode='F'
++Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'owner summary cannot relabel candidate'
++$summary.product_timing.samples[1].mode='C'
++$summary.detached=$false
++Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'successful owner must attest detach'
++Write-Output ('RESULT: PASS (' + $checks + ' checks)')
+diff --git a/tests/NtfsCompactProductTimingProgress.Tests.ps1 b/tests/NtfsCompactProductTimingProgress.Tests.ps1
+new file mode 100644
+index 0000000..04b5d6f
+--- /dev/null
++++ b/tests/NtfsCompactProductTimingProgress.Tests.ps1
+@@ -0,0 +1,48 @@
++#requires -Version 7.4
++$ErrorActionPreference='Stop'
++Set-StrictMode -Version Latest
++. (Join-Path $PSScriptRoot '../scripts/ntfs-prototype/CompactProductTimingProgress.ps1')
++
++$checks=0
++function Assert-True([bool]$Condition,[string]$Code) {
++    $script:checks++
++    if (-not $Condition) { throw ('COMPACT_PROGRESS_TEST_FAILED:'+$Code) }
++}
++function Invoke-Read([string]$Text,[string]$Order='FCOOCF',[switch]$Cancel) {
++    $stream=[IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($Text))
++    $reader=[IO.StreamReader]::new($stream,[Text.Encoding]::UTF8)
++    $report=[Text.StringBuilder]::new()
++    $stop=[Threading.CancellationTokenSource]::new()
++    try {
++        if($Cancel){$stop.Cancel()}
++        $notices=@(Read-CompactProductTimingReport -Reader $reader -Order $Order -Report $report -Cancellation $stop.Token)
++        return [ordered]@{notices=$notices;report=$report.ToString()}
++    } finally {$stop.Dispose();$reader.Dispose();$stream.Dispose()}
++}
++function Assert-Rejected([string]$Text,[string]$Expected,[string]$Order='FCOOCF',[switch]$Cancel) {
++    $rejected=$false
++    try {[void](Invoke-Read $Text $Order -Cancel:$Cancel)}
++    catch {$rejected=if($Cancel){$true}else{$_.Exception.Message -like ('*'+$Expected+'*')}}
++    Assert-True $rejected $Expected
++}
++
++$line=@{
++    F='{"revision":"personal-ntfs-product-timing-v1","kind":"stage","mode":"F","stage":"Bridge_LaunchStarting"}'
++    C='{"revision":"personal-ntfs-product-timing-v1","kind":"stage","mode":"C","stage":"Bridge_LaunchStarting"}'
++    O='{"revision":"personal-ntfs-product-timing-v1","kind":"stage","mode":"O","stage":"Ordinary_Start"}'
++}
++foreach($order in @('FCOOCF','CFOOFC')){
++    $rows=[Collections.Generic.List[string]]::new()
++    foreach($mode in $order.ToCharArray()){$rows.Add($line[[string]$mode])}
++    $text=($rows -join "`n")+"`n"
++    $result=Invoke-Read $text $order
++    Assert-True ($result.report -ceq $text) ('RetainsBytes'+$order)
++    Assert-True ($result.notices.Count -eq 4) ('OnlyFastNotices'+$order)
++    Assert-True (($result.notices -join ' ') -notmatch 'scope|path|AsukaLensFixture') ('NoPrivateNotices'+$order)
++}
++$wrong=$line.C+"`n"+$line.O+"`n"
++Assert-True ((Invoke-Read $wrong).notices.Count -eq 0) 'NoNoticeForWrongOrder'
++Assert-Rejected ([string]::new('x',65537)) 'COMPACT_PRODUCT_TIMING_LINE_LIMIT'
++Assert-Rejected (([string]::new('a',64000)+"`n")*13) 'COMPACT_PRODUCT_TIMING_REPORT_LIMIT'
++Assert-Rejected ($line.F+"`n") 'OperationCanceled' -Cancel
++Write-Output "PASS compact timing progress checks=$checks; synthetic_only=True"
+diff --git a/tests/NtfsPersonalTimingDriver.cs b/tests/NtfsPersonalTimingDriver.cs
+index 939e728..6c5d679 100644
+--- a/tests/NtfsPersonalTimingDriver.cs
++++ b/tests/NtfsPersonalTimingDriver.cs
+@@ -13,8 +13,10 @@ internal static partial class NtfsPersonalTimingDriver
+     internal const string Argument = "--ntfs-personal-timing";
+     internal const string UiArgument = "--ntfs-personal-timing-ui";
+     internal const string DetailedUiArgument = "--ntfs-personal-timing-details-ui";
++    internal const string CompactUiArgument = "--ntfs-compact-product-timing-ui";
+     internal static bool ValidInvocation(string[] args) => args.Length == 1 && args[0] == Argument;
+     internal static bool ValidOrder(string order) => order is "FO" or "OF" or "FOOF";
++    internal static bool ValidCompactOrder(string order) => order is "FCOOCF" or "CFOOFC";
+     internal static (string Order, string Scope) ReadInput(TextReader input)
+     {
+         try
+@@ -36,14 +38,35 @@ internal static partial class NtfsPersonalTimingDriver
+         catch { throw new InvalidDataException("TimingInput"); }
+     }
+ 
+-    internal static int Run(bool includeUi = false, bool includeDetails = false)
++    internal static (string Order, string Scope) ReadCompactInput(TextReader input)
++    {
++        try
++        {
++            Span<char> mode = stackalloc char[7]; int length = 0;
++            while (true)
++            {
++                int value = input.Read();
++                if (value is -1 or '\n') break;
++                if (length == mode.Length) throw new InvalidDataException();
++                mode[length++] = (char)value;
++            }
++            if (length > 0 && mode[length - 1] == '\r') length--;
++            string order = new(mode[..length]);
++            if (!ValidCompactOrder(order)) throw new InvalidDataException();
++            return (order, NtfsPrototype.NtfsPersonalAcceptanceDriver.ReadScope(input));
++        }
++        catch { throw new InvalidDataException("CompactTimingInput"); }
++    }
++
++    internal static int Run(bool includeUi = false, bool includeDetails = false, bool compactComparison = false)
+     {
+         string stage = "Preparing";
+         try
+         {
+             if (!FastScanBridge.IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
+                 return Failure("AppHostRequired", stage, true);
+-            var input = ReadInput(Console.In);
++            if (compactComparison && (!includeUi || includeDetails)) return Failure("CompactTimingContract", stage, true);
++            var input = compactComparison ? ReadCompactInput(Console.In) : ReadInput(Console.In);
+             using var cancelled = new CancellationTokenSource();
+             ConsoleCancelEventHandler handler = (_, args) => { args.Cancel = true; cancelled.Cancel(); };
+             Console.CancelKeyPress += handler;
+diff --git a/tests/NtfsPersonalTimingDriverTests.cs b/tests/NtfsPersonalTimingDriverTests.cs
+index 2236e13..91465ec 100644
+--- a/tests/NtfsPersonalTimingDriverTests.cs
++++ b/tests/NtfsPersonalTimingDriverTests.cs
+@@ -52,6 +52,21 @@ internal static class NtfsPersonalTimingDriverTests
+             "acceptance and timing worker verbs remain distinct");
+         Check(FastScanBridge.RunTimingWorker([]) == 2 && FastScanBridge.RunTimingWorker([FastScanBridge.TimingWorkerArgument]) == 2 &&
+             FastScanBridge.RunTimingWorker([FastScanBridge.WorkerArgument, "bad", "1", "1"]) == 2, "malformed timing worker invocations return before native work");
++        Check(FastScanBridge.TimingWorkerVerb(true, false, false) == FastScanBridge.TimingWorkerArgument &&
++            FastScanBridge.TimingWorkerVerb(true, true, false) == FastScanBridge.DetailedTimingWorkerArgument &&
++            FastScanBridge.TimingWorkerVerb(false, false, false) == FastScanBridge.WorkerArgument &&
++            FastScanBridge.TimingWorkerVerb(true, false, true) == FastScanBridge.CompactTimingWorkerArgument,
++            "compact writer is selected only by the explicit test timing mode");
++        Check(FastScanBridge.IsCompactTimingWorkerRequest([FastScanBridge.CompactTimingWorkerArgument]) &&
++            !FastScanBridge.IsWorkerRequest([FastScanBridge.CompactTimingWorkerArgument]) &&
++            !FastScanBridge.IsCompactTimingWorkerRequest([FastScanBridge.TimingWorkerArgument]) &&
++            FastScanBridge.RunCompactTimingWorker([]) == 2 &&
++            FastScanBridge.RunCompactTimingWorker([FastScanBridge.CompactTimingWorkerArgument, Root]) == 2,
++            "compact helper verb rejects old or malformed invocations before source work");
++        Check(NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]) &&
++            !NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument, Root]) &&
++            !NtfsPersonalTimingDriver.ValidUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]),
++            "six-run UI entry is distinct and never accepts a scope in argv");
+         Check(NtfsPersonalTimingDriver.ValidInvocation([NtfsPersonalTimingDriver.Argument]) &&
+             !NtfsPersonalTimingDriver.ValidInvocation([NtfsPersonalTimingDriver.Argument, Root]) &&
+             !NtfsPersonalTimingDriver.ValidInvocation([]), "scope is never accepted as an argv timing argument");
+@@ -62,6 +77,19 @@ internal static class NtfsPersonalTimingDriverTests
+         }
+         foreach (string invalid in new[] { "F\n" + Root, "O\n" + Root, "OOFF\n" + Root, "FOOFO\n" + Root, "FO\n", "FO\nB:relative", "FO\n" + new string('x', 32768), "FO\n\\\\server\\share" })
+             InvalidInput(invalid);
++        foreach (string order in new[] { "FCOOCF", "CFOOFC" })
++        {
++            var request = NtfsPersonalTimingDriver.ReadCompactInput(new StringReader(order + "\r\n" + Root + "\r\n"));
++            Check(request.Order == order && request.Scope == Root, "fixed six-run order and private stdin scope");
++        }
++        foreach (string invalid in new[] { "FO\n" + Root, "FOOF\n" + Root, "CFOOFCF\n" + Root,
++            "FCOOCF\n", "FCOOCF\nB:relative", "FCOOCF\n\\\\server\\share", "\n" + Root })
++        {
++            bool rejected = false;
++            try { _ = NtfsPersonalTimingDriver.ReadCompactInput(new StringReader(invalid)); }
++            catch (InvalidDataException error) { rejected = error.Message == "CompactTimingInput" && error.InnerException == null; }
++            Check(rejected, "compact order and scope reject malformed or excessive input");
++        }
+         {
+             int calls = 0; var returned = Tree() with { Source = new(new DateTimeOffset(Modified)) };
+             var measured = NtfsPersonalTimingDriver.MeasureFast(Root, default, (path, progress, token) =>
+diff --git a/tests/NtfsProductTiming.cs b/tests/NtfsProductTiming.cs
+index 10a037a..d342207 100644
+--- a/tests/NtfsProductTiming.cs
++++ b/tests/NtfsProductTiming.cs
+@@ -15,9 +15,12 @@ internal static partial class NtfsPersonalTimingDriver
+     private static int productUiInitialized;
+     internal static bool ValidUiInvocation(string[] args) => args.Length == 1 && args[0] == UiArgument;
+     internal static bool ValidDetailedUiInvocation(string[] args) => args.Length == 1 && args[0] == DetailedUiArgument;
++    internal static bool ValidCompactUiInvocation(string[] args) => args.Length == 1 && args[0] == CompactUiArgument;
+     internal static NtfsTimingFingerprint RunVisibleOne(string scope, char mode, CancellationToken cancellation, Action<string> observed,
+-        Func<string, IProgress<ScanProgress>, CancellationToken, LiveScanSession, ScanResult>? ordinary = null, bool includeDetails = false)
++        Func<string, IProgress<ScanProgress>, CancellationToken, LiveScanSession, ScanResult>? ordinary = null, bool includeDetails = false,
++        Func<string, IProgress<ScanProgress>?, CancellationToken, ScanResult>? testFast = null)
+     {
++        if (mode is not ('F' or 'C' or 'O')) throw new InvalidDataException("TimingMode");
+         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+         limit.CancelAfter(TimeSpan.FromMinutes(10));
+         ScanResult? result = null; ExceptionDispatchInfo? failure = null;
+@@ -53,20 +56,24 @@ internal static partial class NtfsPersonalTimingDriver
+                         using var linked = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, token);
+                         try
+                         {
+-                            if (mode == 'F')
++                            if (mode is 'F' or 'C')
+                             {
+                                 NtfsTimingResources? helperProbe = null;
+                                 try
+                                 {
+-                                fast = MeasureFast(path, linked.Token, (selected, _, cancel) => FastScanBridge.ScanForTiming(selected, progress, cancel,
+-                                    stage => Stage("Fast_" + stage), (point, process) =>
++                                Func<string, IProgress<ScanProgress>?, CancellationToken, Action<FastScanWireStage>?,
++                                    Action<FastScanTimingPoint, Process?>?, Action<NtfsScanDiagnosticReport>?, ScanResult> scanMethod =
++                                    mode == 'C' ? FastScanBridge.ScanCompactForTiming : FastScanBridge.ScanForTiming;
++                                fast = MeasureFast(path, linked.Token, (selected, _, cancel) => testFast != null
++                                    ? testFast(selected, progress, cancel)
++                                    : scanMethod(selected, progress, cancel, stage => Stage("Fast_" + stage), (point, process) =>
+                                     {
+                                         Stage("Bridge_" + point);
+                                         if (point == FastScanTimingPoint.LaunchReturned && process != null)
+                                         { helperProbe = new NtfsTimingResources(process); helperProbe.Start(); }
+                                         if (point == FastScanTimingPoint.ResultDecoded && helperProbe != null)
+                                         { helperProbe.Stop(); helper = helperProbe.Result; }
+-                                    }, observeDetails: includeDetails ? report => diagnosticReport = report : null));
++                                    }, includeDetails ? report => diagnosticReport = report : null));
+                                 }
+                                 finally { helperProbe?.Dispose(); }
+                                 result = fast.Result;
+@@ -93,7 +100,7 @@ internal static partial class NtfsPersonalTimingDriver
+                         }
+                     }
+                 };
+-                form.NtfsFastEnabled = mode == 'F';
++                form.NtfsFastEnabled = mode is 'F' or 'C';
+                 bool done = false;
+                 form.FormClosing += (_, args) =>
+                 {
+@@ -134,8 +141,8 @@ internal static partial class NtfsPersonalTimingDriver
+                             dropped_transition_details = timeline.DroppedTransitions,
+                             ui_resources = resources.Result, helper_resources_at_result = helper,
+                             helper_resource_scope = "launch returned to decoded result; excludes earlier initialization and later shutdown",
+-                            launch_wait_includes_consent_and_startup = mode == 'F', human_wait_separately_measurable = false,
+-                            phases_observed_at_client = true, cleanup_transfer_decode_combined = mode == 'F',
++                            launch_wait_includes_consent_and_startup = mode is 'F' or 'C', human_wait_separately_measurable = false,
++                            phases_observed_at_client = true, cleanup_transfer_decode_combined = mode is 'F' or 'C',
+                             ui_drawing_included = true, synchronous_final_paint_included = true, dwm_presentation_measured = false,
+                             initialization_excluded = true, audit_added = false, cleanup_confirmed = true, fallback = false,
+                             physical_io_measured = false, resource_sample_interval_ms = 250, gc_between_runs = true,
+@@ -154,21 +161,21 @@ internal static partial class NtfsPersonalTimingDriver
+         failure?.Throw();
+         if (result == null || sample == null) throw new InvalidDataException("TimingNoResult");
+         Console.WriteLine(JsonSerializer.Serialize(sample));
+-        if (includeDetails && mode == 'F')
++        if (includeDetails && mode is ('F' or 'C'))
+         {
+             if (diagnosticReport == null) throw new InvalidDataException("TimingDiagnosticsMissing");
+-            Console.WriteLine(DiagnosticJson(diagnosticReport));
++            Console.WriteLine(DiagnosticJson(diagnosticReport, mode));
+         }
+         observed("FingerprintOutsideTiming");
+         return NtfsTimingFingerprint.Capture(result, cancellation);
+     }
+ 
+-    internal static string DiagnosticJson(NtfsScanDiagnosticReport report)
++    internal static string DiagnosticJson(NtfsScanDiagnosticReport report, char mode = 'F')
+     {
+         report.Validate(requireComplete: true);
+         return JsonSerializer.Serialize(new
+         {
+-            revision = "ntfs-scan-details-v1", kind = "details", mode = "F",
++            revision = "ntfs-scan-details-v1", kind = "details", mode = mode.ToString(),
+             phases_ms = Enum.GetValues<NtfsDiagnosticPhase>().ToDictionary(p => p.ToString(), p => report.PhaseMilliseconds[(int)p]),
+             supplement_objects = report.SupplementObjects,
+             reason_bits = Enum.GetValues<NtfsSupplementReason>().ToDictionary(r => r.ToString(), r => (int)r),
+diff --git a/tests/NtfsProductTimingTests.cs b/tests/NtfsProductTimingTests.cs
+index 851c30c..d91f321 100644
+--- a/tests/NtfsProductTimingTests.cs
++++ b/tests/NtfsProductTimingTests.cs
+@@ -64,6 +64,51 @@ internal static class NtfsProductTimingTests
+                 if (previous != null) Check(previous == scopeMarker, "SecondUiSessionWorksInSameProcess");
+                 previous = scopeMarker;
+             }
++            NtfsTimingFingerprint? legacy = null;
++            foreach (char mode in new[] { 'F', 'C' })
++            {
++                int fastCalls = 0;
++                using var output = new StringWriter(); Console.SetOut(output);
++                var value = NtfsPersonalTimingDriver.RunVisibleOne(directory, mode, default, _ => { }, testFast: (path, _, token) =>
++                {
++                    fastCalls++;
++                    var modified = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
++                    var root = new DiskEntry(path, true)
++                    { Storage = new(new FileIdentity(41, 5, 0), 0, 1, false, -1, modified), Modified = modified };
++                    for (int i = 0; i < 8; i++)
++                    {
++                        var file = DiskEntry.FromName($"synthetic-{i}.txt", false, root, ".txt");
++                        file.Storage = new(new FileIdentity(41, (ulong)(6 + i), 0), 4096, 1, false, 15, modified);
++                        file.Modified = modified; file.Size = 15; file.FileCount = 1;
++                        root.MutableChildren.Add(file);
++                    }
++                    StorageMetrics.Calculate(root, token);
++                    return new(root, TimeSpan.Zero, 0, []) { Source = new(DateTimeOffset.UtcNow, 0) };
++                });
++                Console.SetOut(original);
++                Check(fastCalls == 1, "test-only fast mode performs one selected scan without fallback");
++                string text = output.ToString();
++                Check(!text.Contains(directory) && !text.Contains("synthetic-"), "both fast modes keep names and scope out of public timing output");
++                var sampleLine = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Single(x => x.Contains("\"kind\":\"sample\""));
++                using var sample = JsonDocument.Parse(sampleLine);
++                Check(sample.RootElement.GetProperty("mode").GetString() == mode.ToString() &&
++                    sample.RootElement.GetProperty("launch_wait_includes_consent_and_startup").GetBoolean() &&
++                    sample.RootElement.GetProperty("cleanup_transfer_decode_combined").GetBoolean() &&
++                    sample.RootElement.GetProperty("synchronous_final_paint_included").GetBoolean(),
++                    "F and C share the visible timing and reporting contract");
++                if (legacy is not null) Check(legacy.Compare(value).AllEqual, "owned directory F and C fingerprints agree");
++                legacy = value;
++            }
++            bool compactFailurePropagated = false;
++            using (var output = new StringWriter())
++            {
++                Console.SetOut(output);
++                try { NtfsPersonalTimingDriver.RunVisibleOne(directory, 'C', default, _ => { }, testFast: (_, _, _) =>
++                    throw new FastScanUnavailableException(FastScanWireError.CleanupUnconfirmed, false)); }
++                catch (FastScanUnavailableException error) { compactFailurePropagated = error.Code == FastScanWireError.CleanupUnconfirmed && !error.CleanupConfirmed; }
++                finally { Console.SetOut(original); }
++            }
++            Check(compactFailurePropagated, "candidate UI preserves unknown cleanup and never starts ordinary fallback");
+             bool propagated = false;
+             using (var output = new StringWriter())
+             {
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 26a2b2a..4ca54e4 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -178,6 +178,13 @@ if (FastScanBridge.IsTimingWorkerRequest(args))
+     return FastScanBridge.RunTimingWorker(args);
+ if (FastScanBridge.IsDetailedTimingWorkerRequest(args))
+     return FastScanBridge.RunDetailedTimingWorker(args);
++if (FastScanBridge.IsCompactTimingWorkerRequest(args))
++    return FastScanBridge.RunCompactTimingWorker(args);
++if (args.Length > 0 && args[0] == NtfsPersonalTimingDriver.CompactUiArgument)
++{
++    if (!NtfsPersonalTimingDriver.ValidCompactUiInvocation(args)) { Console.Error.WriteLine("FAIL compact timing arguments"); return 1; }
++    return NtfsPersonalTimingDriver.Run(includeUi: true, compactComparison: true);
++}
+ if (args.Length > 0 && args[0] == NtfsPersonalTimingDriver.DetailedUiArgument)
+ {
+     if (!NtfsPersonalTimingDriver.ValidDetailedUiInvocation(args)) { Console.Error.WriteLine("FAIL detailed timing arguments"); return 1; }

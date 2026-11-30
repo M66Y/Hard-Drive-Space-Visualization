@@ -178,6 +178,13 @@ if (FastScanBridge.IsTimingWorkerRequest(args))
     return FastScanBridge.RunTimingWorker(args);
 if (FastScanBridge.IsDetailedTimingWorkerRequest(args))
     return FastScanBridge.RunDetailedTimingWorker(args);
+if (FastScanBridge.IsCompactTimingWorkerRequest(args))
+    return FastScanBridge.RunCompactTimingWorker(args);
+if (args.Length > 0 && args[0] == NtfsPersonalTimingDriver.CompactUiArgument)
+{
+    if (!NtfsPersonalTimingDriver.ValidCompactUiInvocation(args)) { Console.Error.WriteLine("FAIL compact timing arguments"); return 1; }
+    return NtfsPersonalTimingDriver.Run(includeUi: true, compactComparison: true);
+}
 if (args.Length > 0 && args[0] == NtfsPersonalTimingDriver.DetailedUiArgument)
 {
     if (!NtfsPersonalTimingDriver.ValidDetailedUiInvocation(args)) { Console.Error.WriteLine("FAIL detailed timing arguments"); return 1; }

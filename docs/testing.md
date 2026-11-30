@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C91 紧凑候选完整计时工具
+
+更改测试专用 F/C 路由或六轮包装器时，构建应用及测试项目，运行 `--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及 `tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1`、`tests/NtfsCompactProductTimingProgress.Tests.ps1` 和旧 `tests/NtfsProductTimingFixtureEvidence.Tests.ps1`。合成和自建小目录不创建 VHD/VSS；真实测试盘、快照、raw 与提权须另按当轮批准范围运行。验证正式程序不含紧凑候选入口，结果指纹一致且错误/清理未知不追加轮次。详见[计时工具](ntfs-product-timing.md)。
+
 ## C89 合成接收端断开
 
 `DiskAtlas.Tests.exe --ntfs-synthetic-compact-boundary-tests` 现在还核对十万文件发送途中接收端读到前缀后断开：子进程须以预期写入失败退出，不能输出完成样本，父进程须释放私有管道和子进程。仍属于纯合成协议边界，不测真实 VSS、权限助手或磁盘。

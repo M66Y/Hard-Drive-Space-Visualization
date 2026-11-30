@@ -52,6 +52,21 @@ internal static class NtfsPersonalTimingDriverTests
             "acceptance and timing worker verbs remain distinct");
         Check(FastScanBridge.RunTimingWorker([]) == 2 && FastScanBridge.RunTimingWorker([FastScanBridge.TimingWorkerArgument]) == 2 &&
             FastScanBridge.RunTimingWorker([FastScanBridge.WorkerArgument, "bad", "1", "1"]) == 2, "malformed timing worker invocations return before native work");
+        Check(FastScanBridge.TimingWorkerVerb(true, false, false) == FastScanBridge.TimingWorkerArgument &&
+            FastScanBridge.TimingWorkerVerb(true, true, false) == FastScanBridge.DetailedTimingWorkerArgument &&
+            FastScanBridge.TimingWorkerVerb(false, false, false) == FastScanBridge.WorkerArgument &&
+            FastScanBridge.TimingWorkerVerb(true, false, true) == FastScanBridge.CompactTimingWorkerArgument,
+            "compact writer is selected only by the explicit test timing mode");
+        Check(FastScanBridge.IsCompactTimingWorkerRequest([FastScanBridge.CompactTimingWorkerArgument]) &&
+            !FastScanBridge.IsWorkerRequest([FastScanBridge.CompactTimingWorkerArgument]) &&
+            !FastScanBridge.IsCompactTimingWorkerRequest([FastScanBridge.TimingWorkerArgument]) &&
+            FastScanBridge.RunCompactTimingWorker([]) == 2 &&
+            FastScanBridge.RunCompactTimingWorker([FastScanBridge.CompactTimingWorkerArgument, Root]) == 2,
+            "compact helper verb rejects old or malformed invocations before source work");
+        Check(NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]) &&
+            !NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument, Root]) &&
+            !NtfsPersonalTimingDriver.ValidUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]),
+            "six-run UI entry is distinct and never accepts a scope in argv");
         Check(NtfsPersonalTimingDriver.ValidInvocation([NtfsPersonalTimingDriver.Argument]) &&
             !NtfsPersonalTimingDriver.ValidInvocation([NtfsPersonalTimingDriver.Argument, Root]) &&
             !NtfsPersonalTimingDriver.ValidInvocation([]), "scope is never accepted as an argv timing argument");
@@ -62,6 +77,19 @@ internal static class NtfsPersonalTimingDriverTests
         }
         foreach (string invalid in new[] { "F\n" + Root, "O\n" + Root, "OOFF\n" + Root, "FOOFO\n" + Root, "FO\n", "FO\nB:relative", "FO\n" + new string('x', 32768), "FO\n\\\\server\\share" })
             InvalidInput(invalid);
+        foreach (string order in new[] { "FCOOCF", "CFOOFC" })
+        {
+            var request = NtfsPersonalTimingDriver.ReadCompactInput(new StringReader(order + "\r\n" + Root + "\r\n"));
+            Check(request.Order == order && request.Scope == Root, "fixed six-run order and private stdin scope");
+        }
+        foreach (string invalid in new[] { "FO\n" + Root, "FOOF\n" + Root, "CFOOFCF\n" + Root,
+            "FCOOCF\n", "FCOOCF\nB:relative", "FCOOCF\n\\\\server\\share", "\n" + Root })
+        {
+            bool rejected = false;
+            try { _ = NtfsPersonalTimingDriver.ReadCompactInput(new StringReader(invalid)); }
+            catch (InvalidDataException error) { rejected = error.Message == "CompactTimingInput" && error.InnerException == null; }
+            Check(rejected, "compact order and scope reject malformed or excessive input");
+        }
         {
             int calls = 0; var returned = Tree() with { Source = new(new DateTimeOffset(Modified)) };
             var measured = NtfsPersonalTimingDriver.MeasureFast(Root, default, (path, progress, token) =>

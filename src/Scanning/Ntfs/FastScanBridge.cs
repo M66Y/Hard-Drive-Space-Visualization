@@ -18,6 +18,9 @@ internal static class FastScanBridge
     internal const string WorkerArgument = "--ntfs-scan-worker";
     internal const string TimingWorkerArgument = "--ntfs-timing-worker";
     internal const string DetailedTimingWorkerArgument = "--ntfs-detailed-timing-worker";
+#if ASUKALENS_TEST_HOST
+    internal const string CompactTimingWorkerArgument = "--ntfs-compact-timing-worker";
+#endif
     private const string PipePrefix = "AsukaLens.Ntfs.";
     private const byte CancelCommand = 0x43;
     private static int cleanupUnconfirmed;
@@ -36,12 +39,25 @@ internal static class FastScanBridge
         return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails);
     }
 
+#if ASUKALENS_TEST_HOST
+    internal static ScanResult ScanCompactForTiming(string path, IProgress<ScanProgress>? progress, CancellationToken token,
+        Action<FastScanWireStage>? observeStage = null, Action<FastScanTimingPoint, Process?>? observeTiming = null,
+        Action<NtfsScanDiagnosticReport>? observeDetails = null)
+    {
+        if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
+            throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(10));
+        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails, compactCandidate: true);
+    }
+#endif
+
     internal static bool IsTimingHost(string? executable, string? assembly) =>
         string.Equals(Path.GetFileName(executable), "DiskAtlas.Tests.exe", StringComparison.OrdinalIgnoreCase) && assembly == "DiskAtlas.Tests";
 
     private static ScanResult ScanCore(string path, IProgress<ScanProgress>? progress, CancellationToken token, bool timing,
         Action<FastScanWireStage>? observeStage, Action<FastScanTimingPoint, Process?>? observeTiming,
-        Action<NtfsScanDiagnosticReport>? observeDetails)
+        Action<NtfsScanDiagnosticReport>? observeDetails, bool compactCandidate = false)
     {
         token.ThrowIfCancellationRequested();
         if (Volatile.Read(ref cleanupUnconfirmed) != 0)
@@ -69,7 +85,12 @@ internal static class FastScanBridge
         {
             progress?.Report(new(0, 0, 0, "等待管理员授权", ScanPhase.Preparing, Message: "仅本次快扫使用短时管理员助手。"));
             var start = new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
-            start.ArgumentList.Add(observeDetails != null ? DetailedTimingWorkerArgument : timing ? TimingWorkerArgument : WorkerArgument); start.ArgumentList.Add(pipeName);
+#if ASUKALENS_TEST_HOST
+            start.ArgumentList.Add(TimingWorkerVerb(timing, observeDetails != null, compactCandidate));
+#else
+            start.ArgumentList.Add(observeDetails != null ? DetailedTimingWorkerArgument : timing ? TimingWorkerArgument : WorkerArgument);
+#endif
+            start.ArgumentList.Add(pipeName);
             start.ArgumentList.Add(parent.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
             start.ArgumentList.Add(parent.StartTime.ToUniversalTime().Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
             try
@@ -204,6 +225,22 @@ internal static class FastScanBridge
     internal static bool IsTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == TimingWorkerArgument;
     internal static bool IsDetailedTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == DetailedTimingWorkerArgument;
 
+#if ASUKALENS_TEST_HOST
+    internal static string TimingWorkerVerb(bool timing, bool details, bool compactCandidate) =>
+        compactCandidate ? CompactTimingWorkerArgument : details ? DetailedTimingWorkerArgument :
+        timing ? TimingWorkerArgument : WorkerArgument;
+
+    internal static bool IsCompactTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == CompactTimingWorkerArgument;
+
+    internal static int RunCompactTimingWorker(string[] args)
+    {
+        if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name) ||
+            args.Length != 4 || args[0] != CompactTimingWorkerArgument) return 2;
+        string[] invocation = args.ToArray(); invocation[0] = WorkerArgument;
+        return RunWorker(invocation, compactCandidate: true);
+    }
+#endif
+
     internal static int RunDetailedTimingWorker(string[] args)
     {
         if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name) ||
@@ -222,19 +259,21 @@ internal static class FastScanBridge
 
     internal static int RunWorker(string[] args,
         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation = null,
-        bool collectDiagnostics = false)
+        bool collectDiagnostics = false, bool compactCandidate = false)
     {
         if (args.Length != 4 || args[0] != WorkerArgument || !ValidPipeName(args[1]) || !int.TryParse(args[2], out int parentId) || parentId <= 0 ||
             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0) return 2;
         int exit = 2;
         if (collectDiagnostics && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
-        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics));
+        if (compactCandidate && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
+        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics, compactCandidate));
         thread.SetApartmentState(ApartmentState.MTA); thread.Start(); thread.Join();
         return exit;
     }
 
     private static int WorkerCore(string pipeName, int parentId, long parentTicks,
-        Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation, bool collectDiagnostics)
+        Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation, bool collectDiagnostics,
+        bool compactCandidate)
     {
         try
         {
@@ -264,8 +303,14 @@ internal static class FastScanBridge
                 sourceClosed = true;
                 // The scan method returns only after confirmed source cleanup.
                 if (diagnostics != null) FastScanWire.WriteDiagnostics(pipe, diagnostics.Snapshot(), CancellationToken.None);
-                FastScanWire.WriteResult(pipe, result.Root, result.Elapsed, result.CapturedAt, CancellationToken.None,
-                    result.ExcludedReparseEntries, result.Exclusions);
+#if ASUKALENS_TEST_HOST
+                if (compactCandidate)
+                    FastScanWire.WriteResultCompactCandidate(pipe, result.Root, result.Elapsed, result.CapturedAt,
+                        CancellationToken.None, result.ExcludedReparseEntries, result.Exclusions);
+                else
+#endif
+                    FastScanWire.WriteResult(pipe, result.Root, result.Elapsed, result.CapturedAt, CancellationToken.None,
+                        result.ExcludedReparseEntries, result.Exclusions);
                 pipe.Flush(); return 0;
             }
             catch (FastScanUnavailableException ex)

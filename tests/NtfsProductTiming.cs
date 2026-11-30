@@ -15,9 +15,12 @@ internal static partial class NtfsPersonalTimingDriver
     private static int productUiInitialized;
     internal static bool ValidUiInvocation(string[] args) => args.Length == 1 && args[0] == UiArgument;
     internal static bool ValidDetailedUiInvocation(string[] args) => args.Length == 1 && args[0] == DetailedUiArgument;
+    internal static bool ValidCompactUiInvocation(string[] args) => args.Length == 1 && args[0] == CompactUiArgument;
     internal static NtfsTimingFingerprint RunVisibleOne(string scope, char mode, CancellationToken cancellation, Action<string> observed,
-        Func<string, IProgress<ScanProgress>, CancellationToken, LiveScanSession, ScanResult>? ordinary = null, bool includeDetails = false)
+        Func<string, IProgress<ScanProgress>, CancellationToken, LiveScanSession, ScanResult>? ordinary = null, bool includeDetails = false,
+        Func<string, IProgress<ScanProgress>?, CancellationToken, ScanResult>? testFast = null)
     {
+        if (mode is not ('F' or 'C' or 'O')) throw new InvalidDataException("TimingMode");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         limit.CancelAfter(TimeSpan.FromMinutes(10));
         ScanResult? result = null; ExceptionDispatchInfo? failure = null;
@@ -53,20 +56,24 @@ internal static partial class NtfsPersonalTimingDriver
                         using var linked = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, token);
                         try
                         {
-                            if (mode == 'F')
+                            if (mode is 'F' or 'C')
                             {
                                 NtfsTimingResources? helperProbe = null;
                                 try
                                 {
-                                fast = MeasureFast(path, linked.Token, (selected, _, cancel) => FastScanBridge.ScanForTiming(selected, progress, cancel,
-                                    stage => Stage("Fast_" + stage), (point, process) =>
+                                Func<string, IProgress<ScanProgress>?, CancellationToken, Action<FastScanWireStage>?,
+                                    Action<FastScanTimingPoint, Process?>?, Action<NtfsScanDiagnosticReport>?, ScanResult> scanMethod =
+                                    mode == 'C' ? FastScanBridge.ScanCompactForTiming : FastScanBridge.ScanForTiming;
+                                fast = MeasureFast(path, linked.Token, (selected, _, cancel) => testFast != null
+                                    ? testFast(selected, progress, cancel)
+                                    : scanMethod(selected, progress, cancel, stage => Stage("Fast_" + stage), (point, process) =>
                                     {
                                         Stage("Bridge_" + point);
                                         if (point == FastScanTimingPoint.LaunchReturned && process != null)
                                         { helperProbe = new NtfsTimingResources(process); helperProbe.Start(); }
                                         if (point == FastScanTimingPoint.ResultDecoded && helperProbe != null)
                                         { helperProbe.Stop(); helper = helperProbe.Result; }
-                                    }, observeDetails: includeDetails ? report => diagnosticReport = report : null));
+                                    }, includeDetails ? report => diagnosticReport = report : null));
                                 }
                                 finally { helperProbe?.Dispose(); }
                                 result = fast.Result;
@@ -93,7 +100,7 @@ internal static partial class NtfsPersonalTimingDriver
                         }
                     }
                 };
-                form.NtfsFastEnabled = mode == 'F';
+                form.NtfsFastEnabled = mode is 'F' or 'C';
                 bool done = false;
                 form.FormClosing += (_, args) =>
                 {
@@ -134,8 +141,8 @@ internal static partial class NtfsPersonalTimingDriver
                             dropped_transition_details = timeline.DroppedTransitions,
                             ui_resources = resources.Result, helper_resources_at_result = helper,
                             helper_resource_scope = "launch returned to decoded result; excludes earlier initialization and later shutdown",
-                            launch_wait_includes_consent_and_startup = mode == 'F', human_wait_separately_measurable = false,
-                            phases_observed_at_client = true, cleanup_transfer_decode_combined = mode == 'F',
+                            launch_wait_includes_consent_and_startup = mode is 'F' or 'C', human_wait_separately_measurable = false,
+                            phases_observed_at_client = true, cleanup_transfer_decode_combined = mode is 'F' or 'C',
                             ui_drawing_included = true, synchronous_final_paint_included = true, dwm_presentation_measured = false,
                             initialization_excluded = true, audit_added = false, cleanup_confirmed = true, fallback = false,
                             physical_io_measured = false, resource_sample_interval_ms = 250, gc_between_runs = true,
@@ -154,21 +161,21 @@ internal static partial class NtfsPersonalTimingDriver
         failure?.Throw();
         if (result == null || sample == null) throw new InvalidDataException("TimingNoResult");
         Console.WriteLine(JsonSerializer.Serialize(sample));
-        if (includeDetails && mode == 'F')
+        if (includeDetails && mode is ('F' or 'C'))
         {
             if (diagnosticReport == null) throw new InvalidDataException("TimingDiagnosticsMissing");
-            Console.WriteLine(DiagnosticJson(diagnosticReport));
+            Console.WriteLine(DiagnosticJson(diagnosticReport, mode));
         }
         observed("FingerprintOutsideTiming");
         return NtfsTimingFingerprint.Capture(result, cancellation);
     }
 
-    internal static string DiagnosticJson(NtfsScanDiagnosticReport report)
+    internal static string DiagnosticJson(NtfsScanDiagnosticReport report, char mode = 'F')
     {
         report.Validate(requireComplete: true);
         return JsonSerializer.Serialize(new
         {
-            revision = "ntfs-scan-details-v1", kind = "details", mode = "F",
+            revision = "ntfs-scan-details-v1", kind = "details", mode = mode.ToString(),
             phases_ms = Enum.GetValues<NtfsDiagnosticPhase>().ToDictionary(p => p.ToString(), p => report.PhaseMilliseconds[(int)p]),
             supplement_objects = report.SupplementObjects,
             reason_bits = Enum.GetValues<NtfsSupplementReason>().ToDictionary(r => r.ToString(), r => (int)r),

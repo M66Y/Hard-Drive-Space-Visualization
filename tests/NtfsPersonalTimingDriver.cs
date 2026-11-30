@@ -13,8 +13,10 @@ internal static partial class NtfsPersonalTimingDriver
     internal const string Argument = "--ntfs-personal-timing";
     internal const string UiArgument = "--ntfs-personal-timing-ui";
     internal const string DetailedUiArgument = "--ntfs-personal-timing-details-ui";
+    internal const string CompactUiArgument = "--ntfs-compact-product-timing-ui";
     internal static bool ValidInvocation(string[] args) => args.Length == 1 && args[0] == Argument;
     internal static bool ValidOrder(string order) => order is "FO" or "OF" or "FOOF";
+    internal static bool ValidCompactOrder(string order) => order is "FCOOCF" or "CFOOFC";
     internal static (string Order, string Scope) ReadInput(TextReader input)
     {
         try
@@ -36,14 +38,35 @@ internal static partial class NtfsPersonalTimingDriver
         catch { throw new InvalidDataException("TimingInput"); }
     }
 
-    internal static int Run(bool includeUi = false, bool includeDetails = false)
+    internal static (string Order, string Scope) ReadCompactInput(TextReader input)
+    {
+        try
+        {
+            Span<char> mode = stackalloc char[7]; int length = 0;
+            while (true)
+            {
+                int value = input.Read();
+                if (value is -1 or '\n') break;
+                if (length == mode.Length) throw new InvalidDataException();
+                mode[length++] = (char)value;
+            }
+            if (length > 0 && mode[length - 1] == '\r') length--;
+            string order = new(mode[..length]);
+            if (!ValidCompactOrder(order)) throw new InvalidDataException();
+            return (order, NtfsPrototype.NtfsPersonalAcceptanceDriver.ReadScope(input));
+        }
+        catch { throw new InvalidDataException("CompactTimingInput"); }
+    }
+
+    internal static int Run(bool includeUi = false, bool includeDetails = false, bool compactComparison = false)
     {
         string stage = "Preparing";
         try
         {
             if (!FastScanBridge.IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
                 return Failure("AppHostRequired", stage, true);
-            var input = ReadInput(Console.In);
+            if (compactComparison && (!includeUi || includeDetails)) return Failure("CompactTimingContract", stage, true);
+            var input = compactComparison ? ReadCompactInput(Console.In) : ReadInput(Console.In);
             using var cancelled = new CancellationTokenSource();
             ConsoleCancelEventHandler handler = (_, args) => { args.Cancel = true; cancelled.Cancel(); };
             Console.CancelKeyPress += handler;

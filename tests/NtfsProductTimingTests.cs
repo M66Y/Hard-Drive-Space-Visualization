@@ -64,6 +64,51 @@ internal static class NtfsProductTimingTests
                 if (previous != null) Check(previous == scopeMarker, "SecondUiSessionWorksInSameProcess");
                 previous = scopeMarker;
             }
+            NtfsTimingFingerprint? legacy = null;
+            foreach (char mode in new[] { 'F', 'C' })
+            {
+                int fastCalls = 0;
+                using var output = new StringWriter(); Console.SetOut(output);
+                var value = NtfsPersonalTimingDriver.RunVisibleOne(directory, mode, default, _ => { }, testFast: (path, _, token) =>
+                {
+                    fastCalls++;
+                    var modified = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+                    var root = new DiskEntry(path, true)
+                    { Storage = new(new FileIdentity(41, 5, 0), 0, 1, false, -1, modified), Modified = modified };
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var file = DiskEntry.FromName($"synthetic-{i}.txt", false, root, ".txt");
+                        file.Storage = new(new FileIdentity(41, (ulong)(6 + i), 0), 4096, 1, false, 15, modified);
+                        file.Modified = modified; file.Size = 15; file.FileCount = 1;
+                        root.MutableChildren.Add(file);
+                    }
+                    StorageMetrics.Calculate(root, token);
+                    return new(root, TimeSpan.Zero, 0, []) { Source = new(DateTimeOffset.UtcNow, 0) };
+                });
+                Console.SetOut(original);
+                Check(fastCalls == 1, "test-only fast mode performs one selected scan without fallback");
+                string text = output.ToString();
+                Check(!text.Contains(directory) && !text.Contains("synthetic-"), "both fast modes keep names and scope out of public timing output");
+                var sampleLine = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Single(x => x.Contains("\"kind\":\"sample\""));
+                using var sample = JsonDocument.Parse(sampleLine);
+                Check(sample.RootElement.GetProperty("mode").GetString() == mode.ToString() &&
+                    sample.RootElement.GetProperty("launch_wait_includes_consent_and_startup").GetBoolean() &&
+                    sample.RootElement.GetProperty("cleanup_transfer_decode_combined").GetBoolean() &&
+                    sample.RootElement.GetProperty("synchronous_final_paint_included").GetBoolean(),
+                    "F and C share the visible timing and reporting contract");
+                if (legacy is not null) Check(legacy.Compare(value).AllEqual, "owned directory F and C fingerprints agree");
+                legacy = value;
+            }
+            bool compactFailurePropagated = false;
+            using (var output = new StringWriter())
+            {
+                Console.SetOut(output);
+                try { NtfsPersonalTimingDriver.RunVisibleOne(directory, 'C', default, _ => { }, testFast: (_, _, _) =>
+                    throw new FastScanUnavailableException(FastScanWireError.CleanupUnconfirmed, false)); }
+                catch (FastScanUnavailableException error) { compactFailurePropagated = error.Code == FastScanWireError.CleanupUnconfirmed && !error.CleanupConfirmed; }
+                finally { Console.SetOut(original); }
+            }
+            Check(compactFailurePropagated, "candidate UI preserves unknown cleanup and never starts ordinary fallback");
             bool propagated = false;
             using (var output = new StringWriter())
             {

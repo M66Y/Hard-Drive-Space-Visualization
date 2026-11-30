@@ -1,5 +1,11 @@
 # NTFS 完整主窗计时工具
 
+## C91 紧凑候选的测试专用六轮入口
+
+`DiskAtlas.Tests.exe --ntfs-compact-product-timing-ui` 只接受 stdin 中的固定 `FCOOCF` 或 `CFOOFC` 及一行目录；F 为现有 writer，C 为测试程序集里的紧凑预验 writer，O 为自动策略强制完整扫描。所有六轮使用同一真实主窗计时、权限助手、接收端独立验证与结果指纹，候选仍不进入正式程序。外层隔离盘包装器是 `scripts/ntfs-prototype/Invoke-NtfsCompactProductTimingFixture.ps1`，仅能让自有镜像的 owner 提供测试范围；实际运行须重新确认当轮 VHD/VSS/raw 读取预算。
+
+新报告校验只接受六轮、相邻比较及安全终态，限制 786432 字节、单行 64 KiB；不一致、回退、超时或快照清理未知均不形成性能结论。F/C 两种模式均使用普通主窗计时开销，不额外打开详细诊断；合成检查不能替代真实 VSS 清理与端到端提速证据。完整边界见[工具方案](ntfs-compact-live-timing-tool-plan.md)。
+
 ## C83 跨进程合成流式对照
 
 测试 apphost 另提供 `--ntfs-synthetic-streaming-timing`。它在普通权限下启动同一测试程序，用已有私有管道实际并行写帧和读帧；合成目录树在连接前构建，避免把夹具准备混入读取段。写入与读取的时间重叠，流调用内时间含阻塞，仍不能拆出真实 VSS 清理或管理员助手启动。[测试范围与字段](ntfs-synthetic-streaming-plan.md)

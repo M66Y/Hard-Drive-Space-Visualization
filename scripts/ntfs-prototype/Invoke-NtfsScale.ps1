@@ -6,7 +6,7 @@ param([Parameter(Mandatory)][string]$ResultPath,
     [Parameter(Mandatory,ParameterSetName='SnapshotScale')][ValidateSet(10000,100000)][int]$SnapshotFileCount,
     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidatePattern('^AsukaLens\.Timing\.[0-9a-f]{32}$')][string]$ProductTimingPipe,
     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidateRange(1,2147483647)][int]$ProductTimingParentId,
-    [Parameter(ParameterSetName='ProductTiming')][ValidateSet('FO','FOOF')][string]$ProductTimingOrder = 'FO',
+    [Parameter(ParameterSetName='ProductTiming')][ValidateSet('FO','FOOF','FCOOCF','CFOOFC')][string]$ProductTimingOrder = 'FO',
     [Parameter(ParameterSetName='ProductTiming')][switch]$ProductTimingDetailed)
 
 # Isolated scale mode: never accepts an existing image, disk or target directory.
@@ -14,7 +14,10 @@ $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if ($PSCmdlet.ParameterSetName -ceq 'Snapshot' -and -not $Snapshot) { throw 'SNAPSHOT_SWITCH_REQUIRED' }
 $productTiming = $PSCmdlet.ParameterSetName -ceq 'ProductTiming'
-$productTimingLarge = $productTiming -and $ProductTimingOrder -ceq 'FOOF'
+if ($productTiming -and $ProductTimingOrder -cnotin @('FO','FOOF','FCOOCF','CFOOFC')) { throw 'PRODUCT_TIMING_ORDER_CASE' }
+$productTimingCompact = $productTiming -and $ProductTimingOrder -cin @('FCOOCF','CFOOFC')
+if ($productTimingCompact -and $ProductTimingDetailed) { throw 'COMPACT_DETAILS_UNSUPPORTED' }
+$productTimingLarge = $productTiming -and $ProductTimingOrder -cne 'FO'
 $productTimingFiles = if ($productTimingLarge) { 100000 } else { 10000 }
 $usingSnapshots=[bool]($Snapshot -or $SnapshotFileCount -or $productTiming)
 $repositoryRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -39,6 +42,7 @@ if ($SnapshotFileCount) { . (Join-Path $PSScriptRoot 'VssScaleEvidence.ps1') }
 if ($productTiming) {
     . (Join-Path $PSScriptRoot 'ProductTimingFixturePipe.ps1')
     . (Join-Path $PSScriptRoot 'ProductTimingFixtureEvidence.ps1')
+    if ($productTimingCompact) { . (Join-Path $PSScriptRoot 'CompactProductTimingFixtureEvidence.ps1') }
 }
 function Assert-NoReparsePath([string]$Path) {
     $full = [IO.Path]::GetFullPath($Path)
@@ -249,13 +253,23 @@ public static class AsukaLensScaleImage {
         Assert-ProductTimingScope $scope $volumeId
         # From this point only a verified terminal report can permit detachment.
         $snapshotRunnerAttempted = $true
-        $ready = [ordered]@{ revision='product-timing-fixture-v1'; scope=$scope; volume=$volumeId; order=$ProductTimingOrder; files=$productTimingFiles }
+        $ready = [ordered]@{ revision=$(if($productTimingCompact){'compact-product-timing-fixture-v1'}else{'product-timing-fixture-v1'});
+            scope=$scope; volume=$volumeId; order=$ProductTimingOrder; files=$productTimingFiles }
         if ($ProductTimingDetailed) { $ready.detailed=$true }
         [AsukaLensProductTimingPipe]::Write($productPipe, ($ready | ConvertTo-Json -Compress), 10)
-        $message = [AsukaLensProductTimingPipe]::Read($productPipe, $(if ($productTimingLarge) { 2700 } else { 1500 }))
-        $reply = ConvertTo-ProductTimingFixtureEnvelope $message Reply $ProductTimingOrder -Detailed:$ProductTimingDetailed
+        $message = [AsukaLensProductTimingPipe]::Read($productPipe,
+            $(if($productTimingCompact){5400}elseif($productTimingLarge){2700}else{1500}))
+        $reply = if ($productTimingCompact) {
+            ConvertTo-CompactProductTimingFixtureEnvelope $message Reply $ProductTimingOrder
+        } else {
+            ConvertTo-ProductTimingFixtureEnvelope $message Reply $ProductTimingOrder -Detailed:$ProductTimingDetailed
+        }
         $runnerExit = [int]$reply.exit_code
-        $productEvidence = ConvertTo-NtfsProductTimingFixtureEvidence $reply.report $runnerExit -Order $ProductTimingOrder -Detailed:$ProductTimingDetailed
+        $productEvidence = if ($productTimingCompact) {
+            ConvertTo-NtfsCompactProductTimingFixtureEvidence $reply.report $runnerExit $ProductTimingOrder
+        } else {
+            ConvertTo-NtfsProductTimingFixtureEvidence $reply.report $runnerExit -Order $ProductTimingOrder -Detailed:$ProductTimingDetailed
+        }
         $snapshotCleanupConfirmed = $productEvidence.cleanup_confirmed
         if (-not $snapshotCleanupConfirmed) { throw 'PRODUCT_TIMING_SNAPSHOT_CLEANUP_UNKNOWN' }
         if ($productEvidence.comparable) {
@@ -369,7 +383,7 @@ public static class AsukaLensScaleImage {
         if ($workspaceOwned) { Assert-OwnedTree; Remove-Item -LiteralPath $workspace -Recurse -Force }
         $cleaned = $true
     } catch { $status = 'cleanup_failed' }
-    $result=[ordered]@{schema=1;mode=$(if($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
+    $result=[ordered]@{schema=1;mode=$(if($productTimingCompact){'compact-product-timing'}elseif($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
         exit_code=$runnerExit;detached=$detached;cleanup_completed=$cleaned;
         scale_benchmark=$(if($status -ceq 'scale_benchmarked'){$scaleEvidence}else{$null})}
     if ($usingSnapshots) {
