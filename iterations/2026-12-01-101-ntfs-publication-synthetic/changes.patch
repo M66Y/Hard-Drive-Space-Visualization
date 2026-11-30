@@ -1,0 +1,227 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index d218f72..7078ee0 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C101：发布复核不是十万文件夹具主瓶颈（2026-12-01）
++
++基线 `3984817`。测试专用纯合成入口对预建一万／十万树预热并换序，两次各测四样本；十万发布复核中位约 32–34 ms，整次调用分配中位约 28.7 MB。取消、坏树、声明排除项通过，个人计时旧专项71项通过；正式扫描未改，无 VHD/VSS/raw。下一步停止对这一段的猜测性微优化，先只读评审快扫来源与一致性整体方案；C99 根背景产品修复仍待用户决定。见[记录](../../../../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)。
++
+ ## 当前 C100：NTFS 发布复核成本待合成计量（2026-12-01）
+ 
+ 基线 `04cf5af`。只读核对 C80/C81/C87/C92：既有公开证据不能认定剩余最大阶段，MFT 页与快照清理无所猜的重复，交付小改不足以扭转既有夹具结论。下一项测试专用一万／十万树的 `PublicationValidation` 计量，不建盘、VSS 或读个人卷；不据合成时间切换默认。C99 诊断已提交推送，根背景最小正式修复方案待用户确认。见[记录](../../../../iterations/2026-12-01-100-ntfs-publication-audit/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index b6e349e..ff204ea 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C101：测试程序集的预建十万文件树中，`PublicationValidation` 两次四样本换序运行中位约 32–34 ms；整次 `MeasureFast` 调用分配中位约 28.7 MB，并非该函数独占。坏树、取消与声明的链接排除仍守原合同。保留发布复核，不为这段削弱跨进程/发布边界；数据不含 VSS/raw/UI，不能外推到整盘。后续若要明显提速，先评审来源/快照整体方案与本轮授权。见 iterations/2026-12-01-101-ntfs-publication-synthetic/。
++
+ - 2026-12-01 C100：公开十万文件对照不足以把快扫剩余最大耗时归给单一阶段；C81 已排除 MFT 重复逐文件读页和重复删除快照，C87 写入/传输合成收益有限。先只在测试程序计量接收后的 `PublicationValidation` 一万／十万合成成本，守坏树、取消及统计合同；小则停止这条微优化，显著才讨论不弱化安全边界的合并。没有新卷/VSS/raw 或产品修改授权。见 iterations/2026-12-01-100-ntfs-publication-audit/。
+ 
+ - 2026-12-01 C99：144 DPI 主窗 C57 未激活的直接原因链是根背景三次 `BitBlt` 错误 6 触发共享 `RenderSession.Active=false`，使 `RootFrame` 返回空帧，合成层保持 `Waiting`；独立 C57 测试通过、预算未满、96 DPI 主窗通过。仅测试中禁用面板直画无效；让根背景走已有托管回退后 144 DPI 默认主窗 83 项通过。只加测试对照与固定失败诊断，不改正式路径、不提高熔断阈值。建议下一项做这处最小产品修复，先按背景流程规则确认；当前默认代码仍可能回退 C55。见 iterations/2026-12-01-99-dib-dpi-diagnostic/。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index c8fa6db..c7cb461 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C101 之后：停止无证据的单点快扫微优化（2026-12-01）
++
++[C101 纯合成计量](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)显示十万文件发布复核两次运行约 32–34 ms，不足以解释 C80/C92 的端到端差距，保持最终结果核验。下一步若仍追求整盘快扫速度，先只读评审权限助手、VSS 来源和正确性合同的整体替代路径及失败回退，再给用户明确取舍与验证计划；不因普通“继续”自动建盘、读个人卷或改默认。C99 背景修复方案独立等待用户决定。
++
+ ## C100 之后：纯合成计量发布复核（2026-12-01）
+ 
+ [C100 审查](../iterations/2026-12-01-100-ntfs-publication-audit/README.md)没有从公开证据找到可直接认定的最大剩余成本。下一项只在测试程序中复用 `NtfsPersonalTimingDriver.MeasureFast`，用预先构造的一万／十万节点结果，预热、换序测 `PublicationValidation` 的墙钟时间与分配；同时保留坏树、取消、排除项和两种大小验证。不得将合成数字当作真实 VSS/磁盘总时长。若成本小则停止这条微优化；若显著，先给不弱化跨进程与发布边界的方案。新卷/VSS/raw 与产品默认修改仍需另定范围；C99 背景修复独立确认。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index aa6faff..5e3204e 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C101 发布复核纯合成计量（2026-12-01）
++
++测试程序集新增独立入口，用预建一万／十万文件内存树测 `FastScanCoordinator` 接收后的发布复核；十万文件两次运行的四样本中位约 34.0／31.7 ms，整次 `MeasureFast` 调用分配中位约 28.7 MB。预取消、坏树拒绝及明确排除项接受检查通过，原个人计时专项 71 项通过。该结果不含 VSS、读盘、传输或界面呈现，不能解释 C80/C92 固定夹具的主要完整耗时差距；正式扫描不变，继续保留发布复核。[C101 记录](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)
++
+ ## C100 NTFS 其余成本只读审查（2026-12-01）
+ 
+ C80／C92 固定夹具的普通完整扫描更快，但公开归档不足以逐段认定剩余最大瓶颈。C81 已核实 MFT 按唯一页读取、快照不重复删除；C87 合成写入/传输收益有限。下一项用现有 `MeasureFast` 测一万／十万合成结果的接收后发布复核成本，先不删任何安全校验，也不建盘、读个人卷或更改正式快扫。[C100 只读记录](../iterations/2026-12-01-100-ntfs-publication-audit/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index f0429cc..bd1c032 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C101 接收后发布复核的纯合成计量
++
++`DiskAtlas.Tests.exe --ntfs-synthetic-publication-timing` 在计时外建立一万／十万文件树，预热后换序各测四次 `NtfsPersonalTimingDriver.MeasureFast` 的发布复核；同时检查预取消、坏树拒绝与声明排除项的部分成功。改动该入口或协调器时运行此命令及 `--ntfs-personal-timing-tests`。输出的分配量属于**整次调用**，并非发布函数独占；不含 VSS、读盘、管道或 UI，不得拿它替代端到端快慢结论。结果与边界见 [C101 记录](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)。
++
+ ## C97 Native 补查同快照测试入口
+ 
+ 修改 Native 补查祖先复用或本轮测试入口时，先运行测试项目的 `--ntfs-native-supplement-live-tests`、`--ntfs-native-supplement-ancestor-tests`、`--ntfs-personal-source-tests`、`--ntfs-snapshot-size-tests`、`--ntfs-namespace-ancestor-tests`、`--ntfs-reparse-policy-tests`，再运行 `pwsh -NoProfile -File tests/NtfsNativePairFixtureEvidence.Tests.ps1` 及既有 VHD 归属守卫 `pwsh -NoProfile -File tests/NtfsFixtureGuards.Tests.ps1 -Scale`，并构建测试与正式项目 Release。新合成专项覆盖同一请求的两路错配、别名去重、20,000／20,001 上限、取消、失败不可重试及提权 worker 的夹具拒绝；脚本白名单和清理守卫用纯合成输入检查，不创建卷。C97 本机结果为新合成 40,254 项、脚本证据 42 项、既有归属守卫 36 项，双项目构建零警告。[方案与实测边界](ntfs-native-supplement-live-plan.md)
+diff --git a/iterations/2026-12-01-101-ntfs-publication-synthetic/README.md b/iterations/2026-12-01-101-ntfs-publication-synthetic/README.md
+new file mode 100644
+index 0000000..3292632
+--- /dev/null
++++ b/iterations/2026-12-01-101-ntfs-publication-synthetic/README.md
+@@ -0,0 +1,22 @@
++# C101 NTFS 发布复核的纯合成计量
++
++日期：2026-12-01。基线：`3984817`。本轮仅为测试程序集新增独立计量入口，没有修改正式扫描、快扫默认、界面或发行包；没有建盘、VSS、提权、读取个人卷或原始页。
++
++## 范围与方法
++
++`DiskAtlas.Tests.exe --ntfs-synthetic-publication-timing` 在计时前于内存构造一万／十万文件的固定树，复用 `NtfsPersonalTimingDriver.MeasureFast` 的生产协调器通路，单列 `PublicationValidation`。每档预热两次，再按交替顺序各测四次；输出仅固定规模、最小／中位／最大墙钟时间、**整次 `MeasureFast` 调用**的当前线程分配中位数及通过标志。树生成、VSS、读盘、管道、解码、最终 UI 呈现均不在该测量段。
++
++入口还检查预先取消不调用快扫、坏树不能发布、明确跳过链接的部分结果仍按原规则接受；两种大小和节点数与合成夹具保持一致。没有为计时删除 `FastScanCoordinator.ValidateResult` 或跨进程校验。
++
++## 本机纯合成结果
++
++| 合成文件数 | 发布复核中位 | 整次调用分配中位 |
++| ---: | ---: | ---: |
++| 10,000 | 两次运行约 4.3／3.8 ms | 约 3.1 MB |
++| 100,000 | 两次运行约 34.0／31.7 ms | 约 28.7 MB |
++
++每次每档仅四个换序样本；这些是本机热内存树结果，不是独立 CPU 时间，也不是完整产品时长。它表明该十万文件形态的发布复核不可能独自解释 C80/C92 快扫与普通扫描的完整耗时差距。**决定：保留发布复核，不为省这段而削弱坏树、排除项、取消或跨进程边界。**整次调用分配可作为以后内存审查线索，不把它误写成仅该函数的分配。
++
++## 验证、限制与收尾
++
++测试程序集 Release 构建零警告、零错误，新入口通过；已有 `--ntfs-personal-timing-tests` 71 项通过。没有访问真实卷，因此不能从本项判断权限等待、VSS、MFT/目录、Native 补查、交付或 DWM 的实际成本。后续若继续寻求接近整盘快速响应，先审现有来源与一致性合同，提出可验证的整体方案；任何卷、快照或产品默认变更都需本轮具体范围。合成树与进程内存随测试结束释放，未生成临时夹具或正式资产；归档只存聚合数字，不含路径、名称或原始数据。
+diff --git a/tests/NtfsSyntheticPublicationTiming.cs b/tests/NtfsSyntheticPublicationTiming.cs
+new file mode 100644
+index 0000000..9f65377
+--- /dev/null
++++ b/tests/NtfsSyntheticPublicationTiming.cs
+@@ -0,0 +1,108 @@
++using System.Text.Json;
++using DiskAtlas.NtfsPrototype;
++
++namespace DiskAtlas;
++
++// Test-apphost-only measurement of receiver-side publication validation.
++// All metadata is built in memory before the timed calls.
++internal static class NtfsSyntheticPublicationTiming
++{
++    private const string RootPath = @"B:\AsukaLens-Synthetic";
++    private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
++
++    internal static int Run()
++    {
++        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
++        CheckBoundaries();
++        int[] sizes = [10_000, 100_000];
++        var fixtures = sizes.ToDictionary(files => files, files => Create(files, deadline.Token));
++        var times = sizes.ToDictionary(files => files, _ => new List<double>(4));
++        var allocations = sizes.ToDictionary(files => files, _ => new List<long>(4));
++
++        // Warm both sizes, then reverse order to reduce one-way warmup bias.
++        foreach (int files in sizes)
++            for (int i = 0; i < 2; i++) Measure(files, fixtures[files], deadline.Token);
++        foreach (int files in new[] { 10_000, 100_000, 100_000, 10_000,
++                                      100_000, 10_000, 10_000, 100_000 })
++        {
++            var sample = Measure(files, fixtures[files], deadline.Token);
++            times[files].Add(sample.Milliseconds);
++            allocations[files].Add(sample.AllocatedBytes);
++        }
++
++        foreach (int files in sizes)
++        {
++            var orderedTimes = times[files].Order().ToArray();
++            var orderedAllocations = allocations[files].Order().ToArray();
++            Console.WriteLine(JsonSerializer.Serialize(new
++            {
++                files,
++                samples = orderedTimes.Length,
++                publication_validation_ms_min = orderedTimes[0],
++                publication_validation_ms_median = (orderedTimes[1] + orderedTimes[2]) / 2,
++                publication_validation_ms_max = orderedTimes[^1],
++                whole_call_allocated_bytes_median = (orderedAllocations[1] + orderedAllocations[2]) / 2,
++                passed = true
++            }));
++        }
++        return 0;
++    }
++
++    private static ScanResult Create(int files, CancellationToken token)
++    {
++        var root = NtfsSyntheticPipelineTiming.BuildTree(files + 101, token);
++        Require(root.FileCount == files && root.FolderCount == 100 && root.Path == RootPath);
++        return new ScanResult(root, TimeSpan.Zero, 0, []) { Source = new(Captured) };
++    }
++
++    private static (double Milliseconds, long AllocatedBytes) Measure(int files, ScanResult fixture, CancellationToken token)
++    {
++        token.ThrowIfCancellationRequested();
++        long before = GC.GetAllocatedBytesForCurrentThread();
++        var measured = NtfsPersonalTimingDriver.MeasureFast(RootPath, token, (_, _, _) => fixture);
++        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
++        Require(ReferenceEquals(measured.Result.Root, fixture.Root) &&
++                measured.Result.Root.FileCount == files &&
++                measured.Result.Root.Size == fixture.Root.Size &&
++                measured.Result.Root.AllocatedSize == fixture.Root.AllocatedSize &&
++                measured.Result.Source == fixture.Source &&
++                measured.Result.FastScanFallback == null && measured.Result.Checkpoint == null &&
++                measured.PublicationValidation >= TimeSpan.Zero && allocated >= 0);
++        return (measured.PublicationValidation.TotalMilliseconds, allocated);
++    }
++
++    private static void CheckBoundaries()
++    {
++        var good = Create(10, default);
++        int calls = 0;
++        using var cancelled = new CancellationTokenSource();
++        cancelled.Cancel();
++        bool stopped = false;
++        try { NtfsPersonalTimingDriver.MeasureFast(RootPath, cancelled.Token, (_, _, _) => { calls++; return good; }); }
++        catch (OperationCanceledException) { stopped = true; }
++        Require(stopped && calls == 0);
++
++        var bad = Create(10, default);
++        bad.Root.Incomplete = true;
++        bool rejected = false;
++        try { NtfsPersonalTimingDriver.MeasureFast(RootPath, default, (_, _, _) => bad); }
++        catch (FastScanUnavailableException error) { rejected = error.Code == FastScanWireError.ProtocolError; }
++        Require(rejected);
++
++        var excluded = Create(10, default);
++        excluded.Root.Incomplete = true;
++        excluded = excluded with
++        {
++            Skipped = 1,
++            Issues = [new(Path.Join(RootPath, "test-link"), NtfsReparsePolicy.Reason)],
++            Source = new(Captured, 1)
++        };
++        var accepted = NtfsPersonalTimingDriver.MeasureFast(RootPath, default, (_, _, _) => excluded);
++        Require(ReferenceEquals(accepted.Result.Root, excluded.Root) && accepted.Result.Skipped == 1);
++    }
++
++    private static void Require(bool condition)
++    {
++        if (!condition) throw new InvalidOperationException("SyntheticPublicationTiming");
++    }
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 9e3a49d..13b242a 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -289,6 +289,12 @@ if (args.Length > 0 && args[0] == "--fast-scan-compact-preflight-timing")
+     try { return FastScanCompactPreflightTiming.Run(); }
+     catch { Console.Error.WriteLine("FAIL compact preflight timing; no private details emitted"); return 1; }
+ }
++if (args.Length > 0 && args[0] == "--ntfs-synthetic-publication-timing")
++{
++    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic publication arguments"); return 1; }
++    try { return NtfsSyntheticPublicationTiming.Run(); }
++    catch { Console.Error.WriteLine("FAIL synthetic publication; no private details emitted"); return 1; }
++}
+ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
+ {
+     if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic pipeline arguments"); return 1; }

@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C101 接收后发布复核的纯合成计量
+
+`DiskAtlas.Tests.exe --ntfs-synthetic-publication-timing` 在计时外建立一万／十万文件树，预热后换序各测四次 `NtfsPersonalTimingDriver.MeasureFast` 的发布复核；同时检查预取消、坏树拒绝与声明排除项的部分成功。改动该入口或协调器时运行此命令及 `--ntfs-personal-timing-tests`。输出的分配量属于**整次调用**，并非发布函数独占；不含 VSS、读盘、管道或 UI，不得拿它替代端到端快慢结论。结果与边界见 [C101 记录](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)。
+
 ## C97 Native 补查同快照测试入口
 
 修改 Native 补查祖先复用或本轮测试入口时，先运行测试项目的 `--ntfs-native-supplement-live-tests`、`--ntfs-native-supplement-ancestor-tests`、`--ntfs-personal-source-tests`、`--ntfs-snapshot-size-tests`、`--ntfs-namespace-ancestor-tests`、`--ntfs-reparse-policy-tests`，再运行 `pwsh -NoProfile -File tests/NtfsNativePairFixtureEvidence.Tests.ps1` 及既有 VHD 归属守卫 `pwsh -NoProfile -File tests/NtfsFixtureGuards.Tests.ps1 -Scale`，并构建测试与正式项目 Release。新合成专项覆盖同一请求的两路错配、别名去重、20,000／20,001 上限、取消、失败不可重试及提权 worker 的夹具拒绝；脚本白名单和清理守卫用纯合成输入检查，不创建卷。C97 本机结果为新合成 40,254 项、脚本证据 42 项、既有归属守卫 36 项，双项目构建零警告。[方案与实测边界](ntfs-native-supplement-live-plan.md)

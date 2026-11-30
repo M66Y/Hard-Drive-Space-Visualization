@@ -289,6 +289,12 @@ if (args.Length > 0 && args[0] == "--fast-scan-compact-preflight-timing")
     try { return FastScanCompactPreflightTiming.Run(); }
     catch { Console.Error.WriteLine("FAIL compact preflight timing; no private details emitted"); return 1; }
 }
+if (args.Length > 0 && args[0] == "--ntfs-synthetic-publication-timing")
+{
+    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic publication arguments"); return 1; }
+    try { return NtfsSyntheticPublicationTiming.Run(); }
+    catch { Console.Error.WriteLine("FAIL synthetic publication; no private details emitted"); return 1; }
+}
 if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
 {
     if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic pipeline arguments"); return 1; }
