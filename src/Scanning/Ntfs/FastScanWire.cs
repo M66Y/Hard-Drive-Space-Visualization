@@ -60,6 +60,26 @@ internal static partial class FastScanWire
             ValidateDuration(cleanup); ValidateDuration(preflight); ValidateDuration(write);
             return (cleanup, preflight, write);
         });
+    internal static async ValueTask<(double Cleanup, double Preflight, double Write)> ReadDeliveryTimingFrameAsync(
+        Stream stream, long priorBytes, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        try
+        {
+            byte[] header = new byte[12];
+            await stream.ReadExactlyAsync(header, token).ConfigureAwait(false);
+            Require(BinaryPrimitives.ReadUInt32LittleEndian(header) == Magic &&
+                BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(4)) == Version &&
+                BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(6)) == (ushort)Frame.DeliveryTiming &&
+                BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(8)) == 24 &&
+                priorBytes >= 0 && priorBytes <= MaximumWireBytes - 36);
+            byte[] payload = new byte[24];
+            await stream.ReadExactlyAsync(payload, token).ConfigureAwait(false);
+            return ReadDeliveryTiming(payload);
+        }
+        catch (FastScanWireException) { throw; }
+        catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
+    }
     private static void ValidateDuration(double value) => Require(double.IsFinite(value) && value >= 0 && value <= TimeSpan.FromMinutes(12).TotalMilliseconds);
 #endif
     internal static void WriteDiagnostics(Stream stream, NtfsScanDiagnosticReport report, CancellationToken token) =>
@@ -561,16 +581,22 @@ internal sealed class FastScanWireReader
     internal FastScanDeliveryTiming ReadDeliveryTiming(CancellationToken token)
     {
         FastScanWire.Require(measureDelivery && terminal && resultCompleted && !timingReceived);
-        var frame = FastScanWire.Read(stream, ref bytes, token);
-        FastScanWire.Require(frame.Kind == FastScanWire.Frame.DeliveryTiming);
-        var worker = FastScanWire.ReadDeliveryTiming(frame.Payload);
-        // The test trailer is the final frame. A second trailer or any other
-        // trailing byte would make this run unsuitable as timing evidence.
-        var extra = new byte[1];
-        int read = stream.ReadAsync(extra, token).AsTask().GetAwaiter().GetResult();
-        FastScanWire.Require(read == 0);
-        timingReceived = true;
-        return new(worker.Cleanup, worker.Preflight, worker.Write, receiverReadMs, receiverDecodeMs);
+        token.ThrowIfCancellationRequested();
+        try
+        {
+            var worker = FastScanWire.ReadDeliveryTimingFrameAsync(stream, bytes, token).AsTask().GetAwaiter().GetResult();
+            bytes += 36;
+            // The test trailer is the final frame. A second trailer or any other
+            // trailing byte would make this run unsuitable as timing evidence.
+            var extra = new byte[1];
+            int read = stream.ReadAsync(extra, token).AsTask().GetAwaiter().GetResult();
+            FastScanWire.Require(read == 0);
+            token.ThrowIfCancellationRequested();
+            timingReceived = true;
+            return new(worker.Cleanup, worker.Preflight, worker.Write, receiverReadMs, receiverDecodeMs);
+        }
+        catch (Exception) when (token.IsCancellationRequested)
+        { throw new OperationCanceledException(token); }
     }
 #endif
     internal FastScanWireEvent Read(CancellationToken token = default)

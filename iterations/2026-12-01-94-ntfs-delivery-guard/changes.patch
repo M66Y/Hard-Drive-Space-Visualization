@@ -1,0 +1,363 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index db6daf3..5d4fa01 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C94：分段计时尾帧与真实报告防漏（2026-12-01）
++
++基线 `3c8f66b`。C93 的测试尾帧在部分发送或发送完不关管道时可能阻塞到总扫描超时，已改为可取消的定长异步读取；用户取消及时退出，独立 30 秒超时归类通信失败。真实隔离盘报告现强制每个已完成 F/C 样本具备五项分段数据，历史与无助手合成读取仍兼容。合成尾帧 101 项、新六轮报告 66 项、旧报告 174 项，wire 277、bridge 45、coordinator 68、个人计时 71、产品主窗自建目录 46、紧凑预验 58 项及双项目 Release 构建通过；最终提交推送状态以 Git 实查为准。本轮未建 VHD/VSS、未读个人卷、未改默认快扫或界面，未发布。
++
++当前建议不只为分段数值重复十万文件隔离盘：C80/C92 中普通扫描仍明显领先，C87 的合成交付改进较小。下一项优先审 `docs/ntfs-native-supplement-ancestor-plan.md` 的测试专用祖先证明复用，先纯合成反例再决定真实卷；该方案尚未获实施授权。C57/DIB 当前 DPI 专项继续独立保留，新卷/快照/raw 权限不继承。
++
+ ## 当前 C93：交付阶段独立计时仅测试可选（2026-11-30）
+ 
+ 基线 `cf6ffae`，用户已确认本轮只开发测试专用分段计时并先做合成验证；未授权新的 VHD/VSS、个人卷或原始页实测。六轮 F/C/O 主窗工具可选独立助手动词，在原结果校验后要求固定数字尾帧及流结束；助手测来源清理、写入前预验、写帧，接收端测帧读取与解码。旧 FO/FOOF、正式软件与默认 writer 不变。合成协议 92 项（含本机合成管道关闭时序）、六轮报告 60 项、旧报告 174 项、个人计时 71 项、主窗自建目录 46 项及相关构建/桥接/协调/协议检查通过；最终提交推送以 Git 实查为准。没有新的真实分段数值，不能改变 C92 不采纳 C 的结论。下一步先审是否值得新的隔离盘复测；建盘、快照和 raw 范围须另行确认。C57/DIB 当前 DPI 专项仍单列。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 6d65b3d..58c7ec7 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C94：真实 F/C 六轮样本必须包含五项交付分段值；历史和无助手合成报告只在非真实解析模式可接受缺失。测试尾帧按可取消定长读取，独立超时归通信失败，避免把缺帧或未关闭管道当成功或用户取消。基于 C80/C92 普通扫描仍明显领先、C87 合成交付收益较小，不只为新增分段数字再建十万文件隔离盘；优先审查 Native 大小补查中的共同祖先重复核验，先纯合成、较大改动另获用户确认，默认快扫不动。依据 docs/ntfs-product-timing.md、docs/ntfs-native-supplement-ancestor-plan.md 与本轮归档。
+ - 2026-11-30 C90：不用吞掉 `.NET 10` 原生 `SplitContainer` 布局中抛出的 GDI 异常，也不为此升级到预览版运行时。空白原生控件同样失败且提前缩放无效，主界面唯一分隔处采用自有双面板与正常绘制，保留比例/拖动/背景；主窗计时恢复。当前 DPI 的独立 C57/DIB 专项仍有失败，另列环境与资源复核，不能因完整 UI 回归通过就隐去。依据 docs/winforms-splitcontainer-gdi.md、iterations/2026-11-30-90-splitter-gdi-compat/。
+ - 2026-11-30 C88：紧凑候选的第一 Node 帧中途 I/O 错误／取消与合成 worker 峰值门已通过；旧计时入口不因资源字段不可取得而失败。仍只保留测试入口，因为峰值包括启动/夹具且真实快扫的 VSS、补查、权限和发布未测，C80 普通扫描领先仍有效。后续先保障主窗计时兼容，再另定隔离卷端到端对照，绝不把合成资源差额当产品承诺。依据 docs/ntfs-compact-boundary-checks.md、iterations/2026-11-30-88-ntfs-compact-boundaries/。
+ - 2026-11-30 C87：用 C83 原私有管道和读端比较旧写入前校验与 C85 平面候选，十万文件两组完整交付方向一致、约 5%–9% 改善，小规模方向较弱。保持候选仅测试可选，因为缺真实快照、权限、补查、界面和资源峰值；不能用单段合成结果推翻 C80 普通扫描更快。先补中途失败及资源门槛，再另行确定隔离卷范围。依据 docs/ntfs-compact-streaming-comparison.md、iterations/2026-11-30-87-ntfs-compact-streaming/。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index ec6318c..ba9b917 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,11 @@
+ # 后续开发计划
+ 
++## C94 下一步：先审逐文件大小补查的共同祖先重复核验（2026-12-01）
++
++C93 测量尾帧的取消和超时缺口已修，测试专用分段报告仍未取得新的 VHD 样本。复核 C80/C92 的同规模结果后，**不建议只为五个计时字段重新做一枚十万文件测试盘**：交付阶段的小幅改进不能消除这组快扫与普通扫描的整体差距。正式快扫继续旧 writer，紧凑候选仍仅测试可选；C57/DIB 当前 DPI 专项独立保留。
++
++下一项建议先按[现有 Native 补查祖先复用方案](ntfs-native-supplement-ancestor-plan.md)做设计复核，再经用户确认开发纯合成候选：同一快照中共同目录祖先的验证结果可复用，**每个叶文件仍需实际打开并核对权限、身份、文件大小、实际占用和链接数**；容量满、失效、取消或异常回退原验证。合成等价与失败边界通过后，再单独确定是否值得隔离盘实测。即使 Native 阶段有收益，也必须用完整主窗总时长、结果指纹和清理确认判断是否可采纳。本节是建议，不是卷操作或较大代码改动授权。
++
+ ## C93 分段计时工具之后（2026-11-30）
+ 
+ [C93 工具](../iterations/2026-11-30-93-ntfs-delivery-timing/README.md)已在测试程序集拆开清理、预验、写入、接收和解码，并通过合成合同；它没有生成新的真实 VSS 耗时。先审这五段在 C92 相同十万文件规模上能回答什么，再决定是否另建隔离盘复测。若复测，需明确新的 VHD/VSS/raw 读取和清理范围；比较仍以 F/C/O 完整主窗总时长、相邻结果指纹和快照清理确认作门槛，分段时间不可相加或替代端到端结论。正式快扫保留旧 writer，紧凑候选仅测试可选；C57/DIB 当前 DPI 专项单独处理，不随本轮计时改变。
+diff --git a/docs/ntfs-product-timing.md b/docs/ntfs-product-timing.md
+index ff6ed16..bedf971 100644
+--- a/docs/ntfs-product-timing.md
++++ b/docs/ntfs-product-timing.md
+@@ -4,6 +4,8 @@
+ 
+ `DiskAtlas.Tests.exe --ntfs-compact-product-timing-ui` 的六轮 F/C/O 入口使用独立的测试助手动词；正式软件、旧 FO/FOOF 入口和默认快扫不发送分段计时帧。F/C 完整结果通过原校验后，测试接收器再要求一条固定长度、只含数字的计时帧及流结束，才将该轮交给主窗。缺失、重复、截断、非法数值或结果失败均不能生成成功计时。O 的 `delivery_timing` 为 `null`；测试注入的 F/C 若没有真实助手也为 `null`，不得冒充已测。
+ 
++C94 补齐尾帧的等待边界：部分尾帧、完整尾帧但管道未关闭时，用户取消能中断读取；尾帧独立等待最多 30 秒，内部超时按通信失败处理，不伪装为用户取消。失败轮次不发布有效分段数据。真实隔离盘的六轮解析和最终摘要复核另外要求已完成的 F/C 样本都带齐五个数字；历史及无助手合成报告仍可用非真实模式读取。这些只改变测试专用计时入口；正式程序协议和默认快扫不变。
++
+ | `delivery_timing` 字段 | 测量边界 |
+ | --- | --- |
+ | `snapshot_cleanup_ms` | 助手发出 `Cleanup` 后，执行来源 `Cleanup()` 和 `Dispose()` 的墙钟时间，包含本次 VSS 快照清理；并非只测系统删除快照调用。来源打开前失败无成功样本。 |
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 591f04d..76b6a1c 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C94 测量证据守卫与下一步取舍（2026-12-01）
++
++C93 的测试专用分段计时尾帧在管道只送出一部分、或尾帧送完却不关闭时，原同步读取可能拖到总扫描超时。现改为可取消的定长异步读取；用户取消及时生效，独立等待超时作为通信失败，不产生成功样本。真实隔离盘报告现在必须为每个已完成 F/C 快扫提供五项分段计时，否则拒绝作为有效对照；旧合成报告仍可读取。本地合成管道反例、报告校验、协议和主窗计时回归通过。正式软件的默认快扫与界面不变，本轮未创建 VHD/VSS、未读个人卷、未打包发布。[计时边界](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)
++
++对已有 C80/C92 数据和代码再审后，**暂不单为补齐五段真实计时而重复十万文件隔离盘**：小幅交付阶段改进尚不足以解释普通扫描仍明显领先的端到端差距。下一项更值得先审的是[逐文件大小补查中的祖先核验复用](ntfs-native-supplement-ancestor-plan.md)；目前只有方案，未开发或实测，不作为提速承诺。新一轮测试盘、快照和原始页权限不继承。
++
+ ## C93 测试专用交付阶段计时已补齐，真实耗时待测（2026-11-30）
+ 
+ 六轮 F/C/O 主窗测试入口现可选用独立的分段计时助手，分别报告来源清理、结果发送前预验、逐帧写入、接收帧读取和结果解码。计时报告只包含五个有界数字；旧 FO/FOOF 报告格式和正式软件的快扫入口、界面、默认 writer 均不变。纯合成协议、严格报告、自建小目录和产品构建已通过，未创建 VHD/VSS，未读取个人卷。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时) · [C93 归档](../iterations/2026-11-30-93-ntfs-delivery-timing/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 3d8eba4..91da554 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -2,7 +2,7 @@
+ 
+ ## C93 测试专用交付分段计时
+ 
+-改动分段计时、测试尾帧或六轮安全摘要时，构建应用和测试项目，运行 `--fast-scan-delivery-timing-tests`、`--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及新旧六轮 PowerShell 报告测试。合成测试需拒绝缺失、重复、损坏或越界尾帧，不得把无助手的注入样本写成真实清理耗时。正式软件与旧 FO/FOOF 入口不启用新尾帧；任何 VHD/VSS/raw 实测另定当轮范围。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)
++改动分段计时、测试尾帧或六轮安全摘要时，构建应用和测试项目，运行 `--fast-scan-delivery-timing-tests`、`--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及新旧六轮 PowerShell 报告测试。合成测试需拒绝缺失、重复、损坏或越界尾帧，并验证部分尾帧与未关闭管道可及时取消；代码检查内部超时不误报用户取消。真实夹具解析须拒绝任何已完成 F/C 样本的五段数据缺失，同时保留历史/合成报告读取；不得把无助手的注入样本写成真实清理耗时。正式软件与旧 FO/FOOF 入口不启用新尾帧；任何 VHD/VSS/raw 实测另定当轮范围。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)
+ 
+ ## C91 紧凑候选完整计时工具
+ 
+diff --git a/iterations/2026-12-01-94-ntfs-delivery-guard/README.md b/iterations/2026-12-01-94-ntfs-delivery-guard/README.md
+new file mode 100644
+index 0000000..8a32756
+--- /dev/null
++++ b/iterations/2026-12-01-94-ntfs-delivery-guard/README.md
+@@ -0,0 +1,25 @@
++# C94 NTFS 计时尾帧与真实报告防漏
++
++日期：2026-12-01。基线：`3c8f66b`。本轮接续 C93 的测试专用交付阶段计时，修复测量失败时的等待和证据分类；未获得新一轮 VHD/VSS、个人卷或原始 NTFS 页读取授权，亦未执行这些操作。
++
++## 问题、修正与范围
++
++- C93 的结果后计时尾帧使用同步定长读取。助手只发送前 6 或 20 字节后保持管道打开时，尾帧独立 30 秒上限不能中断该读取；尾帧已完整发送但管道不关闭时，也必须等到流结束才可发布样本。现在改用可取消的定长异步读取，用户取消能及时中断这两种等待。独立尾帧超时归类通信失败，不报告为用户取消，失败样本不发布。
++- 真实隔离盘包装器及其最终摘要复核显式要求已完成的 F/C 快扫样本带齐五项分段计时。缺失字段或 `null` 不能形成真实对照；旧报告及无助手合成注入仍可在非真实解析模式读取。普通扫描 O 的分段值仍为 `null`。
++- 只改测试程序集的尾帧路径与测试脚本，正式程序的默认快扫、旧 FO/FOOF、界面和统计逻辑不变。
++
++关键文件：`src/Scanning/Ntfs/FastScanBridge.cs`、`src/Scanning/Ntfs/FastScanWire.cs`、`scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1`、`scripts/ntfs-prototype/Invoke-NtfsScale.ps1`、对应 C# 与 PowerShell 合成测试。现状、计时口径及下一步见 `docs/project-status.md`、`docs/ntfs-product-timing.md`、`docs/development-plan.md`。`changes.patch` 与 `patch-replay.json` 保存本轮可恢复变更。
++
++## 验证
++
++- Release 构建：正式程序与测试程序集均零警告、零错误。
++- 本地管道合成尾帧 101 项，含部分帧、完整帧但发送方未关闭时的及时取消；wire 277、bridge 45、coordinator 68 项通过。
++- 个人计时 71、主窗自建目录计时 46、紧凑预验 58 项通过。
++- 新六轮报告 66 项，含真实模式缺失计时拒绝及历史模式兼容；旧 FO/FOOF 报告 174 项通过。
++- 30 秒独立尾帧超时的具体错误分类按代码路径审查；本轮没有等待真实 30 秒来制造样本，也没有真实 VSS 分段数字。
++
++## 后续取舍与清理
++
++C80/C92 同规模隔离盘中普通完整扫描仍明显领先；C87 的跨进程合成交付改进较小。仅为采集这五个数字再重复十万文件建盘，暂不能回答如何达到实际产品提速，因此先不重建测试盘。下一项建议审查并经用户确认开发 Native 大小补查的祖先证明复用纯合成候选，先保留逐文件实际打开与全部权威元信息校验；是否做后续隔离盘实测另定范围。该候选尚未实现或获本轮实施授权，不能宣称快扫已变快。
++
++本轮没有发行包、标签或 Release，也没有保留 VHD、原始页、真实文件清单、私有日志或临时测试产物。可恢复源码以 Git 和本目录补丁为准。
+diff --git a/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1 b/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
+index f237bfc..3357586 100644
+--- a/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
++++ b/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
+@@ -170,7 +170,7 @@ function Assert-CompactTimingRun([object[]]$Rows, [string]$Mode, [object[]]$Firs
+ }
+ 
+ function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int]$ExitCode,
+-    [string]$Order = 'FCOOCF') {
++    [string]$Order = 'FCOOCF', [switch]$RequireDeliveryTiming) {
+     $invalid = 'COMPACT_PRODUCT_TIMING_FIXTURE_EVIDENCE_INVALID'
+     try {
+         if ($Order -cnotin @('FCOOCF','CFOOFC') -or $ExitCode -notin @(0,1,3) -or
+@@ -224,6 +224,11 @@ function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int
+                     $delivery = if ($hasDelivery) {
+                         ConvertTo-CompactTimingDelivery $row.delivery_timing $nextMode $row.total_ms
+                     } else { $null }
++                    # Live F/C runs must carry measured helper and receiver phases.
++                    # The optional reader still accepts historical and synthetic reports.
++                    if ($RequireDeliveryTiming -and $nextMode -cne 'O' -and $null -eq $delivery) {
++                        throw 'invalid'
++                    }
+                     $pending.Add($row)
+                     $run = Assert-CompactTimingRun $pending.ToArray() $nextMode $firstFastRows $ordinaryAnchor
+                     if ($hasDelivery) { $run.sample['delivery_timing'] = $delivery }
+@@ -347,7 +352,7 @@ function ConvertTo-CompactProductTimingFixtureSummary([string]$Json, [string]$Re
+         }
+         Assert-UniqueJsonKeys $Json
+         $value = ConvertFrom-Json -InputObject $Json -AsHashtable -NoEnumerate -Depth 16
+-        $evidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence $Report $RunnerExitCode $Order
++        $evidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence $Report $RunnerExitCode $Order -RequireDeliveryTiming
+         $status = if ($evidence.comparable) { 'product_timing_compared' } elseif ($evidence.status -ceq 'not_comparable') {
+             'product_timing_not_comparable'
+         } else { 'failed' }
+diff --git a/scripts/ntfs-prototype/Invoke-NtfsScale.ps1 b/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
+index 07ced24..e6c68d2 100644
+--- a/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
++++ b/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
+@@ -266,7 +266,7 @@ public static class AsukaLensScaleImage {
+         }
+         $runnerExit = [int]$reply.exit_code
+         $productEvidence = if ($productTimingCompact) {
+-            ConvertTo-NtfsCompactProductTimingFixtureEvidence $reply.report $runnerExit $ProductTimingOrder
++            ConvertTo-NtfsCompactProductTimingFixtureEvidence $reply.report $runnerExit $ProductTimingOrder -RequireDeliveryTiming
+         } else {
+             ConvertTo-NtfsProductTimingFixtureEvidence $reply.report $runnerExit -Order $ProductTimingOrder -Detailed:$ProductTimingDetailed
+         }
+diff --git a/src/Scanning/Ntfs/FastScanBridge.cs b/src/Scanning/Ntfs/FastScanBridge.cs
+index a3b6e18..0f40e6b 100644
+--- a/src/Scanning/Ntfs/FastScanBridge.cs
++++ b/src/Scanning/Ntfs/FastScanBridge.cs
+@@ -189,10 +189,19 @@ internal static class FastScanBridge
+ #if ASUKALENS_TEST_HOST
+                     if (observeDelivery != null)
+                     {
+-                        using var trailerDeadline = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
++                        using var trailerDeadline = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token);
+                         trailerDeadline.CancelAfter(TimeSpan.FromSeconds(30));
+-                        var delivery = reader.ReadDeliveryTiming(trailerDeadline.Token);
++                        FastScanDeliveryTiming delivery;
++                        try
++                        {
++                            delivery = reader.ReadDeliveryTiming(trailerDeadline.Token);
++                        }
++                        catch (OperationCanceledException) when (!token.IsCancellationRequested && !deadline.IsCancellationRequested)
++                        {
++                            throw new FastScanUnavailableException(FastScanWireError.ProtocolError, true);
++                        }
+                         observeDelivery?.Invoke(delivery);
++                        token.ThrowIfCancellationRequested();
+                     }
+ #endif
+                     if (timing) observeTiming?.Invoke(FastScanTimingPoint.ResultDecoded, child);
+diff --git a/src/Scanning/Ntfs/FastScanWire.cs b/src/Scanning/Ntfs/FastScanWire.cs
+index 3655b42..c689337 100644
+--- a/src/Scanning/Ntfs/FastScanWire.cs
++++ b/src/Scanning/Ntfs/FastScanWire.cs
+@@ -60,6 +60,26 @@ internal static partial class FastScanWire
+             ValidateDuration(cleanup); ValidateDuration(preflight); ValidateDuration(write);
+             return (cleanup, preflight, write);
+         });
++    internal static async ValueTask<(double Cleanup, double Preflight, double Write)> ReadDeliveryTimingFrameAsync(
++        Stream stream, long priorBytes, CancellationToken token)
++    {
++        token.ThrowIfCancellationRequested();
++        try
++        {
++            byte[] header = new byte[12];
++            await stream.ReadExactlyAsync(header, token).ConfigureAwait(false);
++            Require(BinaryPrimitives.ReadUInt32LittleEndian(header) == Magic &&
++                BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(4)) == Version &&
++                BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(6)) == (ushort)Frame.DeliveryTiming &&
++                BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(8)) == 24 &&
++                priorBytes >= 0 && priorBytes <= MaximumWireBytes - 36);
++            byte[] payload = new byte[24];
++            await stream.ReadExactlyAsync(payload, token).ConfigureAwait(false);
++            return ReadDeliveryTiming(payload);
++        }
++        catch (FastScanWireException) { throw; }
++        catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
++    }
+     private static void ValidateDuration(double value) => Require(double.IsFinite(value) && value >= 0 && value <= TimeSpan.FromMinutes(12).TotalMilliseconds);
+ #endif
+     internal static void WriteDiagnostics(Stream stream, NtfsScanDiagnosticReport report, CancellationToken token) =>
+@@ -561,16 +581,22 @@ internal sealed class FastScanWireReader
+     internal FastScanDeliveryTiming ReadDeliveryTiming(CancellationToken token)
+     {
+         FastScanWire.Require(measureDelivery && terminal && resultCompleted && !timingReceived);
+-        var frame = FastScanWire.Read(stream, ref bytes, token);
+-        FastScanWire.Require(frame.Kind == FastScanWire.Frame.DeliveryTiming);
+-        var worker = FastScanWire.ReadDeliveryTiming(frame.Payload);
+-        // The test trailer is the final frame. A second trailer or any other
+-        // trailing byte would make this run unsuitable as timing evidence.
+-        var extra = new byte[1];
+-        int read = stream.ReadAsync(extra, token).AsTask().GetAwaiter().GetResult();
+-        FastScanWire.Require(read == 0);
+-        timingReceived = true;
+-        return new(worker.Cleanup, worker.Preflight, worker.Write, receiverReadMs, receiverDecodeMs);
++        token.ThrowIfCancellationRequested();
++        try
++        {
++            var worker = FastScanWire.ReadDeliveryTimingFrameAsync(stream, bytes, token).AsTask().GetAwaiter().GetResult();
++            bytes += 36;
++            // The test trailer is the final frame. A second trailer or any other
++            // trailing byte would make this run unsuitable as timing evidence.
++            var extra = new byte[1];
++            int read = stream.ReadAsync(extra, token).AsTask().GetAwaiter().GetResult();
++            FastScanWire.Require(read == 0);
++            token.ThrowIfCancellationRequested();
++            timingReceived = true;
++            return new(worker.Cleanup, worker.Preflight, worker.Write, receiverReadMs, receiverDecodeMs);
++        }
++        catch (Exception) when (token.IsCancellationRequested)
++        { throw new OperationCanceledException(token); }
+     }
+ #endif
+     internal FastScanWireEvent Read(CancellationToken token = default)
+diff --git a/tests/FastScanDeliveryTimingTests.cs b/tests/FastScanDeliveryTimingTests.cs
+index c0cb8cf..5d7f634 100644
+--- a/tests/FastScanDeliveryTimingTests.cs
++++ b/tests/FastScanDeliveryTimingTests.cs
+@@ -15,7 +15,11 @@ internal static class FastScanDeliveryTimingTests
+         int checks = 0;
+         void Check(bool condition, string reason)
+         {
+-            if (!condition) throw new InvalidOperationException("Delivery timing check failed: " + reason);
++            if (!condition)
++            {
++                Console.Error.WriteLine("Delivery timing check failed: " + reason);
++                throw new InvalidOperationException("Delivery timing check failed: " + reason);
++            }
+             checks++;
+         }
+         void Reject(Action action, string reason)
+@@ -156,6 +160,50 @@ internal static class FastScanDeliveryTimingTests
+                 "local pipe trailer and sender close finish without blocking");
+             sender.GetAwaiter().GetResult();
+         }
++        foreach (int trailerBytes in new[] { 6, 20, timing.Length })
++        {
++            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
++            using var cancel = new CancellationTokenSource();
++            using var written = new ManualResetEventSlim();
++            using var release = new ManualResetEventSlim();
++            string pipeName = "AsukaLens.DeliveryCancelSynthetic." + Guid.NewGuid().ToString("N");
++            using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
++                PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
++            var sender = Task.Run(() =>
++            {
++                using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
++                client.Connect(5000);
++                client.Write(legacy);
++                client.Write(timing.AsSpan(0, trailerBytes));
++                client.Flush();
++                written.Set();
++                release.Wait(TimeSpan.FromSeconds(5));
++            }, deadline.Token);
++            try
++            {
++                server.WaitForConnectionAsync(deadline.Token).GetAwaiter().GetResult();
++                var reader = new FastScanWireReader(server, RootPath, measureDelivery: true);
++                Check(reader.Read(deadline.Token).Kind == FastScanWireEventKind.Completed,
++                    "held-open pipe still validates its result first");
++                var receive = Task.Run(() =>
++                {
++                    try { _ = reader.ReadDeliveryTiming(cancel.Token); return (Exception?)null; }
++                    catch (Exception error) { return error; }
++                });
++                Check(written.Wait(TimeSpan.FromSeconds(2)), "partial or complete trailer was sent before cancellation");
++                cancel.CancelAfter(TimeSpan.FromMilliseconds(100));
++                bool stopped = receive.Wait(TimeSpan.FromSeconds(2));
++                if (!stopped) server.Dispose();
++                Check(stopped && receive.Result is OperationCanceledException,
++                    "held-open trailer read or EOF wait honors prompt cancellation");
++            }
++            finally
++            {
++                release.Set();
++                server.Dispose();
++                sender.GetAwaiter().GetResult();
++            }
++        }
+         return checks;
+     }
+ }
+diff --git a/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1 b/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
+index 863d57f..34cf02b 100644
+--- a/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
++++ b/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
+@@ -121,8 +121,10 @@ foreach ($order in @('FCOOCF','CFOOFC')) {
+     $rows = New-Group $order
+     $report = Join-Rows $rows
+     $safe = ConvertTo-NtfsCompactProductTimingFixtureEvidence $report 0 $order
++    $liveSafe = ConvertTo-NtfsCompactProductTimingFixtureEvidence $report 0 $order -RequireDeliveryTiming
+     Check ($safe.comparable -and $safe.cleanup_confirmed -and $safe.samples.Length -eq 6 -and
+         $safe.completed_comparisons -eq 5) ($order + ' full group accepted')
++    Check ($liveSafe.comparable -and $liveSafe.samples.Length -eq 6) ($order + ' live delivery timing accepted')
+     Check ((@($safe.samples | ForEach-Object { $_.mode }) -join '') -ceq $order -and
+         $safe.old_fast_ms -eq 26 -and $safe.compact_ms -eq 26 -and $safe.ordinary_ms -eq 12) ($order + ' mode and timings retained')
+     Check ($safe.samples[0].sample.delivery_timing.snapshot_cleanup_ms -eq 1.25 -and
+@@ -188,6 +190,10 @@ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 }
+ $samples[1].delivery_timing.receiver_decode_ms = 0.75
+ $samples[1].delivery_timing = $null
+ Check ((ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0).samples[1].sample.delivery_timing -eq $null) 'synthetic fast sample may omit phase measurements with null'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 FCOOCF -RequireDeliveryTiming } $evidenceError 'live candidate sample cannot omit delivery timing with null'
++$nullReport = Join-Rows $rows
++$nullSummary = New-OwnerSummary $nullReport
++Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $nullSummary -Depth 16 -Compress) $nullReport 0 0 } $summaryError 'live owner summary rejects absent candidate measurements'
+ $samples[1].delivery_timing = New-DeliveryTiming
+ $samples[2].delivery_timing = New-DeliveryTiming
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'ordinary sample cannot carry delivery measurements'
+@@ -203,6 +209,7 @@ $oldRows = New-Group
+ foreach ($oldSample in @($oldRows | Where-Object { $_.kind -ceq 'sample' })) { $oldSample.Remove('delivery_timing') }
+ $oldEvidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $oldRows) 0
+ Check ($oldEvidence.comparable -and -not (@($oldEvidence.samples[0].sample.Keys) -ccontains 'delivery_timing')) 'previous six-run sample schema remains readable'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $oldRows) 0 FCOOCF -RequireDeliveryTiming } $evidenceError 'live mode rejects previous schema without delivery measurements'
+ 
+ $legacyPair = [Collections.Generic.List[object]]::new()
+ $legacyPair.AddRange([object[]](New-FastRows F))
+@@ -235,6 +242,7 @@ $failureReport = Join-Rows $failureRows.ToArray()
+ $failed = ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 1
+ Check ($failed.status -ceq 'failed' -and -not $failed.comparable -and -not $failed.cleanup_confirmed -and
+     $failed.samples.Length -eq 1) 'incomplete candidate run never attests VSS cleanup'
++Check ((ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 1 FCOOCF -RequireDeliveryTiming).status -ceq 'failed') 'live mode retains explicit failure after measured fast run'
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 0 } $evidenceError 'failure requires exit 1'
+ $failureRows[13].stage='PrivatePath'
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $failureRows.ToArray()) 1 } $evidenceError 'unfinished run stage cannot carry arbitrary text'

@@ -170,7 +170,7 @@ function Assert-CompactTimingRun([object[]]$Rows, [string]$Mode, [object[]]$Firs
 }
 
 function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int]$ExitCode,
-    [string]$Order = 'FCOOCF') {
+    [string]$Order = 'FCOOCF', [switch]$RequireDeliveryTiming) {
     $invalid = 'COMPACT_PRODUCT_TIMING_FIXTURE_EVIDENCE_INVALID'
     try {
         if ($Order -cnotin @('FCOOCF','CFOOFC') -or $ExitCode -notin @(0,1,3) -or
@@ -224,6 +224,11 @@ function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int
                     $delivery = if ($hasDelivery) {
                         ConvertTo-CompactTimingDelivery $row.delivery_timing $nextMode $row.total_ms
                     } else { $null }
+                    # Live F/C runs must carry measured helper and receiver phases.
+                    # The optional reader still accepts historical and synthetic reports.
+                    if ($RequireDeliveryTiming -and $nextMode -cne 'O' -and $null -eq $delivery) {
+                        throw 'invalid'
+                    }
                     $pending.Add($row)
                     $run = Assert-CompactTimingRun $pending.ToArray() $nextMode $firstFastRows $ordinaryAnchor
                     if ($hasDelivery) { $run.sample['delivery_timing'] = $delivery }
@@ -347,7 +352,7 @@ function ConvertTo-CompactProductTimingFixtureSummary([string]$Json, [string]$Re
         }
         Assert-UniqueJsonKeys $Json
         $value = ConvertFrom-Json -InputObject $Json -AsHashtable -NoEnumerate -Depth 16
-        $evidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence $Report $RunnerExitCode $Order
+        $evidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence $Report $RunnerExitCode $Order -RequireDeliveryTiming
         $status = if ($evidence.comparable) { 'product_timing_compared' } elseif ($evidence.status -ceq 'not_comparable') {
             'product_timing_not_comparable'
         } else { 'failed' }

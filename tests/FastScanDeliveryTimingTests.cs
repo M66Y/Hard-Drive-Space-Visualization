@@ -15,7 +15,11 @@ internal static class FastScanDeliveryTimingTests
         int checks = 0;
         void Check(bool condition, string reason)
         {
-            if (!condition) throw new InvalidOperationException("Delivery timing check failed: " + reason);
+            if (!condition)
+            {
+                Console.Error.WriteLine("Delivery timing check failed: " + reason);
+                throw new InvalidOperationException("Delivery timing check failed: " + reason);
+            }
             checks++;
         }
         void Reject(Action action, string reason)
@@ -155,6 +159,50 @@ internal static class FastScanDeliveryTimingTests
             Check(measured.SnapshotCleanupMs == 2.5 && measured.WriterWriteMs == 4.75,
                 "local pipe trailer and sender close finish without blocking");
             sender.GetAwaiter().GetResult();
+        }
+        foreach (int trailerBytes in new[] { 6, 20, timing.Length })
+        {
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var cancel = new CancellationTokenSource();
+            using var written = new ManualResetEventSlim();
+            using var release = new ManualResetEventSlim();
+            string pipeName = "AsukaLens.DeliveryCancelSynthetic." + Guid.NewGuid().ToString("N");
+            using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
+                PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            var sender = Task.Run(() =>
+            {
+                using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+                client.Connect(5000);
+                client.Write(legacy);
+                client.Write(timing.AsSpan(0, trailerBytes));
+                client.Flush();
+                written.Set();
+                release.Wait(TimeSpan.FromSeconds(5));
+            }, deadline.Token);
+            try
+            {
+                server.WaitForConnectionAsync(deadline.Token).GetAwaiter().GetResult();
+                var reader = new FastScanWireReader(server, RootPath, measureDelivery: true);
+                Check(reader.Read(deadline.Token).Kind == FastScanWireEventKind.Completed,
+                    "held-open pipe still validates its result first");
+                var receive = Task.Run(() =>
+                {
+                    try { _ = reader.ReadDeliveryTiming(cancel.Token); return (Exception?)null; }
+                    catch (Exception error) { return error; }
+                });
+                Check(written.Wait(TimeSpan.FromSeconds(2)), "partial or complete trailer was sent before cancellation");
+                cancel.CancelAfter(TimeSpan.FromMilliseconds(100));
+                bool stopped = receive.Wait(TimeSpan.FromSeconds(2));
+                if (!stopped) server.Dispose();
+                Check(stopped && receive.Result is OperationCanceledException,
+                    "held-open trailer read or EOF wait honors prompt cancellation");
+            }
+            finally
+            {
+                release.Set();
+                server.Dispose();
+                sender.GetAwaiter().GetResult();
+            }
         }
         return checks;
     }

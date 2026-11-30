@@ -266,7 +266,7 @@ public static class AsukaLensScaleImage {
         }
         $runnerExit = [int]$reply.exit_code
         $productEvidence = if ($productTimingCompact) {
-            ConvertTo-NtfsCompactProductTimingFixtureEvidence $reply.report $runnerExit $ProductTimingOrder
+            ConvertTo-NtfsCompactProductTimingFixtureEvidence $reply.report $runnerExit $ProductTimingOrder -RequireDeliveryTiming
         } else {
             ConvertTo-NtfsProductTimingFixtureEvidence $reply.report $runnerExit -Order $ProductTimingOrder -Detailed:$ProductTimingDetailed
         }

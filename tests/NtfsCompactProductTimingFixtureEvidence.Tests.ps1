@@ -121,8 +121,10 @@ foreach ($order in @('FCOOCF','CFOOFC')) {
     $rows = New-Group $order
     $report = Join-Rows $rows
     $safe = ConvertTo-NtfsCompactProductTimingFixtureEvidence $report 0 $order
+    $liveSafe = ConvertTo-NtfsCompactProductTimingFixtureEvidence $report 0 $order -RequireDeliveryTiming
     Check ($safe.comparable -and $safe.cleanup_confirmed -and $safe.samples.Length -eq 6 -and
         $safe.completed_comparisons -eq 5) ($order + ' full group accepted')
+    Check ($liveSafe.comparable -and $liveSafe.samples.Length -eq 6) ($order + ' live delivery timing accepted')
     Check ((@($safe.samples | ForEach-Object { $_.mode }) -join '') -ceq $order -and
         $safe.old_fast_ms -eq 26 -and $safe.compact_ms -eq 26 -and $safe.ordinary_ms -eq 12) ($order + ' mode and timings retained')
     Check ($safe.samples[0].sample.delivery_timing.snapshot_cleanup_ms -eq 1.25 -and
@@ -188,6 +190,10 @@ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 }
 $samples[1].delivery_timing.receiver_decode_ms = 0.75
 $samples[1].delivery_timing = $null
 Check ((ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0).samples[1].sample.delivery_timing -eq $null) 'synthetic fast sample may omit phase measurements with null'
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 FCOOCF -RequireDeliveryTiming } $evidenceError 'live candidate sample cannot omit delivery timing with null'
+$nullReport = Join-Rows $rows
+$nullSummary = New-OwnerSummary $nullReport
+Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $nullSummary -Depth 16 -Compress) $nullReport 0 0 } $summaryError 'live owner summary rejects absent candidate measurements'
 $samples[1].delivery_timing = New-DeliveryTiming
 $samples[2].delivery_timing = New-DeliveryTiming
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'ordinary sample cannot carry delivery measurements'
@@ -203,6 +209,7 @@ $oldRows = New-Group
 foreach ($oldSample in @($oldRows | Where-Object { $_.kind -ceq 'sample' })) { $oldSample.Remove('delivery_timing') }
 $oldEvidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $oldRows) 0
 Check ($oldEvidence.comparable -and -not (@($oldEvidence.samples[0].sample.Keys) -ccontains 'delivery_timing')) 'previous six-run sample schema remains readable'
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $oldRows) 0 FCOOCF -RequireDeliveryTiming } $evidenceError 'live mode rejects previous schema without delivery measurements'
 
 $legacyPair = [Collections.Generic.List[object]]::new()
 $legacyPair.AddRange([object[]](New-FastRows F))
@@ -235,6 +242,7 @@ $failureReport = Join-Rows $failureRows.ToArray()
 $failed = ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 1
 Check ($failed.status -ceq 'failed' -and -not $failed.comparable -and -not $failed.cleanup_confirmed -and
     $failed.samples.Length -eq 1) 'incomplete candidate run never attests VSS cleanup'
+Check ((ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 1 FCOOCF -RequireDeliveryTiming).status -ceq 'failed') 'live mode retains explicit failure after measured fast run'
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence $failureReport 0 } $evidenceError 'failure requires exit 1'
 $failureRows[13].stage='PrivatePath'
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $failureRows.ToArray()) 1 } $evidenceError 'unfinished run stage cannot carry arbitrary text'

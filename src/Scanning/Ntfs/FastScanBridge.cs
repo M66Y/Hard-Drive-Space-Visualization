@@ -189,10 +189,19 @@ internal static class FastScanBridge
 #if ASUKALENS_TEST_HOST
                     if (observeDelivery != null)
                     {
-                        using var trailerDeadline = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+                        using var trailerDeadline = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token);
                         trailerDeadline.CancelAfter(TimeSpan.FromSeconds(30));
-                        var delivery = reader.ReadDeliveryTiming(trailerDeadline.Token);
+                        FastScanDeliveryTiming delivery;
+                        try
+                        {
+                            delivery = reader.ReadDeliveryTiming(trailerDeadline.Token);
+                        }
+                        catch (OperationCanceledException) when (!token.IsCancellationRequested && !deadline.IsCancellationRequested)
+                        {
+                            throw new FastScanUnavailableException(FastScanWireError.ProtocolError, true);
+                        }
                         observeDelivery?.Invoke(delivery);
+                        token.ThrowIfCancellationRequested();
                     }
 #endif
                     if (timing) observeTiming?.Invoke(FastScanTimingPoint.ResultDecoded, child);
