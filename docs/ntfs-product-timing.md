@@ -1,5 +1,9 @@
 # NTFS 完整主窗计时工具
 
+## C82 纯合成交付链分段入口
+
+新增测试专用 `--ntfs-synthetic-pipeline-timing`，复用现有协议和同进程本机管道，分别观察模拟清理、缓冲写入、逐帧传输和缓冲读取。它不运行正式主窗计时、不创建 VSS，也不测真实快照删除或跨权限流式交付。字段、使用方式和限制见[纯合成分段计时](ntfs-synthetic-pipeline-timing.md)。下方真实卷/主窗计时口径保持不变。
+
 ## C79 可选的助手内部诊断
 
 2026-11-28，新增测试专用入口 `DiskAtlas.Tests.exe --ntfs-personal-timing-details-ui`。仍从标准输入读取顺序和目录；只有该入口请求详细报告，普通软件和旧计时入口不采集。隔离盘包装器使用显式 `-Detailed`，可与 `-Counterbalanced` 合用。工具存在不代表已获新一轮建盘、快照或原始页读取许可。

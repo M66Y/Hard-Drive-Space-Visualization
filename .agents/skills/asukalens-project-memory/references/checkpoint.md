@@ -1,4 +1,10 @@
 # AsukaLens 开发检查点
+## 当前 C82：纯合成交付链计时完成（2026-11-30）
+
+基线 `5c830c0`，开始时 main/origin 一致、工作区干净。仅测试项目新增 `--ntfs-synthetic-pipeline-timing`：内存一万/十万文件，模拟清理、现有 FastScanWire 写入、同进程命名管道逐帧搬运、现有读取器建树分别取三次；精确样本留在 ignored artifacts/ntfs-synthetic-pipeline-C82.jsonl。`vss_cleanup_measured=false`，各段不相加、不外推 C80。未创建 VHD/VSS、未读个人卷、未改正常扫描路径或发布包。
+
+测试构建零警告，新入口、wire 277、bridge 45、source 52、coordinator 68、personal timing 58 通过。额外尝试完整主窗计时，初始 SplitContainer 布局复现 GDI ExternalException，未获得通过结果；仅本机忽略日志保留，需与本轮合成性能结论分开。后续如要真实清理/传输分段，先定 opt-in 观察方案，新隔离卷需当轮授权。详细见 docs/ntfs-synthetic-pipeline-timing.md 与 iterations/2026-11-30-82-ntfs-synthetic-pipeline。
+
 ## 当前 C81：补推与流水线只读审查完成（2026-11-30）
 
 C80 本地提交 `372565f` 已补推 `main`，本地与远端引用一致。C81 以该提交为基线，只读核对目录范围、MFT 页、清理与结果交付。确认祖先属性重复、根一次常数级查询和多个整树遍历；MFT 主读取已按唯一页去重，`Cleanup`/`Dispose` 未重复删除快照。必要的句柄/身份/链接、助手发送前和跨进程校验保留，不能把整段时间当可省。详细结论见 docs/ntfs-pipeline-audit.md；C80 精确数据仍仅在忽略目录。
