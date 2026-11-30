@@ -1,5 +1,9 @@
 # AsukaLens 项目现状
 
+## C100 NTFS 其余成本只读审查（2026-12-01）
+
+C80／C92 固定夹具的普通完整扫描更快，但公开归档不足以逐段认定剩余最大瓶颈。C81 已核实 MFT 按唯一页读取、快照不重复删除；C87 合成写入/传输收益有限。下一项用现有 `MeasureFast` 测一万／十万合成结果的接收后发布复核成本，先不删任何安全校验，也不建盘、读个人卷或更改正式快扫。[C100 只读记录](../iterations/2026-12-01-100-ntfs-publication-audit/README.md)
+
 ## C99 当前 DPI 的 C57/DIB 激活失败定位（2026-12-01）
 
 144 DPI 自有主窗复测在首次 `ProductionBackdropActive` 失败，独立 C57 合成背景 182 项通过，96 DPI 的主窗默认路径 83 项通过。主窗合成层为 `Waiting` 且无合成错误码，渲染会话预算未满；根背景三次 `BitBlt` 返回 Win32 错误 6，使 `RenderSession.Active=false`，背景帧因共用状态未发布。关闭分隔面板直接绘制仍失败；仅在测试中让根背景走现有托管回退，144 DPI 默认主窗 83 项通过。当前正常路径的 `--dib-integration-tests` 仍失败。已给失败断言增加固定状态与计数，**尚未修复正式软件**。正常软件仍有 C55 回退；不能宣称当前 DPI 的 C57 路径已通过。[C99 诊断](../iterations/2026-12-01-99-dib-dpi-diagnostic/README.md)
