@@ -1,0 +1,349 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 79d08df..3be729d 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C104：普通扫描末尾汇总排序在合成树中很小（2026-12-01）
++
++基线 `c58d0fe`。测试程序集新增四形态纯内存计量；十万文件两次运行的汇总中位约 8–13 ms、排序约 12–23 ms，硬链接／未知／两种大小／预取消通过，Release 零警告。正式扫描不变，未建盘、VSS 或读个人目录。结论只限热内存树：不为收尾段改算法，普通扫描若继续先量自建目录的逐文件原生读取。C99 根背景正式修复仍待用户决定。[记录](../../../../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)。
++
+ ## 当前 C103：普通扫描热点仍需分段计量（2026-12-01）
+ 
+ 基线 `5ab9b1d`。只读查 `DiskScanner`、原生元信息读取、末尾汇总排序和既有基准。每文件句柄核身份／两种大小／硬链接不可直接删；汇总排序未独立计时。若用户选择普通扫描方向，先用自建目录＋内存树的测试专用计量定位，必要时再动算法；不因 C102 的无快照障碍就猜测元信息必是瓶颈。本项无盘测试、产品改动或发布。[记录](../../../../iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index fc402e7..7d62739 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C104：四种纯内存树中，十万文件占用汇总和排序各为约 8–23 ms 的中位时间；保留 `StorageMetrics.Calculate`、硬链接去重与逐目录排序，不为解释完整扫描慢而微调此段。若继续普通扫描性能研究，先用自建目录量逐文件原生读取；此项不证明真实产品瓶颈或提速。见 iterations/2026-12-01-104-ordinary-finalization-synthetic/。
++
+ - 2026-12-01 C102：不能仅凭 USN 空区间替代同一 VSS。微软说明一次打开周期内，同类重复写入可能不新增 USN；USN 枚举记录也没有两种大小。现有快扫的目录、MFT、位图、Native 补查必须共享可信来源，因此不将 live MFT＋双水位直接接入产品。下一步若继续，只先做纯合成的拒绝／重试／回退门禁，不能把它当作真实卷一致性或速度证据。详见 [C102 审查](../../../../docs/ntfs-live-source-review.md)。
+ 
+ - 2026-12-01 C101：测试程序集的预建十万文件树中，`PublicationValidation` 两次四样本换序运行中位约 32–34 ms；整次 `MeasureFast` 调用分配中位约 28.7 MB，并非该函数独占。坏树、取消与声明的链接排除仍守原合同。保留发布复核，不为这段削弱跨进程/发布边界；数据不含 VSS/raw/UI，不能外推到整盘。后续若要明显提速，先评审来源/快照整体方案与本轮授权。见 iterations/2026-12-01-101-ntfs-publication-synthetic/。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index f8b4da8..a732a65 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C104 之后：不再猜测收尾排序是大瓶颈（2026-12-01）
++
++[C104 纯合成计量](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)在一万／十万文件平坦及分布形态中，十万文件的占用汇总与排序各只需约 8–23 ms 的本机热内存中位时间。保持现有硬链接去重和排序，不为该阶段做微优化。若用户选择普通扫描方向，下一项只在自建合成目录下对齐原生元信息读取与完整扫描的计时、结果指纹和取消；不访问个人目录，也不拿不同口径简单相减。真实产品变更另给方案。C102 无快照正确性方向和 C99 绘制修复均独立等待用户决定。
++
+ ## C103 之后：普通扫描先分段计量，再决定是否优化（2026-12-01）
+ 
+ [C103 只读审查](../iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md)指出普通扫描的原生逐文件元信息读取不可无条件省略，末尾汇总排序又尚未单列计时。若用户选择此方向，先在测试程序中用自建目录和预建内存树分别量完整扫描／原生读取／汇总排序，并守两种大小、身份、链接和取消；不改产品默认。若纯树成本小则立即停止这条微优化。C102 的无快照路线若继续，先证明一致性接受条件；C99 背景修复另待用户决定。任何个人卷、VHD/VSS 或 raw 范围须独立确认。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 6800767..d2999f9 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C104 普通扫描收尾阶段纯合成计量（2026-12-01）
++
++测试程序集新增独立纯内存入口，覆盖一万／十万文件的平坦与 100 目录形态。十万文件两次运行中，占用汇总中位约 8–13 ms、逐目录排序约 12–23 ms；硬链接去重、未知占用、两种大小、排序和预取消检查通过。正式扫描未改；这些热内存数字不含原生句柄、目录枚举或 UI，不能当完整扫描耗时。当前不优化这段收尾算法，下一项若继续普通扫描方向应先测原生读取。[C104 记录](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)
++
+ ## C103 普通完整扫描成本只读审查（2026-12-01）
+ 
+ 当前普通扫描已批量枚举目录，但每文件仍需句柄核验身份、两种大小和链接数；不能直接用枚举大小替代。扫描末尾的占用汇总与逐目录排序可独立计量，目前无阶段耗时证据。下一步只建议测试专用分段计量，先自建小目录和纯内存树，证据成立再评估算法改动；本项未读个人目录、建盘或改正式软件。[C103 记录](../iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index bd1c032..02ce29f 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C104 普通扫描收尾阶段的纯合成计量
++
++测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-synthetic-finalization-timing`。入口在内存中预建一万／十万文件的平坦与 100 目录树，预热、换序各测四次，单列 `StorageMetrics.Calculate` 与同逻辑排序的墙钟和当前线程分配；检查硬链接、未知占用、两种大小、排序及预取消。它不读真实目录，不测枚举、句柄、VSS 或 UI。修改这段计量或生产汇总／排序时运行；测试镜像须跟随生产排序核对。[C104 记录](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)
++
+ ## C101 接收后发布复核的纯合成计量
+ 
+ `DiskAtlas.Tests.exe --ntfs-synthetic-publication-timing` 在计时外建立一万／十万文件树，预热后换序各测四次 `NtfsPersonalTimingDriver.MeasureFast` 的发布复核；同时检查预取消、坏树拒绝与声明排除项的部分成功。改动该入口或协调器时运行此命令及 `--ntfs-personal-timing-tests`。输出的分配量属于**整次调用**，并非发布函数独占；不含 VSS、读盘、管道或 UI，不得拿它替代端到端快慢结论。结果与边界见 [C101 记录](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)。
+diff --git a/iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md b/iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md
+new file mode 100644
+index 0000000..6ff57c4
+--- /dev/null
++++ b/iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md
+@@ -0,0 +1,24 @@
++# C104 普通扫描收尾阶段纯合成计量
++
++日期：2026-12-01。基线：`c58d0fe`。本轮只在测试程序集增加内存树计量入口，正式扫描、排序、界面、快扫及发行包均未改；无真实目录读取、建盘、VSS、提权或个人数据。
++
++## 实现与方法
++
++`DiskAtlas.Tests.dll --ordinary-synthetic-finalization-timing` 在计时前建立四种固定内存树：一万／十万文件各有 100 目录分布和单目录平坦两种形态。每档预热两次，再换序取四个样本，单列生产 `StorageMetrics.Calculate` 和测试程序中与 `DiskScanner.Scan` 尾段一致的逐目录大小排序；分别报告墙钟最小／中位／最大值及当前线程分配中位数。树构造、乱序、结果检查不在计时段。
++
++夹具包含已知逻辑与实际占用、同对象硬链接别名、占用未知项；每次核总数、两种大小、硬链接只计一次、未知数和排序结果。预取消检查两段均不继续并不发布统计。测试只复刻排序循环来计量，未把生产代码抽取或修改；若以后生产排序变更，须同步核对测试镜像。
++
++## 本机结果与判断
++
++| 文件数及形态 | 占用汇总中位，两次运行 | 排序中位，两次运行 |
++| --- | ---: | ---: |
++| 一万，100 目录 | 约 0.97／0.95 ms | 约 0.66／0.68 ms |
++| 十万，100 目录 | 约 11.15／12.68 ms | 约 11.56／13.05 ms |
++| 一万，平坦 | 约 0.59／0.75 ms | 约 1.07／0.91 ms |
++| 十万，平坦 | 约 8.14／8.37 ms | 约 22.67／19.23 ms |
++
++每次每档只有四个热内存样本。**这四种合成形态下，末尾汇总与排序均为几十毫秒内，不值得为解释 C80／C92 完整快扫与普通扫描的差距修改这段算法。** 本项不含目录枚举、逐文件元信息句柄、VSS、管道、UI 或冷盘 I/O，不能据此断言所有真实目录的收尾上限，也不能将不同测试口径的数字相减得到前段耗时。下一步若继续普通扫描性能方向，先量自建目录上的原生逐文件读取与完整扫描，并保持身份、两种大小、链接、错误和取消合同；不因本轮就省掉句柄读取。
++
++## 验证、健壮性与清理
++
++测试项目 Release 构建零警告、零错误；新入口四档通过。主任务复跑一次，所有 `passed=true`，结果与上述判断一致。测试无磁盘夹具、报告文件或用户路径，内存树随进程结束释放；未产生待清理资源。检查仅包括本轮新增入口和关联测试编译，未因测试专用增加而重跑完整 UI 或发布验收。隐私核对通过，未打包发布。
+diff --git a/tests/OrdinarySyntheticFinalizationTiming.cs b/tests/OrdinarySyntheticFinalizationTiming.cs
+new file mode 100644
+index 0000000..0d6f63e
+--- /dev/null
++++ b/tests/OrdinarySyntheticFinalizationTiming.cs
+@@ -0,0 +1,228 @@
++using System.Diagnostics;
++using System.Text.Json;
++
++namespace DiskAtlas;
++
++// Test-apphost-only measurement. The tree is built in memory before timing;
++// no directory is opened and the production scanner is not modified.
++internal static class OrdinarySyntheticFinalizationTiming
++{
++    private const string RootPath = @"B:\AsukaLens-Synthetic";
++    private const int DistributedFolders = 100;
++    private static readonly DateTime Modified = new(2026, 11, 1);
++
++    internal static int Run()
++    {
++        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
++        CheckCancellation();
++        var shapes = new[] { (Files: 10_000, Folders: DistributedFolders),
++                             (Files: 100_000, Folders: DistributedFolders),
++                             (Files: 10_000, Folders: 0),
++                             (Files: 100_000, Folders: 0) };
++        var fixtures = shapes.Select(shape => Create(shape.Files, shape.Folders, deadline.Token)).ToArray();
++        var samples = shapes.Select(_ => new List<Sample>(4)).ToArray();
++
++        for (int index = 0; index < shapes.Length; index++)
++            for (int warmup = 0; warmup < 2; warmup++)
++                Measure(fixtures[index], warmup, deadline.Token);
++
++        int sequence = 0;
++        int[][] orders = [[0, 2, 1, 3], [3, 1, 2, 0], [1, 3, 0, 2], [2, 0, 3, 1]];
++        foreach (var order in orders)
++            foreach (int index in order)
++                samples[index].Add(Measure(fixtures[index], ++sequence, deadline.Token));
++
++        for (int index = 0; index < shapes.Length; index++)
++        {
++            var storageTimes = samples[index].Select(s => s.StorageMilliseconds).Order().ToArray();
++            var sortTimes = samples[index].Select(s => s.SortMilliseconds).Order().ToArray();
++            var storageAllocation = samples[index].Select(s => s.StorageAllocatedBytes).Order().ToArray();
++            var sortAllocation = samples[index].Select(s => s.SortAllocatedBytes).Order().ToArray();
++            Console.WriteLine(JsonSerializer.Serialize(new
++            {
++                files = shapes[index].Files,
++                folders = shapes[index].Folders,
++                shape = shapes[index].Folders == 0 ? "flat" : "distributed",
++                samples = storageTimes.Length,
++                storage_ms_min = storageTimes[0],
++                storage_ms_median = Median(storageTimes),
++                storage_ms_max = storageTimes[^1],
++                sort_ms_min = sortTimes[0],
++                sort_ms_median = Median(sortTimes),
++                sort_ms_max = sortTimes[^1],
++                storage_allocated_bytes_median = Median(storageAllocation),
++                sort_allocated_bytes_median = Median(sortAllocation),
++                passed = true
++            }));
++        }
++        return 0;
++    }
++
++    private static Fixture Create(int files, int folders, CancellationToken token)
++    {
++        var root = new DiskEntry(RootPath, true) { Modified = Modified };
++        var dirs = new DiskEntry[folders];
++        for (int index = 0; index < dirs.Length; index++)
++        {
++            dirs[index] = DiskEntry.FromName($"folder-{index:D3}", true, root, "文件夹");
++            root.MutableChildren.Add(dirs[index]);
++        }
++
++        DiskEntry? firstAlias = null, secondAlias = null;
++        long expectedLogical = 0, expectedAllocated = 0, expectedUnknown = 0;
++        for (int index = 0; index < files; index++)
++        {
++            if ((index & 255) == 0) token.ThrowIfCancellationRequested();
++            var parent = dirs.Length == 0 ? root : dirs[index % dirs.Length];
++            var file = DiskEntry.FromName($"file-{index:D6}.dat", false, parent, ".dat");
++            bool alias = index == 5 || index == files - 5;
++            long logical = alias ? 4_096 : (index * 37L % 257 + 1) * 128;
++            long allocated = alias ? 8_192 : (logical + 4_095) / 4_096 * 4_096;
++            file.Size = logical;
++            file.Modified = Modified;
++            if (alias)
++            {
++                file.Storage = new(new FileIdentity(1, ulong.MaxValue - 1, 0), allocated, 2, false, logical, Modified);
++                if (firstAlias == null) firstAlias = file;
++                else secondAlias = file;
++                if (firstAlias == file) expectedAllocated += allocated;
++            }
++            else if (index % 97 == 0) expectedUnknown++;
++            else
++            {
++                file.Storage = new(new FileIdentity(1, (ulong)index + 100, 0), allocated, 1, false, logical, Modified);
++                expectedAllocated += allocated;
++            }
++            parent.MutableChildren.Add(file);
++            parent.Size += logical;
++            if (parent != root) parent.FileCount++;
++            expectedLogical += logical;
++        }
++        foreach (var dir in dirs) root.Size += dir.Size;
++        root.FileCount = files;
++        root.FolderCount = folders;
++        Require(root.Size == expectedLogical);
++        if (firstAlias == null || secondAlias == null)
++            throw new InvalidOperationException("SyntheticFinalizationTiming");
++        return new(root, dirs, firstAlias, secondAlias, files, folders,
++            expectedLogical, expectedAllocated, expectedUnknown);
++    }
++
++    private static Sample Measure(Fixture fixture, int sequence, CancellationToken token)
++    {
++        token.ThrowIfCancellationRequested();
++        long before = GC.GetAllocatedBytesForCurrentThread();
++        long start = Stopwatch.GetTimestamp();
++        StorageMetrics.Calculate(fixture.Root, token);
++        double storageMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
++        long storageAllocation = GC.GetAllocatedBytesForCurrentThread() - before;
++        VerifyStorage(fixture);
++
++        // Reset each directory's ordering outside the timed section. A fresh,
++        // deterministic shuffle keeps four sort samples from measuring a tree
++        // that was already sorted by the previous sample.
++        Shuffle(fixture, sequence);
++        before = GC.GetAllocatedBytesForCurrentThread();
++        start = Stopwatch.GetTimestamp();
++        SortLikeScanner(fixture.Root, token);
++        double sortMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
++        long sortAllocation = GC.GetAllocatedBytesForCurrentThread() - before;
++        VerifySorted(fixture);
++        return new(storageMilliseconds, sortMilliseconds, storageAllocation, sortAllocation);
++    }
++
++    private static void VerifyStorage(Fixture fixture)
++    {
++        Require(fixture.Root.Size == fixture.ExpectedLogical && fixture.Root.FileCount == fixture.Files &&
++                fixture.Root.FolderCount == fixture.Folders && fixture.Root.AllocatedSize == fixture.ExpectedAllocated &&
++                fixture.Root.UnknownAllocationFiles == fixture.ExpectedUnknown);
++        Require(fixture.FirstAlias.AllocatedSize + fixture.SecondAlias.AllocatedSize == 8_192 &&
++                fixture.FirstAlias.SharedAllocation != fixture.SecondAlias.SharedAllocation);
++        foreach (var dir in fixture.Directories)
++        {
++            long sum = 0, unknown = 0;
++            foreach (var file in dir.Children) { sum += file.AllocatedSize; unknown += file.UnknownAllocationFiles; }
++            Require(dir.AllocatedSize == sum && dir.UnknownAllocationFiles == unknown);
++        }
++    }
++
++    private static void Shuffle(Fixture fixture, int seed)
++    {
++        ShuffleList(fixture.Root.MutableChildren, 17 + seed);
++        for (int index = 0; index < fixture.Directories.Length; index++)
++            ShuffleList(fixture.Directories[index].MutableChildren, 31 * (index + 1) + seed);
++    }
++
++    private static void ShuffleList(List<DiskEntry> entries, int seed)
++    {
++        var random = new Random(seed);
++        for (int index = entries.Count - 1; index > 0; index--)
++        {
++            int other = random.Next(index + 1);
++            (entries[index], entries[other]) = (entries[other], entries[index]);
++        }
++    }
++
++    // Mirrors the final sorting loop in DiskScanner.Scan; this is a timing
++    // comparison, not a second source of production sorting behavior.
++    private static void SortLikeScanner(DiskEntry root, CancellationToken token)
++    {
++        var toSort = new Stack<DiskEntry>();
++        toSort.Push(root);
++        while (toSort.TryPop(out var dir))
++        {
++            token.ThrowIfCancellationRequested();
++            lock (dir)
++                if (dir.Children.Count > 1) dir.MutableChildren.Sort((a, b) => b.Size.CompareTo(a.Size));
++            int checkedChildren = 0;
++            foreach (var child in dir.Children)
++            {
++                if ((++checkedChildren & 255) == 0) token.ThrowIfCancellationRequested();
++                if (child.IsDirectory) toSort.Push(child);
++            }
++        }
++    }
++
++    private static void VerifySorted(Fixture fixture)
++    {
++        CheckOrder(fixture.Root);
++        foreach (var dir in fixture.Directories) CheckOrder(dir);
++    }
++
++    private static void CheckOrder(DiskEntry directory)
++    {
++        long previous = long.MaxValue;
++        foreach (var item in directory.Children)
++        {
++            Require(item.Size <= previous);
++            previous = item.Size;
++        }
++    }
++
++    private static void CheckCancellation()
++    {
++        var fixture = Create(100, DistributedFolders, default);
++        using var stopped = new CancellationTokenSource();
++        stopped.Cancel();
++        bool storageStopped = false, sortStopped = false;
++        try { StorageMetrics.Calculate(fixture.Root, stopped.Token); }
++        catch (OperationCanceledException) { storageStopped = true; }
++        try { SortLikeScanner(fixture.Root, stopped.Token); }
++        catch (OperationCanceledException) { sortStopped = true; }
++        Require(storageStopped && sortStopped && fixture.Root.AllocatedSize == 0 &&
++                fixture.Root.UnknownAllocationFiles == 0);
++    }
++
++    private static double Median(double[] ordered) => (ordered[1] + ordered[2]) / 2;
++    private static long Median(long[] ordered) => (ordered[1] + ordered[2]) / 2;
++    private static void Require(bool valid)
++    {
++        if (!valid) throw new InvalidOperationException("SyntheticFinalizationTiming");
++    }
++
++    private sealed record Fixture(DiskEntry Root, DiskEntry[] Directories, DiskEntry FirstAlias,
++        DiskEntry SecondAlias, int Files, int Folders, long ExpectedLogical, long ExpectedAllocated,
++        long ExpectedUnknown);
++    private readonly record struct Sample(double StorageMilliseconds, double SortMilliseconds,
++        long StorageAllocatedBytes, long SortAllocatedBytes);
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 13b242a..416b3ff 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -295,6 +295,12 @@ if (args.Length > 0 && args[0] == "--ntfs-synthetic-publication-timing")
+     try { return NtfsSyntheticPublicationTiming.Run(); }
+     catch { Console.Error.WriteLine("FAIL synthetic publication; no private details emitted"); return 1; }
+ }
++if (args.Length > 0 && args[0] == "--ordinary-synthetic-finalization-timing")
++{
++    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic finalization arguments"); return 1; }
++    try { return OrdinarySyntheticFinalizationTiming.Run(); }
++    catch { Console.Error.WriteLine("FAIL synthetic finalization; no private details emitted"); return 1; }
++}
+ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
+ {
+     if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic pipeline arguments"); return 1; }

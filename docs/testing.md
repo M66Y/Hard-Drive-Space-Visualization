@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C104 普通扫描收尾阶段的纯合成计量
+
+测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-synthetic-finalization-timing`。入口在内存中预建一万／十万文件的平坦与 100 目录树，预热、换序各测四次，单列 `StorageMetrics.Calculate` 与同逻辑排序的墙钟和当前线程分配；检查硬链接、未知占用、两种大小、排序及预取消。它不读真实目录，不测枚举、句柄、VSS 或 UI。修改这段计量或生产汇总／排序时运行；测试镜像须跟随生产排序核对。[C104 记录](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)
+
 ## C101 接收后发布复核的纯合成计量
 
 `DiskAtlas.Tests.exe --ntfs-synthetic-publication-timing` 在计时外建立一万／十万文件树，预热后换序各测四次 `NtfsPersonalTimingDriver.MeasureFast` 的发布复核；同时检查预取消、坏树拒绝与声明排除项的部分成功。改动该入口或协调器时运行此命令及 `--ntfs-personal-timing-tests`。输出的分配量属于**整次调用**，并非发布函数独占；不含 VSS、读盘、管道或 UI，不得拿它替代端到端快慢结论。结果与边界见 [C101 记录](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)。

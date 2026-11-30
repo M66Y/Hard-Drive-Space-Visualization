@@ -295,6 +295,12 @@ if (args.Length > 0 && args[0] == "--ntfs-synthetic-publication-timing")
     try { return NtfsSyntheticPublicationTiming.Run(); }
     catch { Console.Error.WriteLine("FAIL synthetic publication; no private details emitted"); return 1; }
 }
+if (args.Length > 0 && args[0] == "--ordinary-synthetic-finalization-timing")
+{
+    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic finalization arguments"); return 1; }
+    try { return OrdinarySyntheticFinalizationTiming.Run(); }
+    catch { Console.Error.WriteLine("FAIL synthetic finalization; no private details emitted"); return 1; }
+}
 if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
 {
     if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic pipeline arguments"); return 1; }
