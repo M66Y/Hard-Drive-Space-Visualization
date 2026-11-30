@@ -79,6 +79,9 @@ internal sealed class PixelSurface : IDisposable
     internal bool TryCopy(Graphics target, Rectangle source, Point destination, Control? paintedControl = null)
     {
         if (native == null || session?.Active != true || source.Width <= 0 || source.Height <= 0) return false;
+#if ASUKALENS_TEST_HOST
+        if (paintedControl is MainForm && AppContext.TryGetSwitch("AsukaLens.TestSkipNativeRootCopy", out bool skipRoot) && skipRoot) return false;
+#endif
         using (var transform = target.Transform)
             if (!transform.IsIdentity)
             { session.CopyFailed(NativeResizeFrame.CopyFailure.GraphicsTransform); return false; }

@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 internal static class CompositionMainFormTests
 {
-    internal static int Run(bool dpi96, bool productionStartup = false)
+    internal static int Run(bool dpi96, bool productionStartup = false, bool noDirectPanel = false, bool noNativeRoot = false)
     {
         int checks=0; string? failure=null;
         string data=Path.Combine(Path.GetTempPath(),"AsukaLens-C57-"+Guid.NewGuid().ToString("N"));
@@ -19,11 +19,17 @@ internal static class CompositionMainFormTests
                 Application.SetHighDpiMode(dpi96?HighDpiMode.DpiUnaware:HighDpiMode.PerMonitorV2);
                 Application.EnableVisualStyles(); Application.SetDefaultFont(new Font("Microsoft YaHei UI",9));
                 AppContext.SetSwitch("AsukaLens.TraceComposition",false);
+                AppContext.SetSwitch("AsukaLens.TestSkipNativeRootCopy",noNativeRoot);
                 var rendering=DesktopRendering.Resolve([],"AsukaLens.exe");
                 using var form=new MainForm(null,backgroundSettingsPath:Path.Combine(data,"background.dat"),
                     compositionCandidate:productionStartup?rendering.Composition:true,
                     dibCandidate:productionStartup&&rendering.Dib,
                     showCandidateLabel:!productionStartup||rendering.CandidateLabel);
+                if(noDirectPanel)
+                {
+                    var split=FindSplit(form) ?? throw new InvalidOperationException("SplitNotFound");
+                    split.ConfigurePanelBackgroundExperiment(WallpaperSplitContainer.PanelBackgroundMode.Disabled);
+                }
                 form.Shown+=async(_,_)=>
                 {
                     try
@@ -83,7 +89,10 @@ internal static class CompositionMainFormTests
                 void Verify()
                 {
                     var b=form.CompositionBackdrop;
-                    Check(b?.Active==true,"ProductionBackdropActive");
+                    bool ready = (bool)typeof(MainForm).GetField("compositionReady", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(form)!;
+                    bool shown = (bool)typeof(MainForm).GetField("compositionShown", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(form)!;
+                    var session = form.Rendering;
+                    Check(b?.Active==true,$"ProductionBackdropActive_{b?.Status}_{b?.FailureCode:X8}_bytes{session?.Bytes}_peak{session?.PeakBytes}_active{session?.Active}_fallbacks{session?.Fallbacks}_budget{session?.BudgetRejected}_copy{string.Join(',', session?.CopyFailureCounts.Select(p => p.Key + ":" + p.Value) ?? [])}_ready{ready}_shown{shown}_handle{form.IsHandleCreated}_dpi{form.DeviceDpi}_size{form.ClientSize}");
                     Check(b!.PublishedSize==form.ClientSize,"ProductionExactSize");
                     Check(form.OpaqueRedirect==null && form.Opacity==1 && form.TransparencyKey==Color.Empty,"C56NotRequiredAndNoTransparency");
                     Check(form.Rendering!.Bytes<=RenderSession.MaxBytes,"ProductionApplicationBudget");
@@ -103,6 +112,13 @@ internal static class CompositionMainFormTests
         void Check(bool value,string code){checks++;if(!value)throw new Failure(code);}
     }
     private sealed class Failure(string code):Exception{internal string Code=>code;}
+    private static WallpaperSplitContainer? FindSplit(Control control)
+    {
+        if(control is WallpaperSplitContainer split)return split;
+        foreach(Control child in control.Controls)
+            if(FindSplit(child) is { } nested)return nested;
+        return null;
+    }
     private sealed class ReadyProbe:NativeWindow,IDisposable
     {
         private readonly MainForm form;

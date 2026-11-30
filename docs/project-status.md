@@ -1,5 +1,9 @@
 # AsukaLens 项目现状
 
+## C99 当前 DPI 的 C57/DIB 激活失败定位（2026-12-01）
+
+144 DPI 自有主窗复测在首次 `ProductionBackdropActive` 失败，独立 C57 合成背景 182 项通过，96 DPI 的主窗默认路径 83 项通过。主窗合成层为 `Waiting` 且无合成错误码，渲染会话预算未满；根背景三次 `BitBlt` 返回 Win32 错误 6，使 `RenderSession.Active=false`，背景帧因共用状态未发布。关闭分隔面板直接绘制仍失败；仅在测试中让根背景走现有托管回退，144 DPI 默认主窗 83 项通过。当前正常路径的 `--dib-integration-tests` 仍失败。已给失败断言增加固定状态与计数，**尚未修复正式软件**。正常软件仍有 C55 回退；不能宣称当前 DPI 的 C57 路径已通过。[C99 诊断](../iterations/2026-12-01-99-dib-dpi-diagnostic/README.md)
+
 ## C98 NTFS 完整扫描收益上限只读审查（2026-12-01）
 
 对照 [C80 四轮](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md)、[C92 六轮](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)与 [C97 同快照](../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)证据后，暂不为祖先复用候选重建完整主窗口计时入口或测试盘：C80 的固定十万文件夹具中，即使数学上去掉快扫的权限启动、整个快照和整个 Native 补查阶段，剩余仍慢于普通完整扫描；C97 只验证了补查段结果与属性调用减少，耗时受先后顺序影响。该上限不代表其他磁盘的速度。正式快扫、界面和发行包未改；本项没有扫描或卷操作。[审查记录](../iterations/2026-12-01-98-ntfs-benefit-bound/README.md)
