@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C105 自有目录普通扫描逐文件读取计量
+
+测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口仅创建本轮自有的一万文件平坦／100 目录夹具，用四次交替暖缓存样本分别量预枚举 `TryReadSnapshot`＋逐项核对和 `DiskScanner(1)` 完整扫描；每轮核身份、两种大小、链接、跳过、未知与预取消。两段**不可相减**或当作冷盘／用户目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md)
+
 ## C104 普通扫描收尾阶段的纯合成计量
 
 测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-synthetic-finalization-timing`。入口在内存中预建一万／十万文件的平坦与 100 目录树，预热、换序各测四次，单列 `StorageMetrics.Calculate` 与同逻辑排序的墙钟和当前线程分配；检查硬链接、未知占用、两种大小、排序及预取消。它不读真实目录，不测枚举、句柄、VSS 或 UI。修改这段计量或生产汇总／排序时运行；测试镜像须跟随生产排序核对。[C104 记录](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)

@@ -301,6 +301,12 @@ if (args.Length > 0 && args[0] == "--ordinary-synthetic-finalization-timing")
     try { return OrdinarySyntheticFinalizationTiming.Run(); }
     catch { Console.Error.WriteLine("FAIL synthetic finalization; no private details emitted"); return 1; }
 }
+if (args.Length > 0 && args[0] == "--ordinary-native-timing")
+{
+    if (args.Length != 1) { Console.Error.WriteLine("FAIL ordinary native timing arguments"); return 1; }
+    try { return OrdinaryNativeTiming.Run(); }
+    catch { Console.Error.WriteLine("FAIL ordinary native timing; no private details emitted"); return 1; }
+}
 if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
 {
     if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic pipeline arguments"); return 1; }

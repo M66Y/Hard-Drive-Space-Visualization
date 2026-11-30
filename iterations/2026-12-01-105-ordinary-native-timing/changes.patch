@@ -1,0 +1,324 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 3be729d..5380d2c 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C105：普通扫描的逐文件读取值得审方案，仍无提速承诺（2026-12-01）
++
++基线 `3cad23e`。测试专用自有两组一万文件目录，两次各四样本暖缓存：预枚举读取＋核对中位约 279–302 ms，完整单路扫描约 296–321 ms；身份、两种大小、硬链接、跳过／未知和预取消通过，夹具安全清理，Release 零警告。两项不独立，不能相减；正式代码和策略不变。下一步若用户选择普通扫描，先评审保留每文件权威核验的具体优化及可比验收。C99 正式背景修复另待用户决定。[记录](../../../../iterations/2026-12-01-105-ordinary-native-timing/README.md)。
++
+ ## 当前 C104：普通扫描末尾汇总排序在合成树中很小（2026-12-01）
+ 
+ 基线 `c58d0fe`。测试程序集新增四形态纯内存计量；十万文件两次运行的汇总中位约 8–13 ms、排序约 12–23 ms，硬链接／未知／两种大小／预取消通过，Release 零警告。正式扫描不变，未建盘、VSS 或读个人目录。结论只限热内存树：不为收尾段改算法，普通扫描若继续先量自建目录的逐文件原生读取。C99 根背景正式修复仍待用户决定。[记录](../../../../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 7d62739..17f914a 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C105：在自有一万文件暖缓存夹具中，预枚举读取＋核对与完整单路扫描耗时接近，说明逐文件元信息值得审查；但两段不同口径，不相减也不宣称预计加速。保留身份、两种大小、硬链接、权限和取消的句柄核验，不凭这组数据省掉系统调用或扩大三策略并发。后续生产改动先给具体可比方案。见 iterations/2026-12-01-105-ordinary-native-timing/。
++
+ - 2026-12-01 C104：四种纯内存树中，十万文件占用汇总和排序各为约 8–23 ms 的中位时间；保留 `StorageMetrics.Calculate`、硬链接去重与逐目录排序，不为解释完整扫描慢而微调此段。若继续普通扫描性能研究，先用自建目录量逐文件原生读取；此项不证明真实产品瓶颈或提速。见 iterations/2026-12-01-104-ordinary-finalization-synthetic/。
+ 
+ - 2026-12-01 C102：不能仅凭 USN 空区间替代同一 VSS。微软说明一次打开周期内，同类重复写入可能不新增 USN；USN 枚举记录也没有两种大小。现有快扫的目录、MFT、位图、Native 补查必须共享可信来源，因此不将 live MFT＋双水位直接接入产品。下一步若继续，只先做纯合成的拒绝／重试／回退门禁，不能把它当作真实卷一致性或速度证据。详见 [C102 审查](../../../../docs/ntfs-live-source-review.md)。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index a732a65..1070b00 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C105 之后：逐文件元信息是候选成本，不能直接删核验（2026-12-01）
++
++[C105 自有目录计量](../iterations/2026-12-01-105-ordinary-native-timing/README.md)在两组一万文件暖缓存夹具中，预枚举读取＋核对与完整单路扫描耗时接近；口径不独立，尚无可承诺的加速幅度。保持现有身份、逻辑／实际占用、链接、权限和取消合同，不直接用目录枚举提示替代句柄，也不顺带调整三策略并发。若用户确定继续普通扫描方向，下一步先审可行的减少系统调用／批量元信息方案及验证办法，测量前后完整扫描、CPU、资源与正确性；无法保留合同则停止。C102 无快照路线及 C99 绘制修复仍各自等待用户决定；新个人卷或 VHD/VSS/raw 不在本轮授权内。
++
+ ## C104 之后：不再猜测收尾排序是大瓶颈（2026-12-01）
+ 
+ [C104 纯合成计量](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)在一万／十万文件平坦及分布形态中，十万文件的占用汇总与排序各只需约 8–23 ms 的本机热内存中位时间。保持现有硬链接去重和排序，不为该阶段做微优化。若用户选择普通扫描方向，下一项只在自建合成目录下对齐原生元信息读取与完整扫描的计时、结果指纹和取消；不访问个人目录，也不拿不同口径简单相减。真实产品变更另给方案。C102 无快照正确性方向和 C99 绘制修复均独立等待用户决定。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index d2999f9..8b12ed2 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C105 普通扫描逐文件读取自有目录计量（2026-12-01）
++
++测试专用入口在自建且已清理的两组一万文件目录上对照预枚举读取＋逐项核对与完整单路普通扫描；两次四样本运行中，读取＋核对中位约 279–302 ms，完整扫描约 296–321 ms。各轮核身份、两种大小、硬链接及跳过／未知状态，预取消通过。两段不同口径，不可相减或外推个人盘；正式扫描、快扫和界面未改。后续若要优化逐文件句柄路径，须先给保留正确性与可比验收的方案。[C105 记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md)
++
+ ## C104 普通扫描收尾阶段纯合成计量（2026-12-01）
+ 
+ 测试程序集新增独立纯内存入口，覆盖一万／十万文件的平坦与 100 目录形态。十万文件两次运行中，占用汇总中位约 8–13 ms、逐目录排序约 12–23 ms；硬链接去重、未知占用、两种大小、排序和预取消检查通过。正式扫描未改；这些热内存数字不含原生句柄、目录枚举或 UI，不能当完整扫描耗时。当前不优化这段收尾算法，下一项若继续普通扫描方向应先测原生读取。[C104 记录](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 02ce29f..93f647c 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C105 自有目录普通扫描逐文件读取计量
++
++测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口仅创建本轮自有的一万文件平坦／100 目录夹具，用四次交替暖缓存样本分别量预枚举 `TryReadSnapshot`＋逐项核对和 `DiskScanner(1)` 完整扫描；每轮核身份、两种大小、链接、跳过、未知与预取消。两段**不可相减**或当作冷盘／用户目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md)
++
+ ## C104 普通扫描收尾阶段的纯合成计量
+ 
+ 测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-synthetic-finalization-timing`。入口在内存中预建一万／十万文件的平坦与 100 目录树，预热、换序各测四次，单列 `StorageMetrics.Calculate` 与同逻辑排序的墙钟和当前线程分配；检查硬链接、未知占用、两种大小、排序及预取消。它不读真实目录，不测枚举、句柄、VSS 或 UI。修改这段计量或生产汇总／排序时运行；测试镜像须跟随生产排序核对。[C104 记录](../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)
+diff --git a/iterations/2026-12-01-105-ordinary-native-timing/README.md b/iterations/2026-12-01-105-ordinary-native-timing/README.md
+new file mode 100644
+index 0000000..50f5b77
+--- /dev/null
++++ b/iterations/2026-12-01-105-ordinary-native-timing/README.md
+@@ -0,0 +1,24 @@
++# C105 普通扫描逐文件读取的自有目录计量
++
++日期：2026-12-01。基线：`3cad23e`。本轮仅在测试程序集增加独立、显式调用的计量入口；不改正式扫描、三策略、NTFS 快扫或界面，不读个人目录、不提权、无 VHD/VSS/raw，也不发布。
++
++## 方法与保护
++
++`DiskAtlas.Tests.dll --ordinary-native-timing` 在项目 `artifacts` 下新建本次唯一的自有目录，分别生成 10,000 文件平坦形态和 100 目录分布形态。每种含一个本轮创建的硬链接别名。测试先用 `DiskScanner(1)` 建基线，再预枚举文件及属性；预热后交替运行四次“`NativeStorage.TryReadSnapshot`＋逐项与基线核对”和四次同目录的 `DiskScanner(1).Scan` 完整扫描。前者不含枚举、建树、汇总、排序或 UI，且计时中包含逐项核对；两段不是可相减的独立分项。
++
++每次完整扫描核对文件数、身份、逻辑大小、实际占用、链接数、硬链接只计一次、未知占用／跳过为零和结果一致；预取消单独检查。只打印固定形态、数量、四样本最小／中位／最大墙钟及通过状态，不输出目录路径、文件名或对象身份。测试结束前核对唯一目录在 `artifacts` 内、归属标记及无重解析点，再递归删除；标记未写成时只清理经确认的空目录。
++
++## 本机结果与判断
++
++| 自有合成目录 | 预枚举读取＋核对中位，两次运行 | 完整单路扫描中位，两次运行 |
++| --- | ---: | ---: |
++| 10,000 文件平坦 | 291.15／302.25 ms | 296.10／320.39 ms |
++| 10,000 文件／100 目录 | 279.13／296.85 ms | 299.17／320.88 ms |
++
++每次运行、每种形态只有四个预热后的本机暖缓存样本。两个区间接近，表明逐文件打开与权威元信息核对**值得作为后续优化评审对象**；并不能从两项相减推算枚举或收尾成本，也不能外推到个人盘、冷盘或整盘扫描。C104 已发现此规模的纯树收尾很小，但两轮形态与测量口径不同，同样不能把它们拼成严格产品分段报告。
++
++**决定：不直接省略句柄、改用枚举提示大小，亦不把高速并发自动扩到其他模式。** 若继续提速，先给保留每叶身份、两种大小、硬链接、压缩／稀疏、权限、取消与失败恢复的具体方案和同条件可比验收，再决定是否改生产代码；历史高速模式收益不稳问题继续按原优先级保留。
++
++## 验证、限制与收尾
++
++测试项目 Release 构建零警告、零错误；新入口两组四样本及正确性／预取消通过。`artifacts` 下无本轮 `ordinary-native-*` 目录残留；未保存逐项结果或新增报告文件。归档只含汇总和源代码差异。未运行完整 UI 或 Windows 10 专项，因为本轮不改产品路径。
+diff --git a/tests/OrdinaryNativeTiming.cs b/tests/OrdinaryNativeTiming.cs
+new file mode 100644
+index 0000000..21af06b
+--- /dev/null
++++ b/tests/OrdinaryNativeTiming.cs
+@@ -0,0 +1,203 @@
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text.Json;
++
++namespace DiskAtlas;
++
++// Test-apphost-only read-only measurement over files this invocation creates.
++// Read-and-verify time excludes enumeration; full-scan time includes the whole scanner.
++internal static class OrdinaryNativeTiming
++{
++    private const int FilesPerShape = 10_000;
++    private const string OwnerMarker = "AsukaLensOrdinaryNativeTiming-v1";
++
++    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
++    private static extern bool CreateHardLinkW(string link, string existing, IntPtr reserved);
++
++    internal static int Run()
++    {
++        string workspace = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
++        Require(File.Exists(Path.Combine(workspace, "DiskAtlas.csproj")));
++        string artifacts = Path.GetFullPath(Path.Combine(workspace, "artifacts"));
++        Directory.CreateDirectory(artifacts);
++        Require((File.GetAttributes(workspace) & FileAttributes.ReparsePoint) == 0 &&
++            (File.GetAttributes(artifacts) & FileAttributes.ReparsePoint) == 0);
++        string fixture = Path.GetFullPath(Path.Combine(artifacts, "ordinary-native-" + Guid.NewGuid().ToString("N")));
++        Require(Path.GetDirectoryName(fixture)!.Equals(artifacts, StringComparison.OrdinalIgnoreCase));
++        Require(!Directory.Exists(fixture) && !File.Exists(fixture));
++        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(4));
++        bool created = false, owned = false;
++        try
++        {
++            Directory.CreateDirectory(fixture);
++            created = true;
++            File.WriteAllText(Path.Combine(fixture, ".owner"), OwnerMarker);
++            owned = true;
++            foreach (string shape in new[] { "flat", "distributed" })
++            {
++                var dataset = CreateDataset(Path.Combine(fixture, shape), shape == "distributed", deadline.Token);
++                VerifyCancellation(dataset);
++                // Baseline and both warmups are outside timed samples.
++                var baseline = Scan(dataset, deadline.Token);
++                VerifyScan(baseline);
++                var expected = Facts(baseline);
++                var files = Preenumerate(baseline);
++                ReadAll(files, deadline.Token);
++                var warmScan = Scan(dataset, deadline.Token);
++                VerifyScan(warmScan);
++                Verify(Facts(warmScan), expected);
++
++                var native = new List<double>(4);
++                var complete = new List<double>(4);
++                bool[] order = shape == "flat"
++                    ? [true, false, false, true, true, false, false, true]
++                    : [false, true, true, false, false, true, true, false];
++                foreach (bool nativeFirst in order)
++                {
++                    deadline.Token.ThrowIfCancellationRequested();
++                    long start = Stopwatch.GetTimestamp();
++                    ScanResult? scanned = null;
++                    if (nativeFirst) ReadAll(files, deadline.Token);
++                    else scanned = Scan(dataset, deadline.Token);
++                    double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
++                    // Full-scan result checks are outside the timed call.
++                    if (nativeFirst) native.Add(elapsed);
++                    else { VerifyScan(scanned!); Verify(Facts(scanned!), expected); complete.Add(elapsed); }
++                }
++                Require(native.Count == 4 && complete.Count == 4);
++                native.Sort(); complete.Sort();
++                Console.WriteLine(JsonSerializer.Serialize(new
++                {
++                    shape, files = FilesPerShape, samples = 4,
++                    read_verify_ms_min = native[0], read_verify_ms_median = Median(native), read_verify_ms_max = native[^1],
++                    full_ms_min = complete[0], full_ms_median = Median(complete), full_ms_max = complete[^1],
++                    passed = true
++                }));
++            }
++            return 0;
++        }
++        finally
++        {
++            if (owned) CleanupOwned(artifacts, fixture);
++            else if (created && Directory.Exists(fixture) &&
++                Path.GetDirectoryName(Path.GetFullPath(fixture))!.Equals(artifacts, StringComparison.OrdinalIgnoreCase) &&
++                (File.GetAttributes(fixture) & FileAttributes.ReparsePoint) == 0 &&
++                !Directory.EnumerateFileSystemEntries(fixture).Any())
++                Directory.Delete(fixture);
++        }
++    }
++
++    private static string CreateDataset(string root, bool distributed, CancellationToken token)
++    {
++        Directory.CreateDirectory(root);
++        string[] directories;
++        if (distributed)
++        {
++            directories = Enumerable.Range(0, 100).Select(i => Path.Combine(root, $"folder-{i:D3}")).ToArray();
++            foreach (string directory in directories) Directory.CreateDirectory(directory);
++        }
++        else directories = [root];
++        for (int index = 0; index < FilesPerShape - 1; index++)
++        {
++            if ((index & 255) == 0) token.ThrowIfCancellationRequested();
++            string path = Path.Combine(directories[index % directories.Length], $"file-{index:D5}.bin");
++            File.WriteAllBytes(path, new byte[(index * 31) % 512 + 1]);
++        }
++        string original = Path.Combine(directories[0], "file-00000.bin");
++        string alias = Path.Combine(directories[^1], "alias.bin");
++        Require(CreateHardLinkW(alias, original, IntPtr.Zero));
++        return root;
++    }
++
++    private static ScanResult Scan(string path, CancellationToken token) =>
++        new DiskScanner(1).Scan(path, null, token);
++
++    private static void VerifyScan(ScanResult result)
++    {
++        Require(result.Skipped == 0 && result.AllocationIssues.Count == 0 &&
++            result.Root.FileCount == FilesPerShape && result.Root.UnknownAllocationFiles == 0 &&
++            !result.Root.Incomplete);
++        var entries = result.Root.Descendants().Where(e => !e.IsDirectory).ToArray();
++        Require(entries.Length == FilesPerShape && entries.All(e => e.Storage != null));
++        var aliases = entries.Where(e => e.Name is "file-00000.bin" or "alias.bin").ToArray();
++        Require(aliases.Length == 2 && aliases[0].Storage!.Identity == aliases[1].Storage!.Identity &&
++            aliases.All(e => e.Storage!.LinkCount == 2) &&
++            aliases.Sum(e => e.AllocatedSize) == aliases[0].Storage!.AllocatedBytes &&
++            aliases.Count(e => e.SharedAllocation) == 1);
++        long uniqueAllocation = 0;
++        var identities = new HashSet<FileIdentity>();
++        foreach (var entry in entries)
++            if (identities.Add(entry.Storage!.Identity)) uniqueAllocation += entry.Storage.AllocatedBytes;
++        Require(result.Root.AllocatedSize == uniqueAllocation &&
++            result.Root.Size == entries.Sum(e => e.Size));
++    }
++
++    private static (string Path, FileAttributes Attributes, FileStorageInfo Storage)[] Preenumerate(ScanResult baseline) =>
++        baseline.Root.Descendants().Where(e => !e.IsDirectory)
++            .Select(e => (e.Path, File.GetAttributes(e.Path), e.Storage!)).ToArray();
++
++    private static void ReadAll((string Path, FileAttributes Attributes, FileStorageInfo Storage)[] files,
++        CancellationToken token)
++    {
++        int count = 0;
++        foreach (var file in files)
++        {
++            if ((count++ & 255) == 0) token.ThrowIfCancellationRequested();
++            Require(NativeStorage.TryReadSnapshot(file.Path, false, file.Attributes, out var snapshot, out _) &&
++                snapshot.Matches(file.Storage));
++        }
++        Require(count == FilesPerShape);
++    }
++
++    private readonly record struct EntryFact(string Relative, bool Directory, FileIdentity Identity,
++        long Logical, long Allocated, uint Links, bool Shared, long Files, long Folders,
++        long Unknown, bool Incomplete);
++
++    private static EntryFact[] Facts(ScanResult result) =>
++        result.Root.Descendants().Prepend(result.Root)
++            .Select(e => new EntryFact(Path.GetRelativePath(result.Root.Path, e.Path), e.IsDirectory,
++                e.Storage?.Identity ?? default, e.Size, e.AllocatedSize, e.Storage?.LinkCount ?? 0,
++                e.SharedAllocation, e.FileCount, e.FolderCount, e.UnknownAllocationFiles, e.Incomplete))
++            .OrderBy(e => e.Relative, StringComparer.OrdinalIgnoreCase).ToArray();
++
++    private static void Verify(EntryFact[] observed, EntryFact[] expected)
++    {
++        Require(observed.Length == expected.Length);
++        for (int i = 0; i < observed.Length; i++) Require(observed[i] == expected[i]);
++    }
++
++    private static void VerifyCancellation(string root)
++    {
++        using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
++        try { _ = new DiskScanner(1).Scan(root, null, cancelled.Token); }
++        catch (OperationCanceledException) { return; }
++        throw new InvalidOperationException("SyntheticNativeCancellation");
++    }
++
++    private static void CleanupOwned(string artifacts, string fixture)
++    {
++        string fullArtifacts = Path.GetFullPath(artifacts);
++        string fullFixture = Path.GetFullPath(fixture);
++        Require(Path.GetDirectoryName(fullFixture)!.Equals(fullArtifacts, StringComparison.OrdinalIgnoreCase) &&
++            Path.GetFileName(fullFixture).StartsWith("ordinary-native-", StringComparison.Ordinal) &&
++            File.ReadAllText(Path.Combine(fullFixture, ".owner")) == OwnerMarker);
++        Require((File.GetAttributes(fullArtifacts) & FileAttributes.ReparsePoint) == 0);
++        Require((File.GetAttributes(fullFixture) & FileAttributes.ReparsePoint) == 0);
++        var directories = new Stack<string>();
++        directories.Push(fullFixture);
++        while (directories.TryPop(out string? directory))
++            foreach (string entry in Directory.EnumerateFileSystemEntries(directory))
++            {
++                FileAttributes attributes = File.GetAttributes(entry);
++                Require((attributes & FileAttributes.ReparsePoint) == 0);
++                if ((attributes & FileAttributes.Directory) != 0) directories.Push(entry);
++            }
++        Directory.Delete(fullFixture, recursive: true);
++    }
++
++    private static double Median(List<double> sorted) => (sorted[1] + sorted[2]) / 2;
++    private static void Require(bool valid)
++    {
++        if (!valid) throw new InvalidOperationException("SyntheticNativeTiming");
++    }
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 416b3ff..75ab79f 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -301,6 +301,12 @@ if (args.Length > 0 && args[0] == "--ordinary-synthetic-finalization-timing")
+     try { return OrdinarySyntheticFinalizationTiming.Run(); }
+     catch { Console.Error.WriteLine("FAIL synthetic finalization; no private details emitted"); return 1; }
+ }
++if (args.Length > 0 && args[0] == "--ordinary-native-timing")
++{
++    if (args.Length != 1) { Console.Error.WriteLine("FAIL ordinary native timing arguments"); return 1; }
++    try { return OrdinaryNativeTiming.Run(); }
++    catch { Console.Error.WriteLine("FAIL ordinary native timing; no private details emitted"); return 1; }
++}
+ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
+ {
+     if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic pipeline arguments"); return 1; }
