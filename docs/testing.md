@@ -46,6 +46,10 @@ C73 的四轮入口为 `DiskAtlas.Tests.exe --ntfs-namespace-ancestor-balanced-l
 
 专项入口见本页的[通用回归](#构建与通用回归)、[界面专项](#界面与磁盘活动专项入口)以及[项目任务索引](../AGENTS.md#按任务读取的规则)。
 
+## C90 主窗分隔条兼容检查
+
+`--splitter-layout-tests` 与 `--splitter-layout-tests --dpi-96` 在独立可见测试窗中核对两面板初始尺寸、按比例缩放、鼠标拖动、键盘调整、横向布局、最小尺寸与关闭释放；不会读取目录或创建快照。修改主窗分隔控件时，还需跑两档 `--workspace-layout-tests`、`--split-panel-background-tests`、`--composition-tests --ui-regression` 和 `--ntfs-product-timing-tests`，并按受影响范围核对背景像素、缩放与 C57/C55 回退。完整 UI 通过不等于当前桌面会话的独立合成层专项通过；失败要分开记录。[原因与边界](winforms-splitcontainer-gdi.md)
+
 ## C68 完整主窗NTFS计时
 
 `--ntfs-product-timing-tests`运行固定时间/白名单/容量/资源所有权与两次自有小目录真实MainForm检查，不访问raw/VSS。保留`--ntfs-personal-timing-tests`及bridge/coordinator/wire回归。实际`DiskAtlas.Tests.exe --ntfs-personal-timing-ui`必须使用测试apphost、stdin顺序/目录和当轮真实权限；旧无UI入口不混入同组。仅一对为诊断，不可比立即终止结论，无DWM、物理IO或独立人工UAC时间保证。使用与公开证据边界见[工具说明](ntfs-product-timing.md)。

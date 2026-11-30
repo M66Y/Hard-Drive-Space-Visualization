@@ -1,5 +1,6 @@
 # 影响后续开发的决定
 
+- 2026-11-30 C90：不用吞掉 `.NET 10` 原生 `SplitContainer` 布局中抛出的 GDI 异常，也不为此升级到预览版运行时。空白原生控件同样失败且提前缩放无效，主界面唯一分隔处采用自有双面板与正常绘制，保留比例/拖动/背景；主窗计时恢复。当前 DPI 的独立 C57/DIB 专项仍有失败，另列环境与资源复核，不能因完整 UI 回归通过就隐去。依据 docs/winforms-splitcontainer-gdi.md、iterations/2026-11-30-90-splitter-gdi-compat/。
 - 2026-11-30 C88：紧凑候选的第一 Node 帧中途 I/O 错误／取消与合成 worker 峰值门已通过；旧计时入口不因资源字段不可取得而失败。仍只保留测试入口，因为峰值包括启动/夹具且真实快扫的 VSS、补查、权限和发布未测，C80 普通扫描领先仍有效。后续先保障主窗计时兼容，再另定隔离卷端到端对照，绝不把合成资源差额当产品承诺。依据 docs/ntfs-compact-boundary-checks.md、iterations/2026-11-30-88-ntfs-compact-boundaries/。
 - 2026-11-30 C87：用 C83 原私有管道和读端比较旧写入前校验与 C85 平面候选，十万文件两组完整交付方向一致、约 5%–9% 改善，小规模方向较弱。保持候选仅测试可选，因为缺真实快照、权限、补查、界面和资源峰值；不能用单段合成结果推翻 C80 普通扫描更快。先补中途失败及资源门槛，再另行确定隔离卷范围。依据 docs/ntfs-compact-streaming-comparison.md、iterations/2026-11-30-87-ntfs-compact-streaming/。
 - 2026-11-30 C86：64 KiB 写入合并虽使十万文件底层 Write 3134→134，但两次换序的完整交付一快一慢，一万文件明显退化，按预设门槛不采纳。紧凑预验在十万文件纯内存写入两组有耗时与分配量收益，小样本方向不稳；先做测试专用同管道对照，不改变默认快扫。理由是调用次数或单段收益不能替代用户端到端等待与可靠失败语义。见 docs/ntfs-bounded-pipe-candidate-plan.md、docs/ntfs-compact-preflight-plan.md。

@@ -686,10 +686,19 @@ internal sealed class WallpaperGrid : DataGridView
     }
 }
 
-internal sealed class WallpaperSplitContainer : SplitContainer
+internal sealed class WallpaperSplitterPanel : Panel
+{
+    internal WallpaperSplitterPanel() => BackColor = Color.Transparent;
+}
+
+// A two-panel splitter owned by the application. WinForms 10 SplitContainer
+// paints its splitter synchronously during layout; a transient GDI failure in
+// that private paint aborts the rest of the panel layout. This control keeps
+// the same geometry and input behavior but paints only through normal WM_PAINT.
+internal sealed class WallpaperSplitContainer : Panel
 {
     // The experiment is instance-scoped and off in the normal application.
-    // Observation deliberately wraps the actual SplitterPanel message path:
+    // Observation deliberately wraps the owned transparent panel message path:
     // the counts below distinguish a parent paint invoked during its erase
     // from an unrelated paint elsewhere in the window.
     internal enum PanelBackgroundMode { Disabled, Observe, DirectWallpaper }
@@ -699,6 +708,90 @@ internal sealed class WallpaperSplitContainer : SplitContainer
     private PanelBackgroundWindow[]? panelBackgroundWindows;
     private readonly long[,] panelBackgroundCounts = new long[2, 6];
     private int panelEraseSource = -1;
+    private int splitterWidth = 4, panel1MinSize = 25, panel2MinSize = 25;
+    private int splitterDistance = 50;
+    private double splitterRatio = .5;
+    private bool arranging, dragging;
+    private int dragOffset;
+    private Orientation orientation = Orientation.Vertical;
+    internal WallpaperSplitterPanel Panel1 { get; } = new();
+    internal WallpaperSplitterPanel Panel2 { get; } = new();
+    internal Rectangle SplitterRectangle => orientation == Orientation.Vertical
+        ? new Rectangle(splitterDistance, 0, splitterWidth, ClientSize.Height)
+        : new Rectangle(0, splitterDistance, ClientSize.Width, splitterWidth);
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal int SplitterDistance
+    {
+        get => splitterDistance;
+        set
+        {
+            splitterDistance = ClampDistance(value);
+            splitterRatio = AxisLength > 0 ? (double)splitterDistance / AxisLength : .5;
+            ArrangePanels();
+        }
+    }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal int SplitterWidth
+    {
+        get => splitterWidth;
+        set { splitterWidth = Math.Max(1, value); ArrangePanels(); }
+    }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal int Panel1MinSize
+    {
+        get => panel1MinSize;
+        set { panel1MinSize = Math.Max(0, value); ArrangePanels(); }
+    }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal int Panel2MinSize
+    {
+        get => panel2MinSize;
+        set { panel2MinSize = Math.Max(0, value); ArrangePanels(); }
+    }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Orientation Orientation
+    {
+        get => orientation;
+        set
+        {
+            if (orientation == value) return;
+            orientation = value;
+            Cursor = value == Orientation.Vertical ? Cursors.VSplit : Cursors.HSplit;
+            ArrangePanels();
+        }
+    }
+    private int AxisLength => orientation == Orientation.Vertical ? ClientSize.Width : ClientSize.Height;
+    private int ClampDistance(int value)
+    {
+        int available = Math.Max(0, AxisLength - splitterWidth);
+        int minimum = Math.Min(panel1MinSize, available);
+        int maximum = Math.Max(minimum, available - panel2MinSize);
+        return Math.Clamp(value, minimum, maximum);
+    }
+    private void ArrangePanels()
+    {
+        if (arranging || IsDisposed) return;
+        arranging = true;
+        try
+        {
+            int length = AxisLength;
+            splitterDistance = ClampDistance((int)Math.Round(length * splitterRatio));
+            if (orientation == Orientation.Vertical)
+            {
+                Panel1.Bounds = new Rectangle(0, 0, splitterDistance, ClientSize.Height);
+                Panel2.Bounds = new Rectangle(splitterDistance + splitterWidth, 0,
+                    Math.Max(0, ClientSize.Width - splitterDistance - splitterWidth), ClientSize.Height);
+            }
+            else
+            {
+                Panel1.Bounds = new Rectangle(0, 0, ClientSize.Width, splitterDistance);
+                Panel2.Bounds = new Rectangle(0, splitterDistance + splitterWidth,
+                    ClientSize.Width, Math.Max(0, ClientSize.Height - splitterDistance - splitterWidth));
+            }
+            Invalidate(SplitterRectangle);
+        }
+        finally { arranging = false; }
+    }
 
     internal PanelBackgroundMode BackgroundExperimentMode => panelBackgroundMode;
     internal void ConfigurePanelBackgroundExperiment(PanelBackgroundMode mode)
@@ -752,8 +845,66 @@ internal sealed class WallpaperSplitContainer : SplitContainer
         // Include AllPaintingInWmPaint so native background erases do not
         // redraw the wallpaper before the buffered paint draws it again.
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
-        Panel1.BackColor = Color.Transparent;
-        Panel2.BackColor = Color.Transparent;
+        TabStop = true;
+        AccessibleRole = AccessibleRole.Separator;
+        AccessibleName = "调整空间分布和文件列表宽度";
+        Cursor = Cursors.VSplit;
+        Controls.Add(Panel1);
+        Controls.Add(Panel2);
+        ArrangePanels();
+    }
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        ArrangePanels();
+    }
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        ArrangePanels();
+    }
+    protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
+    {
+        base.ScaleControl(factor, specified);
+        float axisScale = orientation == Orientation.Vertical ? factor.Width : factor.Height;
+        splitterWidth = Math.Max(1, (int)Math.Round(splitterWidth * axisScale));
+        panel1MinSize = Math.Max(0, (int)Math.Round(panel1MinSize * axisScale));
+        panel2MinSize = Math.Max(0, (int)Math.Round(panel2MinSize * axisScale));
+        ArrangePanels();
+    }
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.Button != MouseButtons.Left || !SplitterRectangle.Contains(e.Location)) return;
+        Focus();
+        dragOffset = (orientation == Orientation.Vertical ? e.X : e.Y) - splitterDistance;
+        dragging = Capture = true;
+    }
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (!dragging) return;
+        SplitterDistance = (orientation == Orientation.Vertical ? e.X : e.Y) - dragOffset;
+    }
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (e.Button == MouseButtons.Left) StopDrag();
+    }
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        dragging = false;
+    }
+    private void StopDrag() { dragging = false; Capture = false; }
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        int step = e.Control ? 10 : 1;
+        int delta = orientation == Orientation.Vertical
+            ? e.KeyCode == Keys.Left ? -step : e.KeyCode == Keys.Right ? step : 0
+            : e.KeyCode == Keys.Up ? -step : e.KeyCode == Keys.Down ? step : 0;
+        if (delta != 0) { SplitterDistance += delta; e.Handled = true; }
+        base.OnKeyDown(e);
     }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
@@ -776,7 +927,7 @@ internal sealed class WallpaperSplitContainer : SplitContainer
             Wallpaper.Paint(this, e.Graphics);
         }
         finally { e.Graphics.Restore(saved); }
-        if (Focused && ShowFocusCues && !IsSplitterFixed)
+        if (Focused && ShowFocusCues)
         {
             var focus = SplitterRectangle;
             focus.Inflate(-1, -1);
@@ -800,9 +951,9 @@ internal sealed class WallpaperSplitContainer : SplitContainer
     private sealed class PanelBackgroundWindow : NativeWindow, IDisposable
     {
         private readonly WallpaperSplitContainer owner;
-        private readonly SplitterPanel panel;
+        private readonly Panel panel;
         private readonly int index;
-        internal PanelBackgroundWindow(WallpaperSplitContainer owner, SplitterPanel panel, int index)
+        internal PanelBackgroundWindow(WallpaperSplitContainer owner, Panel panel, int index)
         {
             this.owner = owner; this.panel = panel; this.index = index;
             try

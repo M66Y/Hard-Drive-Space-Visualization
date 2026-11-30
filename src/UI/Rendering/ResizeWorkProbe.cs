@@ -25,7 +25,7 @@ internal sealed class ResizeWorkProbe
     internal static Scope Measure(Work work) => Current is { } probe && work != Work.None ? new(probe,work) : default;
     internal static WallpaperScope MeasureWallpaper(Control control, int wash) => Current is { } probe
         ? new(probe, control switch { Form => 0, WallpaperTable => 1, WallpaperSplitContainer => 2,
-            SplitterPanel => 3, WallpaperGrid => 4, TreemapControl => 5, _ => 6 }, Math.Clamp(wash,0,255)) : default;
+            WallpaperSplitterPanel => 3, WallpaperGrid => 4, TreemapControl => 5, _ => 6 }, Math.Clamp(wash,0,255)) : default;
     internal static void RasterMiss(Size size)
     {
         if(Current is not { } probe)return;

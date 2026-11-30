@@ -1,6 +1,9 @@
 using DiskAtlas;
 using System.Drawing;
 
+if(args.Length is 1 or 2 && args[0]=="--splitter-layout-tests")
+    return SplitterLayoutTests.Run(args.Contains("--dpi-96"));
+
 if(args.Contains("--stage-three-model-tests")) return StageThreeModelTests.Run();
 if(args.Contains("--stage-three-ui-tests")) return StageThreeUiTests.Run(args.Contains("--dpi-96"));
 if(args.Contains("--scroll-frame-tests")) return ScrollFrameConsistencyTests.Run(args.Contains("--dpi-96"), args.Contains("--display-variants"));

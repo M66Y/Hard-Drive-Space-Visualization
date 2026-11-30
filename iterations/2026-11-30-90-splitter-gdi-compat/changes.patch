@@ -1,0 +1,480 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index aedfaf5..7180925 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++# C90 接续（2026-11-30）
++
++基线 `c0a927f`，C90 主窗 GDI 兼容修复与本机验证已完成。自有双面板分隔控件替代主界面唯一原生 `SplitContainer`，原生空白对照和提前缩放均失败；主窗计时 34 项、分隔几何两档、工作区布局两档、完整 UI 回归两档已通过。当前 DPI 的独立 C57 合成层与 DIB 专项失败，96 DPI 通过；正常软件保留 C55 回退，后续单独查，不计入 NTFS 故障。受影响源码、测试、文档与 C90 归档属本轮；提交/推送以实际 Git 状态为准。未读个人卷、未建 VHD/VSS、未提权或发布。下一步在新授权范围内做隔离盘端到端对照，不把合成提速外推。
++
+ # C89 接续（2026-11-30）
+ 
+ 本轮 C84–C88 五个本地提交已在 fetch 确认远端无新进展后非强推同步到 main，最新已推 `f4780ae`。C89 正进行纯合成接收端断开、阶段合同和主窗异常定位归档；提交／推送以收尾实查为准。十万文件接收端读到首字节后主动断连，候选 writer 按预期失败且不输出完成样本。纯合成阶段合同不测 VSS 清理。临时测试开关让 WinForms GDI 异常即时打印，与 C84 同栈，已撤回；产品尚未修复。未读个人卷、未建 VHD/VSS、未打包。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 3176856..6d65b3d 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-11-30 C90：不用吞掉 `.NET 10` 原生 `SplitContainer` 布局中抛出的 GDI 异常，也不为此升级到预览版运行时。空白原生控件同样失败且提前缩放无效，主界面唯一分隔处采用自有双面板与正常绘制，保留比例/拖动/背景；主窗计时恢复。当前 DPI 的独立 C57/DIB 专项仍有失败，另列环境与资源复核，不能因完整 UI 回归通过就隐去。依据 docs/winforms-splitcontainer-gdi.md、iterations/2026-11-30-90-splitter-gdi-compat/。
+ - 2026-11-30 C88：紧凑候选的第一 Node 帧中途 I/O 错误／取消与合成 worker 峰值门已通过；旧计时入口不因资源字段不可取得而失败。仍只保留测试入口，因为峰值包括启动/夹具且真实快扫的 VSS、补查、权限和发布未测，C80 普通扫描领先仍有效。后续先保障主窗计时兼容，再另定隔离卷端到端对照，绝不把合成资源差额当产品承诺。依据 docs/ntfs-compact-boundary-checks.md、iterations/2026-11-30-88-ntfs-compact-boundaries/。
+ - 2026-11-30 C87：用 C83 原私有管道和读端比较旧写入前校验与 C85 平面候选，十万文件两组完整交付方向一致、约 5%–9% 改善，小规模方向较弱。保持候选仅测试可选，因为缺真实快照、权限、补查、界面和资源峰值；不能用单段合成结果推翻 C80 普通扫描更快。先补中途失败及资源门槛，再另行确定隔离卷范围。依据 docs/ntfs-compact-streaming-comparison.md、iterations/2026-11-30-87-ntfs-compact-streaming/。
+ - 2026-11-30 C86：64 KiB 写入合并虽使十万文件底层 Write 3134→134，但两次换序的完整交付一快一慢，一万文件明显退化，按预设门槛不采纳。紧凑预验在十万文件纯内存写入两组有耗时与分配量收益，小样本方向不稳；先做测试专用同管道对照，不改变默认快扫。理由是调用次数或单段收益不能替代用户端到端等待与可靠失败语义。见 docs/ntfs-bounded-pipe-candidate-plan.md、docs/ntfs-compact-preflight-plan.md。
+diff --git a/Wallpaper.cs b/Wallpaper.cs
+index 1c2a269..aaa9525 100644
+--- a/Wallpaper.cs
++++ b/Wallpaper.cs
+@@ -686,10 +686,19 @@ internal sealed class WallpaperGrid : DataGridView
+     }
+ }
+ 
+-internal sealed class WallpaperSplitContainer : SplitContainer
++internal sealed class WallpaperSplitterPanel : Panel
++{
++    internal WallpaperSplitterPanel() => BackColor = Color.Transparent;
++}
++
++// A two-panel splitter owned by the application. WinForms 10 SplitContainer
++// paints its splitter synchronously during layout; a transient GDI failure in
++// that private paint aborts the rest of the panel layout. This control keeps
++// the same geometry and input behavior but paints only through normal WM_PAINT.
++internal sealed class WallpaperSplitContainer : Panel
+ {
+     // The experiment is instance-scoped and off in the normal application.
+-    // Observation deliberately wraps the actual SplitterPanel message path:
++    // Observation deliberately wraps the owned transparent panel message path:
+     // the counts below distinguish a parent paint invoked during its erase
+     // from an unrelated paint elsewhere in the window.
+     internal enum PanelBackgroundMode { Disabled, Observe, DirectWallpaper }
+@@ -699,6 +708,90 @@ internal sealed class WallpaperSplitContainer : SplitContainer
+     private PanelBackgroundWindow[]? panelBackgroundWindows;
+     private readonly long[,] panelBackgroundCounts = new long[2, 6];
+     private int panelEraseSource = -1;
++    private int splitterWidth = 4, panel1MinSize = 25, panel2MinSize = 25;
++    private int splitterDistance = 50;
++    private double splitterRatio = .5;
++    private bool arranging, dragging;
++    private int dragOffset;
++    private Orientation orientation = Orientation.Vertical;
++    internal WallpaperSplitterPanel Panel1 { get; } = new();
++    internal WallpaperSplitterPanel Panel2 { get; } = new();
++    internal Rectangle SplitterRectangle => orientation == Orientation.Vertical
++        ? new Rectangle(splitterDistance, 0, splitterWidth, ClientSize.Height)
++        : new Rectangle(0, splitterDistance, ClientSize.Width, splitterWidth);
++    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
++    internal int SplitterDistance
++    {
++        get => splitterDistance;
++        set
++        {
++            splitterDistance = ClampDistance(value);
++            splitterRatio = AxisLength > 0 ? (double)splitterDistance / AxisLength : .5;
++            ArrangePanels();
++        }
++    }
++    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
++    internal int SplitterWidth
++    {
++        get => splitterWidth;
++        set { splitterWidth = Math.Max(1, value); ArrangePanels(); }
++    }
++    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
++    internal int Panel1MinSize
++    {
++        get => panel1MinSize;
++        set { panel1MinSize = Math.Max(0, value); ArrangePanels(); }
++    }
++    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
++    internal int Panel2MinSize
++    {
++        get => panel2MinSize;
++        set { panel2MinSize = Math.Max(0, value); ArrangePanels(); }
++    }
++    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
++    internal Orientation Orientation
++    {
++        get => orientation;
++        set
++        {
++            if (orientation == value) return;
++            orientation = value;
++            Cursor = value == Orientation.Vertical ? Cursors.VSplit : Cursors.HSplit;
++            ArrangePanels();
++        }
++    }
++    private int AxisLength => orientation == Orientation.Vertical ? ClientSize.Width : ClientSize.Height;
++    private int ClampDistance(int value)
++    {
++        int available = Math.Max(0, AxisLength - splitterWidth);
++        int minimum = Math.Min(panel1MinSize, available);
++        int maximum = Math.Max(minimum, available - panel2MinSize);
++        return Math.Clamp(value, minimum, maximum);
++    }
++    private void ArrangePanels()
++    {
++        if (arranging || IsDisposed) return;
++        arranging = true;
++        try
++        {
++            int length = AxisLength;
++            splitterDistance = ClampDistance((int)Math.Round(length * splitterRatio));
++            if (orientation == Orientation.Vertical)
++            {
++                Panel1.Bounds = new Rectangle(0, 0, splitterDistance, ClientSize.Height);
++                Panel2.Bounds = new Rectangle(splitterDistance + splitterWidth, 0,
++                    Math.Max(0, ClientSize.Width - splitterDistance - splitterWidth), ClientSize.Height);
++            }
++            else
++            {
++                Panel1.Bounds = new Rectangle(0, 0, ClientSize.Width, splitterDistance);
++                Panel2.Bounds = new Rectangle(0, splitterDistance + splitterWidth,
++                    ClientSize.Width, Math.Max(0, ClientSize.Height - splitterDistance - splitterWidth));
++            }
++            Invalidate(SplitterRectangle);
++        }
++        finally { arranging = false; }
++    }
+ 
+     internal PanelBackgroundMode BackgroundExperimentMode => panelBackgroundMode;
+     internal void ConfigurePanelBackgroundExperiment(PanelBackgroundMode mode)
+@@ -752,8 +845,66 @@ internal sealed class WallpaperSplitContainer : SplitContainer
+         // Include AllPaintingInWmPaint so native background erases do not
+         // redraw the wallpaper before the buffered paint draws it again.
+         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
+-        Panel1.BackColor = Color.Transparent;
+-        Panel2.BackColor = Color.Transparent;
++        TabStop = true;
++        AccessibleRole = AccessibleRole.Separator;
++        AccessibleName = "调整空间分布和文件列表宽度";
++        Cursor = Cursors.VSplit;
++        Controls.Add(Panel1);
++        Controls.Add(Panel2);
++        ArrangePanels();
++    }
++    protected override void OnLayout(LayoutEventArgs e)
++    {
++        base.OnLayout(e);
++        ArrangePanels();
++    }
++    protected override void OnSizeChanged(EventArgs e)
++    {
++        base.OnSizeChanged(e);
++        ArrangePanels();
++    }
++    protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
++    {
++        base.ScaleControl(factor, specified);
++        float axisScale = orientation == Orientation.Vertical ? factor.Width : factor.Height;
++        splitterWidth = Math.Max(1, (int)Math.Round(splitterWidth * axisScale));
++        panel1MinSize = Math.Max(0, (int)Math.Round(panel1MinSize * axisScale));
++        panel2MinSize = Math.Max(0, (int)Math.Round(panel2MinSize * axisScale));
++        ArrangePanels();
++    }
++    protected override void OnMouseDown(MouseEventArgs e)
++    {
++        base.OnMouseDown(e);
++        if (e.Button != MouseButtons.Left || !SplitterRectangle.Contains(e.Location)) return;
++        Focus();
++        dragOffset = (orientation == Orientation.Vertical ? e.X : e.Y) - splitterDistance;
++        dragging = Capture = true;
++    }
++    protected override void OnMouseMove(MouseEventArgs e)
++    {
++        base.OnMouseMove(e);
++        if (!dragging) return;
++        SplitterDistance = (orientation == Orientation.Vertical ? e.X : e.Y) - dragOffset;
++    }
++    protected override void OnMouseUp(MouseEventArgs e)
++    {
++        base.OnMouseUp(e);
++        if (e.Button == MouseButtons.Left) StopDrag();
++    }
++    protected override void OnMouseCaptureChanged(EventArgs e)
++    {
++        base.OnMouseCaptureChanged(e);
++        dragging = false;
++    }
++    private void StopDrag() { dragging = false; Capture = false; }
++    protected override void OnKeyDown(KeyEventArgs e)
++    {
++        int step = e.Control ? 10 : 1;
++        int delta = orientation == Orientation.Vertical
++            ? e.KeyCode == Keys.Left ? -step : e.KeyCode == Keys.Right ? step : 0
++            : e.KeyCode == Keys.Up ? -step : e.KeyCode == Keys.Down ? step : 0;
++        if (delta != 0) { SplitterDistance += delta; e.Handled = true; }
++        base.OnKeyDown(e);
+     }
+     protected override void OnPaintBackground(PaintEventArgs e)
+     {
+@@ -776,7 +927,7 @@ internal sealed class WallpaperSplitContainer : SplitContainer
+             Wallpaper.Paint(this, e.Graphics);
+         }
+         finally { e.Graphics.Restore(saved); }
+-        if (Focused && ShowFocusCues && !IsSplitterFixed)
++        if (Focused && ShowFocusCues)
+         {
+             var focus = SplitterRectangle;
+             focus.Inflate(-1, -1);
+@@ -800,9 +951,9 @@ internal sealed class WallpaperSplitContainer : SplitContainer
+     private sealed class PanelBackgroundWindow : NativeWindow, IDisposable
+     {
+         private readonly WallpaperSplitContainer owner;
+-        private readonly SplitterPanel panel;
++        private readonly Panel panel;
+         private readonly int index;
+-        internal PanelBackgroundWindow(WallpaperSplitContainer owner, SplitterPanel panel, int index)
++        internal PanelBackgroundWindow(WallpaperSplitContainer owner, Panel panel, int index)
+         {
+             this.owner = owner; this.panel = panel; this.index = index;
+             try
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index c75a121..579a8cb 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C90 主窗计时恢复后的下一步（2026-11-30）
++
++主窗 GDI 布局故障已用自有分隔控件绕开，`--ntfs-product-timing-tests` 的两次自建目录检查通过。下一项如需比较紧凑预验候选与现有快扫，仍要另定隔离卷/快照范围，完成同条件、含权限启动与实际清理的端到端对照；本轮没有取得真实提速结论。当前 DPI 的独立 C57 合成层专项未通过，正常软件会回退 C55；后续单独复核该环境下的合成层资源与显示会话，不把它混作 NTFS 或本轮分隔条故障。无新授权不自动建盘、读个人卷或发布。[C90 验证记录](winforms-splitcontainer-gdi.md)
++
+ ## C89 合成合同后的优先项（2026-11-30）
+ 
+ C89 增加接收端中途断开反例和测试专用阶段发布合同，仍未改变正常快扫，也不能把模拟清理推断为真实 VSS 清理。接下来先把主窗口计时入口的 WinForms GDI 启动故障定位并解决到能稳定运行，再对新一轮明确范围的隔离盘做完整同条件对照；旧版与紧凑候选均需核对两种大小及失败恢复。未经新的具体卷和快照范围，不自动运行真实卷测试。临时测试开关复现了同一 GDI 调用栈后撤回，未修复绘制。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 837b857..9beb5f2 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C90 主窗口分隔条 GDI 兼容修复（2026-11-30）
++
++主界面唯一的 `SplitContainer` 已换成项目自有的双面板分隔控件，保留左右比例、拖动/键盘调整、背景透出和原布局。原因是 .NET 10 的原生分隔条会在布局中直接调用 GDI；本机连纯空白原生分隔窗也复现同一异常，提前缩放仍失败。新控件只在正常绘制阶段画分隔处，不会因即时 GDI 绘制失败而中断面板布局。[定位与验证](winforms-splitcontainer-gdi.md)
++
++原先被阻断的 `--ntfs-product-timing-tests` 现已用自建小目录完成 34 项主窗口计时检查；两档 DPI 的分隔几何、96/144 DPI 的工作区布局、背景像素和完整 UI 回归通过。当前 DPI 的**独立** C57 合成层专项仍报资源/激活失败，96 DPI 专项通过；正常软件保留既有的 C55 回退，不能把这项写成已修复。未测个人盘、VHD/VSS，也未打包发布。[C90 归档](../iterations/2026-11-30-90-splitter-gdi-compat/README.md)
++
+ ## C89 合成断连与阶段合同、主窗异常可见性（2026-11-30）
+ 
+ 十万文件的测试专用紧凑 writer 在接收端读到帧前缀后断开时，按预期失败且不输出完成计时；正常快扫和协议仍未改。另以纯内存假时钟检查“来源清理确认→写入→接收验证→合成尾帧”发布门槛，**没有测到真实 VSS 删除耗时**。[边界说明](ntfs-compact-boundary-checks.md) · [阶段合同](ntfs-synthetic-delivery-contract.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 167fce9..e485e33 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -46,6 +46,10 @@ C73 的四轮入口为 `DiskAtlas.Tests.exe --ntfs-namespace-ancestor-balanced-l
+ 
+ 专项入口见本页的[通用回归](#构建与通用回归)、[界面专项](#界面与磁盘活动专项入口)以及[项目任务索引](../AGENTS.md#按任务读取的规则)。
+ 
++## C90 主窗分隔条兼容检查
++
++`--splitter-layout-tests` 与 `--splitter-layout-tests --dpi-96` 在独立可见测试窗中核对两面板初始尺寸、按比例缩放、鼠标拖动、键盘调整、横向布局、最小尺寸与关闭释放；不会读取目录或创建快照。修改主窗分隔控件时，还需跑两档 `--workspace-layout-tests`、`--split-panel-background-tests`、`--composition-tests --ui-regression` 和 `--ntfs-product-timing-tests`，并按受影响范围核对背景像素、缩放与 C57/C55 回退。完整 UI 通过不等于当前桌面会话的独立合成层专项通过；失败要分开记录。[原因与边界](winforms-splitcontainer-gdi.md)
++
+ ## C68 完整主窗NTFS计时
+ 
+ `--ntfs-product-timing-tests`运行固定时间/白名单/容量/资源所有权与两次自有小目录真实MainForm检查，不访问raw/VSS。保留`--ntfs-personal-timing-tests`及bridge/coordinator/wire回归。实际`DiskAtlas.Tests.exe --ntfs-personal-timing-ui`必须使用测试apphost、stdin顺序/目录和当轮真实权限；旧无UI入口不混入同组。仅一对为诊断，不可比立即终止结论，无DWM、物理IO或独立人工UAC时间保证。使用与公开证据边界见[工具说明](ntfs-product-timing.md)。
+diff --git a/docs/winforms-splitcontainer-gdi.md b/docs/winforms-splitcontainer-gdi.md
+index e6ccf96..21f567c 100644
+--- a/docs/winforms-splitcontainer-gdi.md
++++ b/docs/winforms-splitcontainer-gdi.md
+@@ -19,3 +19,11 @@
+ 本轮仅运行自有窗口与合成数据的 `--desktop-default-tests`。原入口在 90 秒内没有返回，只报 `CompositionMainFormTimeout`。随后**临时**让该测试进程的 WinForms 未处理异常直接抛出，再运行相同入口，立即得到 `ExternalException (0x80004005)`：`Graphics.FillRectangle` → `SplitContainer.RepaintSplitterRect` → `ResizeSplitContainer` → `Control.Scale` → `MainForm.PrepareInitialLayout`。这与此前完整主窗计时入口的失败栈一致，发生在 `Shown` 及扫描之前。因此 90 秒超时不能当成“性能慢”或 NTFS 故障；它至少掩盖了启动布局的同类异常。临时测试开关已撤回，未改变默认软件或测试入口。
+ 
+ 这次只核到了默认 C57/DIB 路径，**没有完成**旧绘制路径的同会话对照，不能归因于合成背景或 DIB；也没有证明此刻是否发生锁屏或显示会话切换。上游修复仍未成为本机 .NET 10 的验收结果。后续先用能捕获错误并干净退出的测试专用入口，把默认与 `--legacy-rendering`、96 DPI 与当前 DPI、构造／首次缩放／显示三个阶段分别记录；只记录阶段和异常类别，不把失败隐藏成通过。确认表面和阶段后，再设计保持 DPI、背景、布局的兼容修复。不要反复等待 90 秒超时或在正式程序里吞掉布局异常。
++
++## C90 应用侧兼容修复与验证（2026-11-30）
++
++新增的空白窗口对照只包含原生 `SplitContainer`，在 96 DPI 也于 `OnVisibleChanged → RepaintSplitterRect → Graphics.FillRectangle` 触发相同 `ExternalException`，故障不依赖项目壁纸、DIB、C57 或 NTFS。把首次缩放提到控件构造末尾后，异常仍在显示时发生；该试验已撤回。当前 .NET 10.0.14 的 [WinForms 10.0 源码](https://github.com/dotnet/winforms/blob/release/10.0/src/System.Windows.Forms/System/Windows/Forms/Layout/Containers/SplitContainer.cs)仍在布局中即时绘制，不能在外层捕获异常后跳过剩余分隔布局；[上游局部修复](https://github.com/dotnet/winforms/pull/14565)尚未进入本机运行时。
++
++主界面只有一处分隔控件，现改为项目拥有的两个透明 `Panel` 与可拖分隔带：按现有 650/1100 初始比例排布，保持最小宽度、窗口缩放比例、鼠标拖动、键盘调整、横竖方向及原背景绘制；分隔带仅走正常 `WM_PAINT`，不调用原生控件布局时的私有即时 GDI 绘制。背景面板的原像素对照 24 组通过。
++
++本机 Release 构建零警告；新可见窗口的 96/当前 DPI 几何与输入各 10 项通过；`--ntfs-product-timing-tests` 对自建小目录两次真实主窗扫描共 34 项通过；`--workspace-layout-tests` 当前/96 DPI 分别 47/50 项，布局状态检查与完整 UI 回归两档均通过，背景映射 8 组零差异。独立 C57 合成层专项在当前 DPI 报 `ClosedCyclesNoHandleGrowth`，96 DPI 通过；当前 DPI 的默认主窗专项因此报 `ProductionBackdropActive`，而 96 DPI 通过。此专项使用独立窗口、没有项目分隔控件，故与本次布局异常分开记录；普通程序仍按已有设计回退 C55，尚需后续在正常显示会话中单独复核。`--resize-composition-tests` 当前 DPI 的 DIB 活跃断言也未通过，96 DPI 通过；完整 UI 144 DPI 回归仍通过。没有个人磁盘、快照、VHD、提权或发行操作。
+diff --git a/iterations/2026-11-30-90-splitter-gdi-compat/README.md b/iterations/2026-11-30-90-splitter-gdi-compat/README.md
+new file mode 100644
+index 0000000..229ce9c
+--- /dev/null
++++ b/iterations/2026-11-30-90-splitter-gdi-compat/README.md
+@@ -0,0 +1,25 @@
++# C90 主窗口分隔条 GDI 兼容修复
++
++日期：2026-11-30。基线：`c0a927f`。本轮处理主窗初次布局异常，使自有小目录的完整主窗口计时能继续运行。保持原布局、壁纸、动效、扫描逻辑、C57 默认选择与 C55 回退；未打包或发布。
++
++## 定位与决定
++
++旧版 `MainForm.OnLoad` 的 DPI 缩放经 .NET 10 `SplitContainer.RepaintSplitterRect` 在布局中直接调用 GDI，`Graphics.FillRectangle` 抛 `ExternalException`，扫描前即中止。空白原生分隔窗在 96 DPI 也复现，故障不依赖本软件的壁纸、DIB、C57 或 NTFS。把缩放移到构造末尾仍在首次显示时失败，试验已撤回。上游修复尚未进入本机 .NET 10.0.14；在应用的外层 `OnLayout` 捕获会跳过原生控件剩余的面板布局，不采用。
++
++主窗唯一分隔处改为两个透明 `Panel` 和自有分隔带，仍按 650/1100 初始比例排布，保留两侧最小尺寸、窗口伸缩、鼠标拖动与键盘调整。分隔带只在正常绘制中画壁纸，不在布局中直接取得 GDI 绘制对象。面板背景实验与原像素对照继续保留。
++
++## 验证
++
++- 应用与测试项目 Release 构建均零警告；新可见分隔窗测试在当前/96 DPI 各 10 项通过。
++- `--ntfs-product-timing-tests`：自建小目录两次真实主窗扫描，34 项通过；不访问个人卷、raw 或 VSS。原先被 GDI 异常阻断的入口现可完整结束。
++- `--workspace-layout-tests`：当前 DPI 47 项、96 DPI 50 项通过；`--layout-transition-tests` 当前 DPI 35 项通过。
++- `--split-panel-background-tests`：两档各 180 项、24 组背景像素一致；`--background-pixel-mapping-tests` 8 组共 252800 像素零差异；背景擦除检查通过。
++- `--composition-tests --ui-regression`：当前 144 DPI 与 96 DPI 的完整功能检查均通过，包含自建目录扫描、刷新、取消、图表/列表、背景及布局。`--desktop-default-tests --dpi-96` 83 项通过。
++
++未关闭的独立项：当前 DPI 的 `--desktop-default-tests` 在合成背景 `ProductionBackdropActive` 断言失败，独立 `--composition-backdrop-tests` 报资源周期失败，`--resize-composition-tests`/`--dib-integration-tests` 当前 DPI 也未通过；它们在 96 DPI 的对应专项通过。这些入口没有把异常重新归到分隔条，当前 DPI 的完整 UI 仍通过，但不能宣称当前显示会话的 C57/DIB 专项全绿。后续需单独复核显示会话和资源所有权，不把它当作本轮 NTFS 耗时结论。
++
++关键文件：`Wallpaper.cs`、`src/UI/Rendering/ResizeWorkProbe.cs`、`tests/SplitterLayoutTests.cs`、`tests/SplitPanelBackgroundExperimentTests.cs`、`tests/EarlyClientProbe.cs`、`tests/CompositionMainFormTests.cs`、`tests/Program.cs`、`docs/winforms-splitcontainer-gdi.md`、`docs/testing.md`、现状/计划与项目记忆。`changes.patch`、`patch-replay.json` 保留本轮可恢复差异及逐文件哈希。
++
++## 隐私与清理
++
++测试仅用空白窗口和自建临时目录。未读取个人磁盘、创建 VHD/VSS、提权、保存原始文件清单或生成发行资产。失败的“提前缩放”试验和空白原生控件临时入口已撤回；测试目录由原检查清理。未清除旧归档或当前可用版本。
+diff --git a/src/UI/Rendering/ResizeWorkProbe.cs b/src/UI/Rendering/ResizeWorkProbe.cs
+index 879b348..f551ade 100644
+--- a/src/UI/Rendering/ResizeWorkProbe.cs
++++ b/src/UI/Rendering/ResizeWorkProbe.cs
+@@ -25,7 +25,7 @@ internal sealed class ResizeWorkProbe
+     internal static Scope Measure(Work work) => Current is { } probe && work != Work.None ? new(probe,work) : default;
+     internal static WallpaperScope MeasureWallpaper(Control control, int wash) => Current is { } probe
+         ? new(probe, control switch { Form => 0, WallpaperTable => 1, WallpaperSplitContainer => 2,
+-            SplitterPanel => 3, WallpaperGrid => 4, TreemapControl => 5, _ => 6 }, Math.Clamp(wash,0,255)) : default;
++            WallpaperSplitterPanel => 3, WallpaperGrid => 4, TreemapControl => 5, _ => 6 }, Math.Clamp(wash,0,255)) : default;
+     internal static void RasterMiss(Size size)
+     {
+         if(Current is not { } probe)return;
+diff --git a/tests/CompositionMainFormTests.cs b/tests/CompositionMainFormTests.cs
+index 698689b..0ff2173 100644
+--- a/tests/CompositionMainFormTests.cs
++++ b/tests/CompositionMainFormTests.cs
+@@ -13,6 +13,9 @@ internal static class CompositionMainFormTests
+         {
+             try
+             {
++                // A layout exception must fail this isolated UI process instead of
++                // opening WinForms' hidden exception dialog until the timeout.
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+                 Application.SetHighDpiMode(dpi96?HighDpiMode.DpiUnaware:HighDpiMode.PerMonitorV2);
+                 Application.EnableVisualStyles(); Application.SetDefaultFont(new Font("Microsoft YaHei UI",9));
+                 AppContext.SetSwitch("AsukaLens.TraceComposition",false);
+diff --git a/tests/EarlyClientProbe.cs b/tests/EarlyClientProbe.cs
+index 595bef2..201db80 100644
+--- a/tests/EarlyClientProbe.cs
++++ b/tests/EarlyClientProbe.cs
+@@ -71,7 +71,7 @@ internal static class EarlyClientProbe
+         {
+             foreach(Control child in parent.Controls)
+             {
+-                if(child.IsHandleCreated && child is WallpaperTable or WallpaperSplitContainer or SplitterPanel or TreemapControl or WallpaperGrid)
++                if(child.IsHandleCreated && child is WallpaperTable or WallpaperSplitContainer or WallpaperSplitterPanel or TreemapControl or WallpaperGrid)
+                     children.Add(new ChildObserver(this,child,children.Count+1));
+                 Watch(child);
+             }
+@@ -130,7 +130,7 @@ internal static class EarlyClientProbe
+                 finally{ReleaseDC(target,all);}
+             }
+             Rows.Add(new{step=Step,depth,message=m.Msg,before,ms=clock.Elapsed.TotalMilliseconds,result=before?0:m.Result.ToInt64(),grid_valid=gridValid,grid_black=gridBlack,
+-                role=child switch{WallpaperTable=>"Table",WallpaperSplitContainer=>"Split",SplitterPanel=>"Panel",TreemapControl=>"Map",WallpaperGrid=>"Grid",_=>"Root"},child_id=childId,
++                role=child switch{WallpaperTable=>"Table",WallpaperSplitContainer=>"Split",WallpaperSplitterPanel=>"Panel",TreemapControl=>"Map",WallpaperGrid=>"Grid",_=>"Root"},child_id=childId,
+                 geometry_active=owner.IsGeometryPresentationPaused,native_width=r.Right,native_height=r.Bottom,window_width=window.Right-window.Left,window_height=window.Bottom-window.Top,
+                 managed_width=(child??owner).ClientSize.Width,managed_height=(child??owner).ClientSize.Height,position,calc,points});
+         }
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 595c025..26a2b2a 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -1,6 +1,9 @@
+ using DiskAtlas;
+ using System.Drawing;
+ 
++if(args.Length is 1 or 2 && args[0]=="--splitter-layout-tests")
++    return SplitterLayoutTests.Run(args.Contains("--dpi-96"));
++
+ if(args.Contains("--stage-three-model-tests")) return StageThreeModelTests.Run();
+ if(args.Contains("--stage-three-ui-tests")) return StageThreeUiTests.Run(args.Contains("--dpi-96"));
+ if(args.Contains("--scroll-frame-tests")) return ScrollFrameConsistencyTests.Run(args.Contains("--dpi-96"), args.Contains("--display-variants"));
+diff --git a/tests/SplitPanelBackgroundExperimentTests.cs b/tests/SplitPanelBackgroundExperimentTests.cs
+index dd7703a..567eac0 100644
+--- a/tests/SplitPanelBackgroundExperimentTests.cs
++++ b/tests/SplitPanelBackgroundExperimentTests.cs
+@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
+ using DiskAtlas;
+ 
+ // Owned, hidden HWNDs and memory DCs only. The baseline is the framework's
+-// actual transparent SplitterPanel erase, not a copy of the candidate formula.
++// actual transparent owned-panel erase, not a copy of the candidate formula.
+ // Passing this comparison does not establish desktop resize smoothness.
+ internal static class SplitPanelBackgroundExperimentTests
+ {
+diff --git a/tests/SplitterLayoutTests.cs b/tests/SplitterLayoutTests.cs
+new file mode 100644
+index 0000000..5367674
+--- /dev/null
++++ b/tests/SplitterLayoutTests.cs
+@@ -0,0 +1,74 @@
++using DiskAtlas;
++using System.Reflection;
++
++// A visible, owned window regresses the .NET 10 splitter paint failure
++// and exercises the replacement's geometry and input contract.
++internal static class SplitterLayoutTests
++{
++    internal static int Run(bool dpi96)
++    {
++        int checks = 0;
++        string? failure = null;
++        var thread = new Thread(() =>
++        {
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                using var form = new Form { ClientSize = new Size(1100, 480), ShowInTaskbar = false };
++                var split = new WallpaperSplitContainer
++                {
++                    Size = new Size(1100, 480), Dock = DockStyle.Fill,
++                    SplitterWidth = 14, Panel1MinSize = 300, Panel2MinSize = 290,
++                    SplitterDistance = 650
++                };
++                form.Controls.Add(split);
++                form.Show();
++                Application.DoEvents();
++                Check(split.IsHandleCreated && split.Panel1.IsHandleCreated && split.Panel2.IsHandleCreated, "VisiblePanelsHaveHandles");
++                Check(split.Panel1.Bounds == new Rectangle(0, 0, 650, 480), "InitialLeftGeometry");
++                Check(split.Panel2.Bounds == new Rectangle(664, 0, 436, 480), "InitialRightGeometry");
++                form.ClientSize = new Size(1320, 520);
++                Application.DoEvents();
++                Check(split.SplitterDistance == 780 && split.Panel2.Left == 794 && split.Panel2.Right == 1320,
++                    "ResizePreservesProportionAndCoverage");
++                Mouse(split, "OnMouseDown", new(MouseButtons.Left, 1, 782, 20, 0));
++                Mouse(split, "OnMouseMove", new(MouseButtons.Left, 0, 862, 20, 0));
++                Mouse(split, "OnMouseUp", new(MouseButtons.Left, 1, 862, 20, 0));
++                Check(split.SplitterDistance == 860 && split.Panel2.Left == 874, "DragMovesSplitterAndPanels");
++                typeof(Control).GetMethod("OnKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!
++                    .Invoke(split, [new KeyEventArgs(Keys.Left)]);
++                Check(split.SplitterDistance == 859, "KeyboardAdjustsSplitter");
++                form.ClientSize = new Size(1320, 800);
++                split.Orientation = Orientation.Horizontal;
++                split.SplitterDistance = 400;
++                Application.DoEvents();
++                Check(split.Panel1.Height == 400 && split.Panel2.Top == 414 && split.Panel2.Bottom == 800,
++                    "HorizontalGeometryAndCoverage");
++                split.SplitterDistance = 1;
++                Check(split.SplitterDistance == 300, "FirstPanelMinimumHonored");
++                split.SplitterDistance = 999;
++                Check(split.SplitterDistance == 496, "SecondPanelMinimumHonored");
++                form.Close();
++                Check(split.IsDisposed, "OwnedPanelsReleased");
++            }
++            catch (Exception error)
++            {
++                failure = error is CheckFailure known ? known.Code : $"Unexpected_{error.GetType().Name}_{error.HResult:X8}";
++            }
++        }) { IsBackground = true };
++        thread.SetApartmentState(ApartmentState.STA);
++        thread.Start();
++        if (!thread.Join(TimeSpan.FromSeconds(15))) failure = "Deadline";
++        Console.WriteLine($"{(failure == null ? "PASS" : "FAIL")} splitter layout checks={checks}; code={failure ?? "None"}; dpi={(dpi96 ? 96 : "current")}");
++        return failure == null ? 0 : 1;
++
++        void Check(bool condition, string code) { checks++; if (!condition) throw new CheckFailure(code); }
++    }
++
++    private static void Mouse(Control control, string method, MouseEventArgs args) =>
++        typeof(Control).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(control, [args]);
++
++    private sealed class CheckFailure(string code) : Exception { internal string Code => code; }
++}

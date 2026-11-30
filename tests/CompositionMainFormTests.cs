@@ -13,6 +13,9 @@ internal static class CompositionMainFormTests
         {
             try
             {
+                // A layout exception must fail this isolated UI process instead of
+                // opening WinForms' hidden exception dialog until the timeout.
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                 Application.SetHighDpiMode(dpi96?HighDpiMode.DpiUnaware:HighDpiMode.PerMonitorV2);
                 Application.EnableVisualStyles(); Application.SetDefaultFont(new Font("Microsoft YaHei UI",9));
                 AppContext.SetSwitch("AsukaLens.TraceComposition",false);

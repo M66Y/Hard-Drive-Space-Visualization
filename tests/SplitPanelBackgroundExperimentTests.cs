@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using DiskAtlas;
 
 // Owned, hidden HWNDs and memory DCs only. The baseline is the framework's
-// actual transparent SplitterPanel erase, not a copy of the candidate formula.
+// actual transparent owned-panel erase, not a copy of the candidate formula.
 // Passing this comparison does not establish desktop resize smoothness.
 internal static class SplitPanelBackgroundExperimentTests
 {

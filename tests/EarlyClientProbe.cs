@@ -71,7 +71,7 @@ internal static class EarlyClientProbe
         {
             foreach(Control child in parent.Controls)
             {
-                if(child.IsHandleCreated && child is WallpaperTable or WallpaperSplitContainer or SplitterPanel or TreemapControl or WallpaperGrid)
+                if(child.IsHandleCreated && child is WallpaperTable or WallpaperSplitContainer or WallpaperSplitterPanel or TreemapControl or WallpaperGrid)
                     children.Add(new ChildObserver(this,child,children.Count+1));
                 Watch(child);
             }
@@ -130,7 +130,7 @@ internal static class EarlyClientProbe
                 finally{ReleaseDC(target,all);}
             }
             Rows.Add(new{step=Step,depth,message=m.Msg,before,ms=clock.Elapsed.TotalMilliseconds,result=before?0:m.Result.ToInt64(),grid_valid=gridValid,grid_black=gridBlack,
-                role=child switch{WallpaperTable=>"Table",WallpaperSplitContainer=>"Split",SplitterPanel=>"Panel",TreemapControl=>"Map",WallpaperGrid=>"Grid",_=>"Root"},child_id=childId,
+                role=child switch{WallpaperTable=>"Table",WallpaperSplitContainer=>"Split",WallpaperSplitterPanel=>"Panel",TreemapControl=>"Map",WallpaperGrid=>"Grid",_=>"Root"},child_id=childId,
                 geometry_active=owner.IsGeometryPresentationPaused,native_width=r.Right,native_height=r.Bottom,window_width=window.Right-window.Left,window_height=window.Bottom-window.Top,
                 managed_width=(child??owner).ClientSize.Width,managed_height=(child??owner).ClientSize.Height,position,calc,points});
         }
