@@ -34,6 +34,7 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
 #if ASUKALENS_TEST_HOST
     private NtfsNativeSupplementSourceBinding? nativeSupplementBinding;
     private NtfsNativeSupplementAncestorCandidate.CallbackSource? nativeSupplementSource;
+    internal DiskAtlas.NtfsNativePairCounters? NativePairCounters { get; set; }
 #endif
 
     private NtfsPersonalSnapshotSource(NtfsSnapshotVolumeFacts facts, NtfsScanLimits limits)
@@ -280,14 +281,22 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
                     try
                     {
                         Require(!handle.IsInvalid, "VssSnapshotNative", Marshal.GetLastWin32Error());
+                        NativePairCounters?.CandidateOpen();
                         binding.EnsureCurrent();
                         token.ThrowIfCancellationRequested();
                         return new NativeSupplementMetadataLease(handle, binding,
-                            request.Directory, liveFacts.Serial);
+                            request.Directory, liveFacts.Serial, NativePairCounters);
                     }
-                    catch { handle.Dispose(); throw; }
+                    catch
+                    {
+                        bool opened = !handle.IsInvalid;
+                        handle.Dispose();
+                        if (opened) NativePairCounters?.CandidateRelease();
+                        throw;
+                    }
                 },
-                () => binding.Current(inventory));
+                () => binding.Current(inventory),
+                () => NativePairCounters?.CandidateAttribute());
             var lease = source.BeginLease(lifetime, maximumProofs, maximumPathCharacters);
             nativeSupplementBinding = binding;
             nativeSupplementSource = source;
@@ -296,9 +305,11 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
     }
 
     private sealed class NativeSupplementMetadataLease(SafeFileHandle handle,
-        NtfsNativeSupplementSourceBinding binding, bool directory, ulong serial) :
+        NtfsNativeSupplementSourceBinding binding, bool directory, ulong serial,
+        DiskAtlas.NtfsNativePairCounters? counters) :
         NtfsNativeSupplementAncestorCandidate.IMetadataLease
     {
+        private int released;
         public NtfsSnapshotNativeSize Read(CancellationToken token)
         {
             binding.EnsureCurrent();
@@ -306,7 +317,12 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
             binding.EnsureCurrent();
             return result;
         }
-        public void Dispose() => handle.Dispose();
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref released, 1) != 0) return;
+            handle.Dispose();
+            counters?.CandidateRelease();
+        }
     }
 #endif
     private NtfsSnapshotNativeSize ReadNativeSize(string relative, bool directory, CancellationToken token)
@@ -314,6 +330,13 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
         try
         {
             token.ThrowIfCancellationRequested(); string path = Resolve(relative, directory);
+#if ASUKALENS_TEST_HOST
+            if (NativePairCounters != null)
+            {
+                var counted = NtfsSnapshotMetadata.ReadCounted(path, directory, liveFacts.Serial, token, NativePairCounters);
+                lock (gate) Active(); token.ThrowIfCancellationRequested(); return counted;
+            }
+#endif
             var result = NtfsSnapshotMetadata.Read(path, directory, liveFacts.Serial, token);
             lock (gate) Active(); token.ThrowIfCancellationRequested(); return result;
         }
@@ -325,10 +348,16 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
         string root; lock (gate) { Active(); root = snapshotDataRoot; }
         string[] parts = RelativeSegments(relative, directory);
         string current = root.TrimEnd('\\');
+#if ASUKALENS_TEST_HOST
+        if (parts.Length != 0) NativePairCounters?.OriginalAttribute();
+#endif
         Require((File.GetAttributes(current + "\\") & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == FileAttributes.Directory, "VssSnapshotNative");
         for (int index = 0; index < parts.Length; index++)
         {
             current += "\\" + parts[index];
+#if ASUKALENS_TEST_HOST
+            if (index < parts.Length - 1) NativePairCounters?.OriginalAttribute();
+#endif
             var attributes = File.GetAttributes(current);
             Require((attributes & FileAttributes.ReparsePoint) == 0 && (index == parts.Length - 1 || (attributes & FileAttributes.Directory) != 0), "VssSnapshotNative");
         }

@@ -397,6 +397,13 @@ internal static class NtfsVerifiedFixtureContextTests
                 scope.RootStorage.Identity == valid.Storages[valid.Data].Identity && scope.Facts.Geometry.VolumeBytes == 1023L * 1024 * 1024,
                 "private scope binds the exact owned workspace nonce directory root identity and one-GiB volume");
             Check(context.CaptureVssScaleRoot() == valid.Storages[valid.Data], "new factory has an explicitly scoped root metadata operation");
+            string selected = Path.Combine(@"E:\", "AsukaLensFixture-" + new string('a', 32));
+            Check(context.CaptureVssScaleSelectedPath(scope.RootStorage.Identity) == selected,
+                "drive-letter selection is derived from the verified owned volume and matches the GUID root identity");
+            bool wrongIdentity = false;
+            try { context.CaptureVssScaleSelectedPath(new FileIdentity(99, 1, 0)); }
+            catch (NtfsFixtureGuardException) { wrongIdentity = true; }
+            Check(wrongIdentity, "foreign root identity cannot be selected");
             context.ValidateVssScalePath(valid.Data); context.ValidateVssScalePath(Path.Combine(valid.Data, "child"));
             Check(true, "new factory permits only owned descendant preparation paths");
             bool rejected = false; try { context.ValidateVssScalePath(@"C:\SyntheticOther\private"); } catch (NtfsFixtureGuardException) { rejected = true; }
@@ -478,6 +485,7 @@ internal static class NtfsVerifiedFixtureContextTests
                 drive_root = "E:\\", workspace = Workspace, nonce = new string('a', 32), mode = "fixture-source" });
             Marker = (byte[])Manifest.Clone();
             Storages[Data] = new(new(41, NtfsRecordFixtures.Reference(40, 1), 0), 0, 1, false, -1, new DateTime(2020, 1, 1));
+            Storages[Path.Combine(@"E:\", "AsukaLensFixture-" + new string('a', 32))] = Storages[Data];
             byte[] extents = new byte[32]; W32(extents, 0, 1); W32(extents, 8, 7); W64(extents, 16, 1024 * 1024); W64(extents, 24, 255L * 1024 * 1024);
             ControlData[0x560000] = extents;
             byte[] partition = new byte[144]; W64(partition, 8, 1024 * 1024); W64(partition, 16, 255L * 1024 * 1024);

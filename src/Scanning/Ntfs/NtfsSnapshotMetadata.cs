@@ -27,6 +27,25 @@ internal static class NtfsSnapshotMetadata
         NtfsVssNativeSession.Require(!handle.IsInvalid, "VssSnapshotNative", Marshal.GetLastWin32Error()); token.ThrowIfCancellationRequested();
         return ReadHandle(handle, directory, serial, token);
     }
+#if ASUKALENS_TEST_HOST
+    internal static NtfsSnapshotNativeSize ReadCounted(string path, bool directory, ulong serial,
+        CancellationToken token, DiskAtlas.NtfsNativePairCounters counters)
+    {
+        var handle = NativeStorage.CreateFileW(path, MetadataReadAccess, NativeStorage.ShareAll, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+        bool opened = false;
+        try
+        {
+            NtfsVssNativeSession.Require(!handle.IsInvalid, "VssSnapshotNative", Marshal.GetLastWin32Error());
+            opened = true; counters.OriginalOpen(); token.ThrowIfCancellationRequested();
+            return ReadHandle(handle, directory, serial, token);
+        }
+        finally
+        {
+            handle.Dispose();
+            if (opened) counters.OriginalRelease();
+        }
+    }
+#endif
     internal static NtfsSnapshotNativeSize ReadHandle(SafeFileHandle handle, bool directory, ulong? serial, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

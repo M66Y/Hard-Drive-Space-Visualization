@@ -188,6 +188,24 @@ internal sealed class NtfsVerifiedFixtureContext : IDisposable
             Require(Storage(value, serial, true), "FixtureSnapshotRoot"); token.ThrowIfCancellationRequested(); return value;
         }
     });
+    // Only the verified owned fixture may supply the drive-letter path expected
+    // by the personal VSS factory. The independent volume-GUID root must agree.
+    internal string CaptureVssScaleSelectedPath(FileIdentity expectedRoot, CancellationToken token = default) => Guard(() =>
+    {
+        lock (gate)
+        {
+            Active(); token.ThrowIfCancellationRequested(); Require(fixture.Mode == "fixture-vss-scale", "FixtureSnapshotScope");
+            VerifyOrigin();
+            string selected = Path.Combine(fixture.DriveRoot, "AsukaLensFixture-" + fixture.Nonce);
+            NoReparse(native, selected);
+            var attributes = native.Stat(selected).Attributes;
+            Require((attributes & FileAttributes.Directory) != 0, "FixtureSnapshotRoot");
+            var storage = native.ReadStorage(selected, true, attributes);
+            Require(Storage(storage, serial, directory: true) && storage.Identity == expectedRoot, "FixtureSnapshotRoot");
+            token.ThrowIfCancellationRequested();
+            return selected;
+        }
+    });
     internal string OriginVolume { get { lock (gate) { Active(); return fixture.Volume; } } }
 
     internal FileStorageInfo CaptureScaleRoot(CancellationToken token = default) => Guard(() =>

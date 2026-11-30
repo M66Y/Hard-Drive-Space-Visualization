@@ -91,3 +91,10 @@ function ConvertTo-NtfsScaleEvidence($Value, [int]$ExpectedFiles) {
                 Directories=100;LogicalBytes=$logical;AllocatedBytes=$allocated;UnknownAllocationFiles=0}}
     } catch { throw 'SCALE_EVIDENCE_INVALID' }
 }
+
+function Get-NtfsScaleOwnerExitCode([string]$Status) {
+    if ($Status -ceq 'product_timing_not_comparable') { return 3 }
+    if ($Status -cin @('scale_benchmarked','vss_verified','vss_scale_benchmarked',
+        'product_timing_compared','native_pair_compared')) { return 0 }
+    return 1
+}

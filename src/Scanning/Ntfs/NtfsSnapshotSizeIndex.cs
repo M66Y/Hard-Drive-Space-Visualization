@@ -54,7 +54,11 @@ internal static class NtfsSnapshotSizeIndex
 
     internal static async Task<NtfsSnapshotSizeIndexResult> BuildAsync(NtfsSnapshotNamespaceResult scope,NtfsMftMap map,NtfsMftReadInto read,
         Func<ulong,bool> allocated,Func<NtfsSnapshotSizeRequest,CancellationToken,NtfsSnapshotNativeSize> lookup,CancellationToken token=default,
-        NtfsScanDiagnostics? diagnostics=null)
+        NtfsScanDiagnostics? diagnostics=null
+#if ASUKALENS_TEST_HOST
+        , int? testMaximumNativeObjects=null
+#endif
+        )
     {
         token.ThrowIfCancellationRequested();long totalStart=Stopwatch.GetTimestamp();
         Require(scope!=null&&map!=null&&read!=null&&allocated!=null&&lookup!=null,"SnapshotSizeInput");
@@ -179,6 +183,14 @@ internal static class NtfsSnapshotSizeIndex
         }
         Require(items.Values.All(item=>item.RawSeen),"SnapshotSizeCoverage");
         var pending=items.Values.Where(item=>item.NeedsNative).ToArray();Require(pending.Length<=limits.MaximumNativeObjects,"SnapshotSizeNativeBudget");
+#if ASUKALENS_TEST_HOST
+        if (testMaximumNativeObjects.HasValue)
+        {
+            Require(testMaximumNativeObjects.Value is >= 0 and <= NtfsNativeSupplementPairAudit.MaximumRequests,
+                "SnapshotSizeNativeBudget");
+            Require(pending.Length<=testMaximumNativeObjects.Value,"SnapshotSizeNativeBudget");
+        }
+#endif
         if (diagnostics != null)
         {
             foreach (var item in pending)

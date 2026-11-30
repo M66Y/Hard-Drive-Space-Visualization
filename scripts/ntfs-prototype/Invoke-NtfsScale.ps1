@@ -7,19 +7,22 @@ param([Parameter(Mandatory)][string]$ResultPath,
     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidatePattern('^AsukaLens\.Timing\.[0-9a-f]{32}$')][string]$ProductTimingPipe,
     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidateRange(1,2147483647)][int]$ProductTimingParentId,
     [Parameter(ParameterSetName='ProductTiming')][ValidateSet('FO','FOOF','FCOOCF','CFOOFC')][string]$ProductTimingOrder = 'FO',
-    [Parameter(ParameterSetName='ProductTiming')][switch]$ProductTimingDetailed)
+    [Parameter(ParameterSetName='ProductTiming')][switch]$ProductTimingDetailed,
+    [Parameter(Mandatory,ParameterSetName='NativePair')][switch]$NativePair)
 
 # Isolated scale mode: never accepts an existing image, disk or target directory.
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if ($PSCmdlet.ParameterSetName -ceq 'Snapshot' -and -not $Snapshot) { throw 'SNAPSHOT_SWITCH_REQUIRED' }
+if ($PSCmdlet.ParameterSetName -ceq 'NativePair' -and -not $NativePair) { throw 'NATIVE_PAIR_SWITCH_REQUIRED' }
 $productTiming = $PSCmdlet.ParameterSetName -ceq 'ProductTiming'
+$nativePair = $PSCmdlet.ParameterSetName -ceq 'NativePair'
 if ($productTiming -and $ProductTimingOrder -cnotin @('FO','FOOF','FCOOCF','CFOOFC')) { throw 'PRODUCT_TIMING_ORDER_CASE' }
 $productTimingCompact = $productTiming -and $ProductTimingOrder -cin @('FCOOCF','CFOOFC')
 if ($productTimingCompact -and $ProductTimingDetailed) { throw 'COMPACT_DETAILS_UNSUPPORTED' }
 $productTimingLarge = $productTiming -and $ProductTimingOrder -cne 'FO'
 $productTimingFiles = if ($productTimingLarge) { 100000 } else { 10000 }
-$usingSnapshots=[bool]($Snapshot -or $SnapshotFileCount -or $productTiming)
+$usingSnapshots=[bool]($Snapshot -or $SnapshotFileCount -or $productTiming -or $nativePair)
 $repositoryRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $artifactsRoot=[IO.Path]::GetFullPath((Join-Path $repositoryRoot 'artifacts'))
 $fixtureNonce=[guid]::NewGuid().ToString('N')
@@ -28,13 +31,14 @@ $imagePath=Join-Path $workspace 'fixture.vhd'
 $runnerPath=Join-Path $repositoryRoot 'tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll'
 $stage='ValidateArguments'; $mounted=$false; $mountAttempted=$false; $workspaceOwned=$false
 $detached=$false; $cleaned=$false; $runner=$null; $runnerExit=$null; $runnerStopped=$true
-$status='failed'; $failureCode=$(if($productTiming){'ProductTimingFixtureFailed'}elseif($SnapshotFileCount){'VssScaleFailed'}elseif($Snapshot){'VssProbeFailed'}else{'ScaleFailed'}); $scaleEvidence=$null
+$status='failed'; $failureCode=$(if($nativePair){'NativePairFixtureFailed'}elseif($productTiming){'ProductTimingFixtureFailed'}elseif($SnapshotFileCount){'VssScaleFailed'}elseif($Snapshot){'VssProbeFailed'}else{'ScaleFailed'}); $scaleEvidence=$null
 $vssEvidence=$null; $snapshotCleanupConfirmed=$false; $snapshotRunnerAttempted=$false
 $vssScaleEvidence=$null
 $snapshotNativeError=0
 $observedCounts=$null
 $diskNumber=$null; $diskPath=$null; $imageDevicePath=$null
 $productPipe=$null; $productEvidence=$null
+$nativePairEvidence=$null
 . (Join-Path $PSScriptRoot 'KernelMatrixEvidence.ps1')
 . (Join-Path $PSScriptRoot 'ScaleEvidence.ps1')
 if ($Snapshot) { . (Join-Path $PSScriptRoot 'VssFixtureEvidence.ps1') }
@@ -43,6 +47,10 @@ if ($productTiming) {
     . (Join-Path $PSScriptRoot 'ProductTimingFixturePipe.ps1')
     . (Join-Path $PSScriptRoot 'ProductTimingFixtureEvidence.ps1')
     if ($productTimingCompact) { . (Join-Path $PSScriptRoot 'CompactProductTimingFixtureEvidence.ps1') }
+}
+if ($nativePair) {
+    . (Join-Path $PSScriptRoot 'ProductTimingFixturePipe.ps1')
+    . (Join-Path $PSScriptRoot 'NativePairFixtureEvidence.ps1')
 }
 function Assert-NoReparsePath([string]$Path) {
     $full = [IO.Path]::GetFullPath($Path)
@@ -126,6 +134,7 @@ try {
         if (-not [AsukaLensProductTimingPipe]::GetNamedPipeServerProcessId($productPipe.SafePipeHandle, [ref]$serverPid) -or
             $serverPid -ne $ProductTimingParentId) { throw 'PRODUCT_TIMING_PARENT_BINDING' }
     }
+    if ($nativePair) { Initialize-ProductTimingFixturePipe }
     foreach ($command in @('Mount-DiskImage','Get-DiskImage','Get-Disk','Initialize-Disk','New-Partition','Get-Partition','Get-Volume','Format-Volume','Dismount-DiskImage')) {
         [void](Get-Command $command -ErrorAction Stop)
     }
@@ -218,21 +227,21 @@ public static class AsukaLensScaleImage {
     $confirmedVolume = @($confirmedPartition | Get-Volume -ErrorAction Stop)
     if ([string]$confirmedPartition.DriveLetter -cne $driveLetter -or $confirmedVolume.Count -ne 1 -or
         [string]$confirmedVolume[0].UniqueId -cne $volumeId) { throw 'VOLUME_CHANGED_BEFORE_MARKER' }
-    $mode = if ($SnapshotFileCount -or $productTiming) { 'fixture-vss-scale' } elseif ($Snapshot) { 'fixture-vss' } else { 'fixture-scale' }
+    $mode = if ($SnapshotFileCount -or $productTiming -or $nativePair) { 'fixture-vss-scale' } elseif ($Snapshot) { 'fixture-vss' } else { 'fixture-scale' }
     $fixture = [ordered]@{schema=1;image_path=$imagePath;volume_guid=[string]$volume.UniqueId;drive_root=$driveRoot;workspace=$workspace;nonce=$fixtureNonce;mode=$mode}
     $manifestPath = Join-Path $workspace 'fixture.json'
     Write-SafeJson $fixture $manifestPath
     Write-SafeJson $fixture (Join-Path $driveRoot '.asukalens-ntfs-fixture.json')
 
-    if ($productTiming) {
+    if ($productTiming -or $nativePair) {
         $stage = 'PrepareProductTimingFixture'
         [void](Get-OwnedPartition $partitionNumber)
-        $prepareArgument = if ($productTimingLarge) { '--ntfs-product-timing-prepare-large' } else { '--ntfs-product-timing-prepare' }
+        $prepareArgument = if ($productTimingLarge -or $nativePair) { '--ntfs-product-timing-prepare-large' } else { '--ntfs-product-timing-prepare' }
         $runner = Start-Process -FilePath $dotnetPath -WorkingDirectory $repositoryRoot -ArgumentList @(
             ('"' + $runnerPath + '"'), $prepareArgument, ('"' + $manifestPath + '"')) -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput (Join-Path $workspace 'prepare.stdout') -RedirectStandardError (Join-Path $workspace 'prepare.stderr')
         $runnerStopped = $false
-        if (-not $runner.WaitForExit($(if ($productTimingLarge) { 360000 } else { 180000 }))) { throw 'PREPARATION_TIMEOUT' }
+        if (-not $runner.WaitForExit($(if ($productTimingLarge -or $nativePair) { 360000 } else { 180000 }))) { throw 'PREPARATION_TIMEOUT' }
         $runnerStopped = $true
         $prepareFile = Join-Path $workspace 'prepare.stdout'
         if ($runner.ExitCode -ne 0 -or (Get-Item -LiteralPath $prepareFile).Length -gt 4096) { throw 'PREPARATION_FAILED' }
@@ -242,15 +251,55 @@ public static class AsukaLensScaleImage {
         $prepared = $rows[2] | ConvertFrom-Json
         if ($prepared.revision -cne 'product-timing-fixture-prepare-v1' -or $prepared.kind -cne 'result' -or
             $prepared.stage -cne 'Complete' -or $prepared.status -cne 'prepared' -or $prepared.code -cne 'None' -or
-            $prepared.files -ne $productTimingFiles) { throw 'PREPARATION_RESULT_INVALID' }
+            $prepared.files -ne $(if ($nativePair) { 100000 } else { $productTimingFiles })) { throw 'PREPARATION_RESULT_INVALID' }
+        if ($nativePair) { $runner.Dispose(); $runner = $null }
 
-        $stage = 'RunProductTiming'
+        $stage = if ($nativePair) { 'RunNativePair' } else { 'RunProductTiming' }
         $owned = Get-OwnedPartition $partitionNumber
         $volumes = @($owned | Get-Volume -ErrorAction Stop)
         if ([string]$owned.DriveLetter -cne $driveLetter -or $volumes.Count -ne 1 -or
             [string]$volumes[0].UniqueId -cne $volumeId) { throw 'PREPARATION_VOLUME_CHANGED' }
         $scope = Join-Path $driveRoot ('AsukaLensFixture-' + $fixtureNonce)
         Assert-ProductTimingScope $scope $volumeId
+        if ($nativePair) {
+            $samples = @()
+            foreach ($order in @('original-first','candidate-first')) {
+                # Each invocation owns one private VSS. Never carry the prior
+                # snapshot's cleanup proof into the following invocation.
+                $snapshotRunnerAttempted = $true
+                $snapshotCleanupConfirmed = $false
+                $stage = if ($order -ceq 'original-first') { 'RunNativePairOriginalFirst' } else { 'RunNativePairCandidateFirst' }
+                [void](Get-OwnedPartition $partitionNumber)
+                Assert-ProductTimingScope $scope $volumeId
+                $pairResultPath = Join-Path $workspace $(if ($order -ceq 'original-first') { 'native-pair-original.json' } else { 'native-pair-candidate.json' })
+                [void](Assert-NoReparsePath $pairResultPath)
+                if (Test-Path -LiteralPath $pairResultPath) { throw 'NATIVE_PAIR_RESULT_EXISTS' }
+                $stdoutPath = Join-Path $workspace $(if ($order -ceq 'original-first') { 'native-pair-original.stdout' } else { 'native-pair-candidate.stdout' })
+                $stderrPath = Join-Path $workspace $(if ($order -ceq 'original-first') { 'native-pair-original.stderr' } else { 'native-pair-candidate.stderr' })
+                $runner = Start-Process -FilePath $dotnetPath -WorkingDirectory $repositoryRoot -ArgumentList @(
+                    ('"' + $runnerPath + '"'), '--ntfs-native-supplement-live', ('"' + $manifestPath + '"'),
+                    $order, ('"' + $pairResultPath + '"')) -WindowStyle Hidden -PassThru `
+                    -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+                $runnerStopped = $false
+                $deadline = [DateTime]::UtcNow.AddMinutes(15)
+                while (-not $runner.WaitForExit(1000)) {
+                    $logBytes = @(Get-Item -LiteralPath $stdoutPath,$stderrPath -ErrorAction SilentlyContinue |
+                        Measure-Object -Property Length -Sum).Sum
+                    if ([DateTime]::UtcNow -ge $deadline -or $logBytes -gt 1MB) { throw 'NATIVE_PAIR_RUNNER_LIMIT' }
+                }
+                $runnerStopped = $true
+                $runnerExit = $runner.ExitCode
+                $runner.Dispose(); $runner = $null
+                $pairSample = Read-NativePairFixtureEvidence $pairResultPath $order $runnerExit
+                $snapshotCleanupConfirmed = $pairSample.snapshot_cleanup_confirmed
+                if (-not $snapshotCleanupConfirmed) { throw 'NATIVE_PAIR_SNAPSHOT_CLEANUP_UNKNOWN' }
+                if ($runnerExit -ne 0 -or $pairSample.status -cne 'matched') { throw 'NATIVE_PAIR_NOT_MATCHED' }
+                $samples += $pairSample
+            }
+            $nativePairEvidence = [ordered]@{revision='native-supplement-fixture-v1';fixture_files=100000;
+                both_orders_matched=$true;samples=$samples}
+            $status='native_pair_compared'; $failureCode='None'; $stage='NativePairCompared'
+        } else {
         # From this point only a verified terminal report can permit detachment.
         $snapshotRunnerAttempted = $true
         $ready = [ordered]@{ revision=$(if($productTimingCompact){'compact-product-timing-fixture-v1'}else{'product-timing-fixture-v1'});
@@ -276,6 +325,7 @@ public static class AsukaLensScaleImage {
             $status='product_timing_compared'; $failureCode='None'; $stage='ProductTimingCompared'
         } elseif ($productEvidence.status -ceq 'not_comparable') {
             $status='product_timing_not_comparable'; $failureCode='ResultsDiffer'; $stage='ProductTimingNotComparable'
+        }
         }
     } else {
     $stage = if ($SnapshotFileCount) { 'RunSnapshotScale' } elseif ($Snapshot) { 'RunSnapshotProbe' } else { 'RunScaleBenchmark' }
@@ -366,6 +416,7 @@ public static class AsukaLensScaleImage {
     }
     if ($null -ne $productPipe) { $productPipe.Dispose() }
     try {
+        if ($nativePair) { Assert-NativePairMayClean $runnerStopped $snapshotRunnerAttempted $snapshotCleanupConfirmed }
         if (-not $runnerStopped) { throw 'RUNNER_STILL_ACTIVE' }
         if ($usingSnapshots -and $snapshotRunnerAttempted -and -not $snapshotCleanupConfirmed) { throw 'SNAPSHOT_CLEANUP_NOT_CONFIRMED' }
         if ($mountAttempted) {
@@ -373,7 +424,7 @@ public static class AsukaLensScaleImage {
             $images = @(Get-DiskImage -ImagePath $imagePath -ErrorAction Stop)
             if ($images.Count -ne 1) { throw 'IMAGE_CLEANUP_BINDING' }
             if ($images[0].Attached) {
-                if ($productTiming) { [void](Get-OwnedDisk) }
+                if ($productTiming -or $nativePair) { [void](Get-OwnedDisk) }
                 Dismount-DiskImage -ImagePath $imagePath -ErrorAction Stop
             }
             $images = @(Get-DiskImage -ImagePath $imagePath -ErrorAction Stop)
@@ -383,13 +434,16 @@ public static class AsukaLensScaleImage {
         if ($workspaceOwned) { Assert-OwnedTree; Remove-Item -LiteralPath $workspace -Recurse -Force }
         $cleaned = $true
     } catch { $status = 'cleanup_failed' }
-    $result=[ordered]@{schema=1;mode=$(if($productTimingCompact){'compact-product-timing'}elseif($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
+    $result=[ordered]@{schema=1;mode=$(if($nativePair){'native-supplement-pair'}elseif($productTimingCompact){'compact-product-timing'}elseif($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
         exit_code=$runnerExit;detached=$detached;cleanup_completed=$cleaned;
         scale_benchmark=$(if($status -ceq 'scale_benchmarked'){$scaleEvidence}else{$null})}
     if ($usingSnapshots) {
         $result.snapshot_cleanup_confirmed=$snapshotCleanupConfirmed
         $result.native_error=$snapshotNativeError
-        if($productTiming){
+        if($nativePair) {
+            $result.native_pair=if($status -ceq 'native_pair_compared'){$nativePairEvidence}else{$null}
+        }
+        elseif($productTiming){
             $result.product_timing=$productEvidence
             $result.product_timing_order=$ProductTimingOrder
             $result.fixture_files=$productTimingFiles
@@ -409,5 +463,4 @@ public static class AsukaLensScaleImage {
     } finally { if(Test-Path -LiteralPath $resultTemp){Remove-Item -LiteralPath $resultTemp -Force} }
 }
 Write-Output ('RESULT: '+$status)
-if($status -ceq 'product_timing_not_comparable'){exit 3}
-if($status -cnotin @('scale_benchmarked','vss_verified','vss_scale_benchmarked','product_timing_compared')){exit 1}
+exit (Get-NtfsScaleOwnerExitCode $status)

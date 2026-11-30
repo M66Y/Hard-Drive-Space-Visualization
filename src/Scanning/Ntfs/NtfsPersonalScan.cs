@@ -19,6 +19,8 @@ internal static class NtfsPersonalScan
 #if ASUKALENS_TEST_HOST
         , Action<double>? observeSnapshotCleanup = null
         , bool nativeSupplementAncestorCandidate = false
+        , NtfsNativeSupplementPairAudit? nativeSupplementPairAudit = null
+        , Action<bool>? observeSnapshotCleanupConfirmed = null
 #endif
         )
     {
@@ -95,9 +97,12 @@ internal static class NtfsPersonalScan
                 boundary = NtfsReparsePolicy.Filter(observedScope, token);
                 var scope = boundary.Included;
 #if ASUKALENS_TEST_HOST
+                // Namespace enumeration is not Native size supplementation.
+                // Start counters only after it and the reparse filter finish.
+                if (nativeSupplementPairAudit != null) source.NativePairCounters = nativeSupplementPairAudit.Counters;
                 // Explicit acceptance-only path. The default and product build
                 // continue to call the original LookupSize implementation.
-                using var supplementLease = nativeSupplementAncestorCandidate ?
+                using var supplementLease = nativeSupplementAncestorCandidate || nativeSupplementPairAudit != null ?
                     source.BeginNativeSupplementAncestorLease(scope, token) : null;
 #endif
                 Stage(FastScanWireStage.Reading);
@@ -124,12 +129,34 @@ internal static class NtfsPersonalScan
                 {
                     Stage(FastScanWireStage.Supplementing);
 #if ASUKALENS_TEST_HOST
+                    if (nativeSupplementPairAudit != null)
+                    {
+                        NtfsSnapshotNativeSize FirstLookup(NtfsSnapshotSizeRequest item, CancellationToken ct) =>
+                            nativeSupplementPairAudit.CandidateFirst ? supplementLease!.Lookup(scope, item, ct) : source.LookupSize(scope, item, ct);
+                        return nativeSupplementPairAudit.First(request, FirstLookup, cancellation);
+                    }
                     if (supplementLease != null)
                         return supplementLease.Lookup(scope, request, cancellation);
 #endif
                     return source.LookupSize(scope, request, cancellation);
                 }
-                var index = NtfsSnapshotSizeIndex.BuildAsync(scope, map, Read, bits.IsAllocated, Lookup, token, diagnostics: diagnostics).GetAwaiter().GetResult();
+                var index = NtfsSnapshotSizeIndex.BuildAsync(scope, map, Read, bits.IsAllocated, Lookup, token, diagnostics: diagnostics
+#if ASUKALENS_TEST_HOST
+                    , testMaximumNativeObjects: nativeSupplementPairAudit == null ? null : NtfsNativeSupplementPairAudit.MaximumRequests
+#endif
+                    ).GetAwaiter().GetResult();
+#if ASUKALENS_TEST_HOST
+                if (nativeSupplementPairAudit != null)
+                {
+                    nativeSupplementPairAudit.SetFirstMilliseconds(index.Report.NativeMilliseconds);
+                    NtfsSnapshotNativeSize SecondLookup(NtfsSnapshotSizeRequest item, CancellationToken ct) =>
+                        nativeSupplementPairAudit.CandidateFirst ? source.LookupSize(scope, item, ct) : supplementLease!.Lookup(scope, item, ct);
+                    nativeSupplementPairAudit.Replay(SecondLookup, token);
+                    if (!nativeSupplementPairAudit.Counters.HandlesBalanced)
+                        throw new NtfsNativePairException("LookupFailed");
+                    source.NativePairCounters = null;
+                }
+#endif
                 Stage(FastScanWireStage.Building);
                 tree = NtfsSnapshotSizeIndex.Materialize(index, path, token, requireModified: true);
                 tree.Storage = source.RootStorage;
@@ -159,6 +186,10 @@ internal static class NtfsPersonalScan
                 try { cleaned = source.Cleanup(); } catch { cleaned = false; }
                 try { source.Dispose(); } catch { cleaned = false; }
 #if ASUKALENS_TEST_HOST
+                if (observeSnapshotCleanupConfirmed != null)
+                {
+                    try { observeSnapshotCleanupConfirmed(cleaned); } catch { }
+                }
                 if (observeSnapshotCleanup != null)
                 {
                     try { observeSnapshotCleanup(Stopwatch.GetElapsedTime(cleanupStarted).TotalMilliseconds); }
@@ -177,6 +208,9 @@ internal static class NtfsPersonalScan
         token.ThrowIfCancellationRequested();
         if (failure != null)
         {
+#if ASUKALENS_TEST_HOST
+            if (failure is NtfsNativePairException pair) throw pair;
+#endif
             if (failure is FastScanUnavailableException available) throw new FastScanUnavailableException(
                 context.Detail == FastScanFailureDetail.RawRequestLimit ? FastScanWireError.LimitExceeded : available.Code,
                 true, rawFailure ?? available.Context ?? context);

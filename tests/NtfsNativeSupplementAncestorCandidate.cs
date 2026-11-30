@@ -25,17 +25,19 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
         private readonly Func<string, FileAttributes> attributes;
         private readonly Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open;
         private readonly Func<bool>? ownerCurrent;
+        private readonly Action? ancestorAttributeRead;
         private bool closed;
 
         internal CallbackSource(NtfsSnapshotNamespaceResult inventory,
             Func<string, FileAttributes> attributes,
             Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open,
-            Func<bool>? ownerCurrent = null)
+            Func<bool>? ownerCurrent = null, Action? ancestorAttributeRead = null)
         {
             Inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
             this.attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
             this.open = open ?? throw new ArgumentNullException(nameof(open));
             this.ownerCurrent = ownerCurrent;
+            this.ancestorAttributeRead = ancestorAttributeRead;
         }
 
         internal NtfsSnapshotNamespaceResult Inventory { get; }
@@ -82,6 +84,7 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
             lock (gate) leases.Remove(lease);
         }
         internal FileAttributes Attributes(string relative) => attributes(relative);
+        internal void ObserveAncestorAttribute() => ancestorAttributeRead?.Invoke();
         internal IMetadataLease Open(string relative, NtfsSnapshotSizeRequest request, CancellationToken token) =>
             open(relative, request, token);
     }
@@ -133,6 +136,7 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
             for (int i = reused; i < ancestors.Count; i++)
             {
                 Active(token);
+                source.ObserveAncestorAttribute();
                 var observed = source.Attributes(ancestors[i].Relative);
                 if ((observed & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
                     throw Failure();

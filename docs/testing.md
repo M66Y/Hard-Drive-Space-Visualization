@@ -1,5 +1,11 @@
 # 开发验证与可选基准
 
+## C97 Native 补查同快照测试入口
+
+修改 Native 补查祖先复用或本轮测试入口时，先运行测试项目的 `--ntfs-native-supplement-live-tests`、`--ntfs-native-supplement-ancestor-tests`、`--ntfs-personal-source-tests`、`--ntfs-snapshot-size-tests`、`--ntfs-namespace-ancestor-tests`、`--ntfs-reparse-policy-tests`，再运行 `pwsh -NoProfile -File tests/NtfsNativePairFixtureEvidence.Tests.ps1` 及既有 VHD 归属守卫 `pwsh -NoProfile -File tests/NtfsFixtureGuards.Tests.ps1 -Scale`，并构建测试与正式项目 Release。新合成专项覆盖同一请求的两路错配、别名去重、20,000／20,001 上限、取消、失败不可重试及提权 worker 的夹具拒绝；脚本白名单和清理守卫用纯合成输入检查，不创建卷。C97 本机结果为新合成 40,254 项、脚本证据 42 项、既有归属守卫 36 项，双项目构建零警告。[方案与实测边界](ntfs-native-supplement-live-plan.md)
+
+真实入口 `--ntfs-native-supplement-live <manifest> <original-first|candidate-first> <report>` **只能在获当轮授权的自有隔离盘脚本中使用**。worker 在提权后重新核验夹具归属、卷 GUID、标记及根身份；每份快照只做一次 raw/index，最多 20,000 个唯一 Native 对象两路逐项比对，并严格核叶句柄打开＝释放＝唯一请求数。脚本 `Invoke-NtfsScale.ps1 -NativePair` 固定生成约十万合成文件、两份先后顺序相反的临时 VSS；任一报告不可信或快照清理不明就停止且保留镜像。每份沿用 1,048,576 入口、1 GiB＋2 MiB 原始页和 65,536 raw 请求上限。公开结果只留固定字段、计数与脱敏耗时；不得提交原始页、路径、文件清单或本机完整报告。**一轮隔离盘的正确性与 Native 分段时间不代表主窗口完整扫描收益。**
+
 ## C96 Native 补查测试专用来源适配器
 
 `--ntfs-native-supplement-ancestor-tests` 继续用纯合成清单和回调，新增对测试入口实际使用的绑定辅助件检查：清单对象、来源代际、所选根和根身份逐项错配，路径拼写与遍历拒绝，以及来源关闭前失效和关闭后不再打开叶元信息。随后运行 `--ntfs-personal-source-tests`、`--ntfs-snapshot-size-tests`、`--ntfs-snapshot-namespace-tests`、`--ntfs-namespace-ancestor-tests`、`--ntfs-reparse-policy-tests`、`--ntfs-personal-timing-tests`，并构建正式程序和测试程序集。C96 本机结果分别为 10,096、52、46、84、94、36、71 项，两个 Release 构建零警告。

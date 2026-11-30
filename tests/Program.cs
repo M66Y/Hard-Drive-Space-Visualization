@@ -227,6 +227,13 @@ if (args.Length == 1 && args[0] == "--ntfs-native-supplement-ancestor-tests")
     }
     catch { Console.Error.WriteLine("FAIL native supplement ancestors; synthetic only; no private details emitted"); return 1; }
 }
+if (NtfsNativeSupplementLiveDriver.Requested(args))
+    return NtfsNativeSupplementLiveDriver.Run(args);
+if (args.Length == 1 && args[0] == "--ntfs-native-supplement-live-tests")
+{
+    try { int n = NtfsNativeSupplementLiveTests.Run(); Console.WriteLine($"PASS native supplement live contract: {n}; synthetic only"); return 0; }
+    catch { Console.Error.WriteLine("FAIL native supplement live contract; synthetic only; no private details emitted"); return 1; }
+}
 if (args.Length is 1 or 2 && args[0] == "--ntfs-personal-acceptance" &&
     (args.Length == 1 || args[1] == "--cancel-on-discovery"))
     return DiskAtlas.NtfsPrototype.NtfsPersonalAcceptanceDriver.Run(args.Length == 2);

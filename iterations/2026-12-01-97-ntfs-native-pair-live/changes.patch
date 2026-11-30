@@ -1,0 +1,1364 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index e0bb787..5f57820 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C97：Native 补查同快照隔离盘对照完成（2026-12-01）
++
++基线 `104d27e`；用户批准的[本轮边界](../../../../docs/ntfs-native-supplement-live-plan.md)是一枚新建并格式化的 1 GiB 隔离 VHD、约十万合成文件、最多两份依次清理的 VSS，每份最多 1,048,576 入口、1 GiB＋2 MiB 原始页、65,536 次 raw 请求、20,000 个唯一 Native 对象。不读个人卷。测试专用同快照对照与提权后夹具复核已完成，新合成 40,254 项、脚本证据修正后 42 项及相关回归、双 Release 构建通过。真实两份快照各 10,000 对象，逐项结果一致、各路叶句柄打开＝释放＝10,000；原路径每轮 20,000 次祖先属性查询，候选 1,168／1,206。耗时顺序影响明显，只能作为 Native 分段样本，不能宣称产品提速。两份快照与 VHD 均确认清理，夹具目录无残留；正式快扫和界面未改，未发布。实测脚本成功报告曾因退出码表漏状态而返回 1，随后无卷合成修正并通过，未重跑盘。下一步先只读评审是否值得做完整主窗口同条件对照；新卷、VSS、raw 权限需另行确认。最终提交推送以 Git 实查为准。[C97 归档](../../../../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)。
++
+ ## 当前 C96：Native 补查测试来源适配器（2026-12-01）
+ 
+ 基线 `b3724b1`；用户批准只在测试宿主增加私有来源适配器并做纯合成验证，未授权本轮 VHD/VSS、个人卷或原始页读取。`NtfsPersonalScan.Run` 的测试专用显式开关在目录读取和链接过滤后把同一清单交给私有来源租约；来源代际、快照数据根、根身份及清单对象均固定。每个叶仍用元信息句柄核对，关闭先标失效、于来源锁外清证明，再做原清理。原 `LookupSize`、正式程序默认路径和界面不变。新增合成专项 10096 项，来源52、大小46、目录84、目录祖先94、链接排除36、个人计时71项及双项目Release构建通过。尚未真实建快照或测试 Win32 句柄行为，不能宣称产品提速；清单确由来源枚举的保证来自可信扫描入口顺序，不是 factory 单独证明。最终归档提交与推送以 Git 实查为准，未发布。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 8c1ce50..72d7090 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C97：测试专用 Native 补查在一份私有快照内分别运行原核验与祖先复用，逐唯一对象核对身份、类型、删除状态、两种大小、链接及修改时间；20,000 对象测试硬上限在队列前生效。提权 worker 复核本轮自有 VHD、卷、标记和数据根，失败或清理未知不产生成功结果。自有隔离盘两种先后顺序各 10,000 对象均匹配、叶句柄释放成对，祖先属性查询显著减少；但 Native 阶段耗时明显受先后和缓存影响，又未测完整主窗与普通扫描，所以维持候选仅测试可选，不改正式快扫。下一项先只读评审完整产品对照价值，新的卷读取须新授权。详见 docs/ntfs-native-supplement-live-plan.md、iterations/2026-12-01-97-ntfs-native-pair-live/。
+ - 2026-12-01 C96：仅在测试宿主显式启用 Native 大小补查祖先复用，真实来源适配器只由私有 VSS owner 创建，固定同一次扫描入口交来的清单实例、来源代际、选中快照根与根身份。每个叶继续实际元信息句柄核验，取消和清理先使证明失效；正式 `LookupSize` 和默认快扫保持原样。理由是 C95 只证明合成回调减少，尚缺真实来源所有权和失败恢复接线；本轮先用合成绑定/关闭反例守住边界，不拿它替代 VHD/VSS 验收或宣传提速。真实隔离盘须另定预算和许可。见 docs/ntfs-native-supplement-ancestor-plan.md、iterations/2026-12-01-96-ntfs-native-source-adapter/。
+ - 2026-12-01 C95：只在测试程序集实现 Native 大小补查祖先证明纯合成候选；必须有根到父的完整同来源/同租约证明才跳过其属性回调，任一祖先未命中或数量／字符预算达到上限即走原完整核验。叶属性、路径、模拟打开与权威元信息核验、失败失效和取消不减。选择这条路是因为十万文件样本的一万次非空驻留补查具有共同父目录重复查询，但先用合成反例守正确性，不能据回调30000→10200推断实际速度；正式快扫不切换。真实来源适配与隔离盘范围后续另行确认。依据 docs/ntfs-native-supplement-ancestor-plan.md、iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/。
+ - 2026-12-01 C94：真实 F/C 六轮样本必须包含五项交付分段值；历史和无助手合成报告只在非真实解析模式可接受缺失。测试尾帧按可取消定长读取，独立超时归通信失败，避免把缺帧或未关闭管道当成功或用户取消。基于 C80/C92 普通扫描仍明显领先、C87 合成交付收益较小，不只为新增分段数字再建十万文件隔离盘；优先审查 Native 大小补查中的共同祖先重复核验，先纯合成、较大改动另获用户确认，默认快扫不动。依据 docs/ntfs-product-timing.md、docs/ntfs-native-supplement-ancestor-plan.md 与本轮归档。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 6b47009..593b936 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,7 +1,15 @@
+ # 后续开发计划
+ 
++## C97 之后：先评审是否值得做完整产品耗时对照（2026-12-01）
++
++[C97 隔离盘对照](ntfs-native-supplement-live-plan.md)已证明在自建 1 GiB NTFS 测试卷、两份短时快照内，原核验与祖先复用候选逐对象一致且叶句柄成对释放；每轮 10,000 个唯一补查对象，候选的祖先属性查询明显减少。两种顺序的 Native 阶段耗时差异受缓存与预热显著影响，不能由此推断主窗口完整扫描稳定更快，更不能宣称接近 WizTree。正式快扫和普通扫描保持当前实现，候选仅测试可选。
++
++下一项先**只读评审**完整产品性能对照是否值得运行：明确要比较的正式快扫总时长、权限助手等待、VSS 建立与清理、原始读取、Native 补查、结果交付与主窗口发布，并与普通完整扫描在相同固定夹具上换序比较；结果、失败回退和资源消耗都作为门槛。若评审认为有价值，再给出新的卷容量、快照／原始页预算、报告与安全清理方案并请用户确定实施范围。C97 的 VHD/VSS 许可已用完，不能因普通“继续”自动再建盘或切换产品默认。C57/DIB 当前 DPI 专项仍单列。
++
+ ## C96 之后：先在自有隔离盘核验 Native 补查适配器（2026-12-01）
+ 
++本节保留 C96 完成时的计划；同快照隔离盘核验已在上方 C97 完成，完整产品耗时对照仍待评审。
++
+ C96 已把祖先复用接入**测试宿主的显式候选入口**，正式程序和默认 `LookupSize` 不变；目前仅有合成来源、路径、关闭与资源边界证据。下一步应先给出自有隔离 VHD 的具体容量、目录形态、VSS 次数、原始读取预算和清理方案，取得当轮确认后，在**同一快照**交替比较原核验与候选。逐对象核对身份、文件大小、实际占用、硬链接、排除项和统计范围；同时记录祖先属性调用、叶打开／元信息调用、Native 阶段及完整总耗时。任何正确性、取消或清理不明即停止，不把纯合成回调下降写成真实提速。[C96 边界](ntfs-native-supplement-ancestor-plan.md) · [归档](../iterations/2026-12-01-96-ntfs-native-source-adapter/README.md)
+ 
+ 隔离盘通过后，是否接入正式快扫仍需独立评审：按两种顺序重复完整主窗口对照，确认性能收益值得复杂度，且普通扫描基线、失败回退与资源消耗没有退化。本轮没有给任何卷操作或发布授权，计划不会自动启动下一阶段。
+diff --git a/docs/ntfs-native-supplement-live-plan.md b/docs/ntfs-native-supplement-live-plan.md
+new file mode 100644
+index 0000000..88f0891
+--- /dev/null
++++ b/docs/ntfs-native-supplement-live-plan.md
+@@ -0,0 +1,35 @@
++# C96 后续：Native 补查祖先复用的隔离盘对照方案
++
++日期：2026-12-01。基线：`104d27e`。本页保留本轮获批的实施边界及实测结果；**历史许可只适用于 C97，不授权新一轮卷操作**。
++
++## 已核对的缺口
++
++C96 当时只有测试宿主内部的 `nativeSupplementAncestorCandidate` 开关，还没有 CLI 调用它。旧的 `FCOOCF` 中 `C` 指写入前紧凑预验，和本候选无关；两次单独调用 `NtfsPersonalScan.Run` 会产生两份快照，不能称为同快照逐项对照。已有个人卷原始读取器每个来源只打开一次，不能为比较而在同一来源重跑整套 MFT 读取。
++
++## 本轮实施范围
++
++1. 增加**仅测试程序集**可用的固定命令和安全摘要；它只能从本轮新建隔离盘的已核验夹具清单取得范围。提权后的 worker 必须再次核验清单、测试盘归属、卷 GUID 和所选根，不能因外层脚本已核验就接受任意目录。正式程序、原 `LookupSize`、界面和默认快扫不改。
++2. 在一次 `NtfsPersonalScan.Run` 中只读取一次目录清单、位图和 MFT。`NtfsSnapshotSizeIndex.BuildAsync` 以原核验或候选作为第一路，受限记录每个唯一 Native 补查请求及第一路结果；索引完成但来源仍活着时，以相同最多八路工作线程、128 项队列回放另一路元信息查找。20,000 个唯一请求是本轮低于现有产品上限的**测试专用硬限额**，在收集回调和队列入口强制执行。每项逐一比对目录标志、删除状态、对象身份、文件大小、实际占用、链接数和修改时间。不一致、取消、超限或任何查询失败都使本次尝试失败，不能返回第一路结果掩盖问题。
++3. 两次短时快照按“原核验→候选”和“候选→原核验”换序。每个快照内只做一遍 raw/index，两路 Native 查找各一次；两份快照只用于平衡缓存顺序，不把跨快照树差异误称为同快照一致性。增加仅测试宿主可用、线程安全的计数器，单独记录两路 Native 阶段墙钟、对象数、祖先属性查询数与叶句柄打开和释放数；失败时的部分计数不能作为成功报告。比较阶段不作为产品完整扫描耗时。若真实正确性和 Native 阶段收益可接受，再另议含权限助手、传输、主窗口发布和普通扫描基线的完整性能对照。
++4. 延用既有夹具归属、卷/分区/文件系统/标记核验、管理员子进程和清理守卫。安全报告只含固定状态、布尔对照、计数与时间；路径、文件名、身份、原始页及异常文本仅在内存，不上传或加入仓库。快照清理未知时停止，不开始第二轮，也不自动卸载或删除尚不能确认安全清理的镜像。
++
++## 本轮获批的真实操作边界
++
++- 只在项目 `artifacts` 下新建并格式化**一枚 1 GiB 固定大小的隔离 VHD**，生成约十万合成文件，其中约一万非空驻留小文件用于触发 Native 补查。既有真实个人卷、原有虚拟磁盘和其他目录都不作为输入。
++- 最多**两份依次创建、各自清理确认的临时 VSS**；不调整宿主差异区设置。每次快照最多 1,048,576 个目录入口、1 GiB＋2 MiB 原始 NTFS 页、65,536 次 raw 请求；Native 唯一补查请求最多 20,000，每个请求原核验及候选各执行一次。原始页可能含邻近对象记录与驻留内容片段，仅解析元信息，原始页不落盘。
++- 先完成无卷操作的合成失败恢复、容量、取消、双项目构建和夹具脚本检查，再执行真实对照。两次均通过且快照清理确认后，核对镜像归属、卸载并删除本轮 VHD；任何清理状态不明，停止后续轮次并保留镜像供人工核查。**不接入正式快扫，不打包或发布。**
++
++## 验收结论边界
++
++两种顺序的逐项结果相同、所有叶句柄释放、两次快照清理确认、镜像安全删除，才能认为本次隔离盘的候选正确性通过。Native 阶段时间仅作受控样本，缓存预热及同机负载可能影响它；即使更快，也不表示完整软件比普通扫描快，更不能推广到个人盘或所有 Windows 系统。失败时保留受控错误类别与清理事实，不补造成功样本。
++
++## C97 实际结果
++
++用户确认上述一枚隔离盘、两份短时 VSS 和逐次读取上限后，先通过 40,254 项新合成断言、修正后 42 项脚本证据检查，以及相关来源／大小／目录祖先／链接回归；测试与正式项目 Release 构建零警告。真实夹具约十万合成文件，两份快照各发生 10,000 次唯一 Native 补查。同一份快照内，原核验与候选的逐对象结果均匹配，每路叶句柄打开、释放各 10,000 次。两次快照清理均确认，VHD 已卸载删除，本轮夹具目录无残留，未访问个人卷。[迭代记录](../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)
++
++| 每份快照中的执行顺序 | 原核验 Native 阶段 | 候选 Native 阶段 | 原核验祖先属性查询 | 候选祖先属性查询 |
++| --- | ---: | ---: | ---: | ---: |
++| 原核验先、候选后 | 1,461.4 ms | 82.6 ms | 20,000 | 1,168 |
++| 候选先、原核验后 | 110.3 ms | 411.6 ms | 20,000 | 1,206 |
++
++原先行时原核验更慢，候选先行时候选也明显变慢；这表明两组时间受顺序和缓存影响，**不能据此认定完整软件或个人卷稳定提速**。这轮没有主窗口、权限助手、结果交付或普通扫描的完整总时长对照，因此不切换正式默认路径。实测脚本生成的可信结果为匹配且清理确认，但原版本末尾漏列新成功状态，进程退出码误报 1；现已补齐退出码映射并通过无卷操作合成测试，没有为该脚本修正再建测试盘。原始结果仅曾留在忽略的本机 `artifacts` 中，归属核对后已清理，未归档或上传。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 1c4ca32..214530e 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,13 @@
+ # AsukaLens 项目现状
+ 
++## C97 Native 补查同快照隔离盘对照（2026-12-01）
++
++测试程序集现有固定的 `--ntfs-native-supplement-live` 入口，只接受本项目新建夹具清单；提权后的 worker 再核验 VHD 归属、NTFS 卷、标记及所选根。每份 VSS 只读取一次目录、位图和 MFT，再在**同一快照**内对最多 20,000 个唯一 Native 补查对象分别运行原核验与祖先复用候选，核对身份、类型、删除状态、文件大小、实际占用、链接数和修改时间。原路径与候选的叶元信息句柄均独立打开、读取、释放；异常、取消、超限、来源失效或清理不明不能发布匹配结果。测试专用入口不改变正式程序、默认快扫和界面。[C97 方案与结果](ntfs-native-supplement-live-plan.md) · [迭代归档](../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)
++
++本轮经明确授权，仅在一枚新建并格式化的 1 GiB 隔离 VHD 生成约十万合成文件，顺序创建并清理两份短时 VSS。两份快照各有 10,000 个唯一补查对象；两种先后顺序的逐项结果均匹配，每路叶句柄均打开、释放各 10,000 次。祖先属性查询在原核验均为 20,000 次、候选分别为 1,168 和 1,206 次。第一份（原先行）的 Native 阶段为原 1,461.4 ms、候选 82.6 ms；第二份（候选先行）为候选 411.6 ms、原 110.3 ms。**顺序和缓存影响明显，不能把这些数字当成稳定的完整扫描提速。**两次快照清理、VHD 卸载与镜像删除已确认，夹具目录无残留；未访问个人卷。
++
++新合成专项 40,254 项、脚本证据修正后 42 项及相关来源／大小／祖先／链接回归通过；正式程序和测试程序集 Release 构建零警告。真实运行时脚本已写出匹配且清理确认的结果，但其进程退出码因漏列新成功状态误报 1；已补成功状态映射并通过无卷操作合成检查，**没有为此重建测试盘**。该实测证明自有测试卷的同快照等价，不证明个人卷兼容、主窗口总时长或优于普通扫描。候选继续仅测试可选；本轮未打包发布。
++
+ ## C96 测试专用 Native 补查来源适配器（2026-12-01）
+ 
+ 测试宿主可显式启用 C95 祖先复用候选：`NtfsPersonalScan.Run` 在同一次私有快照中读取并过滤目录清单后，将该清单实例交给来源适配器。适配器绑定来源代际、所选快照根及根身份；后续查找不能换清单。每个叶对象仍查询属性、打开自己的元信息句柄，并在同一句柄上核对身份、两种大小、链接数、删除状态及压缩／稀疏分配量。来源关闭时先停止新读取，再于来源锁外清空证明，最后清理快照资源。正式程序、默认快扫及原 `LookupSize` 不启用候选。[方案与边界](ntfs-native-supplement-ancestor-plan.md) · [C96 归档](../iterations/2026-12-01-96-ntfs-native-source-adapter/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 45593dc..f0429cc 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,11 @@
+ # 开发验证与可选基准
+ 
++## C97 Native 补查同快照测试入口
++
++修改 Native 补查祖先复用或本轮测试入口时，先运行测试项目的 `--ntfs-native-supplement-live-tests`、`--ntfs-native-supplement-ancestor-tests`、`--ntfs-personal-source-tests`、`--ntfs-snapshot-size-tests`、`--ntfs-namespace-ancestor-tests`、`--ntfs-reparse-policy-tests`，再运行 `pwsh -NoProfile -File tests/NtfsNativePairFixtureEvidence.Tests.ps1` 及既有 VHD 归属守卫 `pwsh -NoProfile -File tests/NtfsFixtureGuards.Tests.ps1 -Scale`，并构建测试与正式项目 Release。新合成专项覆盖同一请求的两路错配、别名去重、20,000／20,001 上限、取消、失败不可重试及提权 worker 的夹具拒绝；脚本白名单和清理守卫用纯合成输入检查，不创建卷。C97 本机结果为新合成 40,254 项、脚本证据 42 项、既有归属守卫 36 项，双项目构建零警告。[方案与实测边界](ntfs-native-supplement-live-plan.md)
++
++真实入口 `--ntfs-native-supplement-live <manifest> <original-first|candidate-first> <report>` **只能在获当轮授权的自有隔离盘脚本中使用**。worker 在提权后重新核验夹具归属、卷 GUID、标记及根身份；每份快照只做一次 raw/index，最多 20,000 个唯一 Native 对象两路逐项比对，并严格核叶句柄打开＝释放＝唯一请求数。脚本 `Invoke-NtfsScale.ps1 -NativePair` 固定生成约十万合成文件、两份先后顺序相反的临时 VSS；任一报告不可信或快照清理不明就停止且保留镜像。每份沿用 1,048,576 入口、1 GiB＋2 MiB 原始页和 65,536 raw 请求上限。公开结果只留固定字段、计数与脱敏耗时；不得提交原始页、路径、文件清单或本机完整报告。**一轮隔离盘的正确性与 Native 分段时间不代表主窗口完整扫描收益。**
++
+ ## C96 Native 补查测试专用来源适配器
+ 
+ `--ntfs-native-supplement-ancestor-tests` 继续用纯合成清单和回调，新增对测试入口实际使用的绑定辅助件检查：清单对象、来源代际、所选根和根身份逐项错配，路径拼写与遍历拒绝，以及来源关闭前失效和关闭后不再打开叶元信息。随后运行 `--ntfs-personal-source-tests`、`--ntfs-snapshot-size-tests`、`--ntfs-snapshot-namespace-tests`、`--ntfs-namespace-ancestor-tests`、`--ntfs-reparse-policy-tests`、`--ntfs-personal-timing-tests`，并构建正式程序和测试程序集。C96 本机结果分别为 10,096、52、46、84、94、36、71 项，两个 Release 构建零警告。
+diff --git a/iterations/2026-12-01-97-ntfs-native-pair-live/README.md b/iterations/2026-12-01-97-ntfs-native-pair-live/README.md
+new file mode 100644
+index 0000000..f00c20a
+--- /dev/null
++++ b/iterations/2026-12-01-97-ntfs-native-pair-live/README.md
+@@ -0,0 +1,30 @@
++# C97 Native 补查祖先复用的同快照隔离盘对照
++
++日期：2026-12-01。基线：`104d27e`。用户确认本轮仅在一枚新建并格式化的 1 GiB 隔离 VHD 生成约十万合成文件，最多依次创建、清理两份短时 VSS。每份快照最多 1,048,576 个目录入口、1 GiB＋2 MiB 原始 NTFS 页、65,536 次 raw 请求、20,000 个唯一 Native 补查对象；原始页只在内存解析。不访问个人卷，不改正式快扫、界面或发行包。此次授权不延续到下一轮。
++
++## 实现与取舍
++
++- 测试程序集新增固定 `--ntfs-native-supplement-live` worker。它在提权后用夹具清单复核 VHD 归属、卷 GUID、NTFS 格式、标记及所选数据根，再把快照根身份与夹具身份核对；不能单独给它任意个人目录。
++- 每份快照只执行一次目录清单、位图和 MFT 读取。大小索引先按原核验或候选完成唯一对象的 Native 补查，并受限保存同一请求和结果；来源仍有效时，另一路以最多 8 个工作线程、128 项队列逐项回放。两路核对身份、类型、删除状态、文件大小、实际占用、链接数与修改时间。20,000 项测试硬上限在 Native 队列前拒绝，失败或取消不可重试成成功。
++- 两路均实际查询叶属性、打开自己的元信息句柄并释放。线程安全计数只覆盖目录过滤后的 Native 补查，不把清单遍历属性调用混入收益。原 `LookupSize`、正式软件和默认快扫保持原样。
++- 隔离盘脚本新增 `-NativePair`，用既有归属和重解析点守卫创建固定夹具，分别按原先行、候选先行运行两份短时快照。每份清理状态单独确认；结果报告只含固定状态、布尔、计数和时间。清理不明就停，不启动第二轮，也不卸载或删除无法确认安全清理的镜像。
++
++关键源码：`src/Scanning/Ntfs/NtfsPersonalScan.cs`、`NtfsPersonalSnapshotSource.cs`、`NtfsSnapshotMetadata.cs`、`NtfsSnapshotSizeIndex.cs`；测试：`tests/NtfsNativeSupplementPairAudit.cs`、`NtfsNativeSupplementLiveDriver.cs`、`NtfsNativeSupplementLiveTests.cs`、`tests/Prototypes/Ntfs/NtfsVerifiedFixtureContext.cs`；脚本：`scripts/ntfs-prototype/Invoke-NtfsScale.ps1`、`NativePairFixtureEvidence.ps1`、`ScaleEvidence.ps1`。具体边界与结果见 [方案](../../docs/ntfs-native-supplement-live-plan.md)；本目录 `changes.patch` 与 `patch-replay.json` 由收尾生成，记录基线、哈希与可恢复检查。
++
++## 验证结果
++
++- 测试项目与正式程序 Release 构建零错误、零警告。新 C# 合成合同 40,254 项，C95 候选 10,096 项；相关 VSS／夹具 202、个人来源 52、大小索引 46、目录祖先 94、链接排除 36、个人计时 71 项均通过。脚本证据在退出码修正后 42 项、既有 VHD 归属与重解析点守卫 36 项通过。
++- 真实夹具为约十万合成文件。两份快照各触发 10,000 个唯一 Native 对象补查；同一快照内原核验与候选逐项匹配。每一路的叶句柄打开和释放各为 10,000 次，候选没有跳过叶对象的实际元信息核验。两次快照清理、VHD 卸载和本轮镜像删除均确认，夹具目录无残留。未读取个人卷。
++
++| 顺序 | 原核验 Native 阶段 | 候选 Native 阶段 | 原祖先属性查询 | 候选祖先属性查询 |
++| --- | ---: | ---: | ---: | ---: |
++| 原先行、候选后 | 1,461.4 ms | 82.6 ms | 20,000 | 1,168 |
++| 候选先行、原后 | 110.3 ms | 411.6 ms | 20,000 | 1,206 |
++
++这两组仅是两份快照各一次的 Native 补查墙钟。先运行的一路明显更慢，缓存与预热影响没有被完全隔离；**不能宣称候选使完整快扫稳定提速，也不能拿它和普通扫描或个人卷直接比较。**未测权限助手、快照建立与清理、MFT 主读取、结果传输及主窗口发布的完整总时长。
++
++真实运行的脚本已写出两轮匹配且清理确认的白名单结果，但末尾成功退出码表漏了 `native_pair_compared`，因此该次进程退出码误报 1。随后把成功状态映射抽成纯函数并补合成反例，42 项检查通过；**没有为修这一行重新创建测试盘**。历史进程退出码与可信结果的区别保留，不把它记录成退出码为 0 的真实运行。
++
++## 健壮性、隐私与收尾
++
++审查了输入拒绝、身份绑定、上限、取消、失效、两路结果矛盾、失败后不可重试、工作线程结束后清理、句柄成对释放和脚本失败停机。任何失败样本的部分计数都不能作为成功收益。原始页、对象身份、路径、文件名、异常原文与完整本机结果没有进入本归档或源码；本机完整报告与本轮指针已核对归属后清理，夹具目录及 VHD 无残留。正式版本未打包、未创建标签或 Release。下一步先只读评审是否值得做完整产品同条件耗时对照；如要新建卷或 VSS，需另给范围并重新确认。
+diff --git a/scripts/ntfs-prototype/Invoke-NtfsScale.ps1 b/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
+index e6c68d2..d7f7032 100644
+--- a/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
++++ b/scripts/ntfs-prototype/Invoke-NtfsScale.ps1
+@@ -7,19 +7,22 @@ param([Parameter(Mandatory)][string]$ResultPath,
+     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidatePattern('^AsukaLens\.Timing\.[0-9a-f]{32}$')][string]$ProductTimingPipe,
+     [Parameter(Mandatory,ParameterSetName='ProductTiming')][ValidateRange(1,2147483647)][int]$ProductTimingParentId,
+     [Parameter(ParameterSetName='ProductTiming')][ValidateSet('FO','FOOF','FCOOCF','CFOOFC')][string]$ProductTimingOrder = 'FO',
+-    [Parameter(ParameterSetName='ProductTiming')][switch]$ProductTimingDetailed)
++    [Parameter(ParameterSetName='ProductTiming')][switch]$ProductTimingDetailed,
++    [Parameter(Mandatory,ParameterSetName='NativePair')][switch]$NativePair)
+ 
+ # Isolated scale mode: never accepts an existing image, disk or target directory.
+ $ErrorActionPreference='Stop'
+ Set-StrictMode -Version Latest
+ if ($PSCmdlet.ParameterSetName -ceq 'Snapshot' -and -not $Snapshot) { throw 'SNAPSHOT_SWITCH_REQUIRED' }
++if ($PSCmdlet.ParameterSetName -ceq 'NativePair' -and -not $NativePair) { throw 'NATIVE_PAIR_SWITCH_REQUIRED' }
+ $productTiming = $PSCmdlet.ParameterSetName -ceq 'ProductTiming'
++$nativePair = $PSCmdlet.ParameterSetName -ceq 'NativePair'
+ if ($productTiming -and $ProductTimingOrder -cnotin @('FO','FOOF','FCOOCF','CFOOFC')) { throw 'PRODUCT_TIMING_ORDER_CASE' }
+ $productTimingCompact = $productTiming -and $ProductTimingOrder -cin @('FCOOCF','CFOOFC')
+ if ($productTimingCompact -and $ProductTimingDetailed) { throw 'COMPACT_DETAILS_UNSUPPORTED' }
+ $productTimingLarge = $productTiming -and $ProductTimingOrder -cne 'FO'
+ $productTimingFiles = if ($productTimingLarge) { 100000 } else { 10000 }
+-$usingSnapshots=[bool]($Snapshot -or $SnapshotFileCount -or $productTiming)
++$usingSnapshots=[bool]($Snapshot -or $SnapshotFileCount -or $productTiming -or $nativePair)
+ $repositoryRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+ $artifactsRoot=[IO.Path]::GetFullPath((Join-Path $repositoryRoot 'artifacts'))
+ $fixtureNonce=[guid]::NewGuid().ToString('N')
+@@ -28,13 +31,14 @@ $imagePath=Join-Path $workspace 'fixture.vhd'
+ $runnerPath=Join-Path $repositoryRoot 'tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll'
+ $stage='ValidateArguments'; $mounted=$false; $mountAttempted=$false; $workspaceOwned=$false
+ $detached=$false; $cleaned=$false; $runner=$null; $runnerExit=$null; $runnerStopped=$true
+-$status='failed'; $failureCode=$(if($productTiming){'ProductTimingFixtureFailed'}elseif($SnapshotFileCount){'VssScaleFailed'}elseif($Snapshot){'VssProbeFailed'}else{'ScaleFailed'}); $scaleEvidence=$null
++$status='failed'; $failureCode=$(if($nativePair){'NativePairFixtureFailed'}elseif($productTiming){'ProductTimingFixtureFailed'}elseif($SnapshotFileCount){'VssScaleFailed'}elseif($Snapshot){'VssProbeFailed'}else{'ScaleFailed'}); $scaleEvidence=$null
+ $vssEvidence=$null; $snapshotCleanupConfirmed=$false; $snapshotRunnerAttempted=$false
+ $vssScaleEvidence=$null
+ $snapshotNativeError=0
+ $observedCounts=$null
+ $diskNumber=$null; $diskPath=$null; $imageDevicePath=$null
+ $productPipe=$null; $productEvidence=$null
++$nativePairEvidence=$null
+ . (Join-Path $PSScriptRoot 'KernelMatrixEvidence.ps1')
+ . (Join-Path $PSScriptRoot 'ScaleEvidence.ps1')
+ if ($Snapshot) { . (Join-Path $PSScriptRoot 'VssFixtureEvidence.ps1') }
+@@ -44,6 +48,10 @@ if ($productTiming) {
+     . (Join-Path $PSScriptRoot 'ProductTimingFixtureEvidence.ps1')
+     if ($productTimingCompact) { . (Join-Path $PSScriptRoot 'CompactProductTimingFixtureEvidence.ps1') }
+ }
++if ($nativePair) {
++    . (Join-Path $PSScriptRoot 'ProductTimingFixturePipe.ps1')
++    . (Join-Path $PSScriptRoot 'NativePairFixtureEvidence.ps1')
++}
+ function Assert-NoReparsePath([string]$Path) {
+     $full = [IO.Path]::GetFullPath($Path)
+     $current = $full
+@@ -126,6 +134,7 @@ try {
+         if (-not [AsukaLensProductTimingPipe]::GetNamedPipeServerProcessId($productPipe.SafePipeHandle, [ref]$serverPid) -or
+             $serverPid -ne $ProductTimingParentId) { throw 'PRODUCT_TIMING_PARENT_BINDING' }
+     }
++    if ($nativePair) { Initialize-ProductTimingFixturePipe }
+     foreach ($command in @('Mount-DiskImage','Get-DiskImage','Get-Disk','Initialize-Disk','New-Partition','Get-Partition','Get-Volume','Format-Volume','Dismount-DiskImage')) {
+         [void](Get-Command $command -ErrorAction Stop)
+     }
+@@ -218,21 +227,21 @@ public static class AsukaLensScaleImage {
+     $confirmedVolume = @($confirmedPartition | Get-Volume -ErrorAction Stop)
+     if ([string]$confirmedPartition.DriveLetter -cne $driveLetter -or $confirmedVolume.Count -ne 1 -or
+         [string]$confirmedVolume[0].UniqueId -cne $volumeId) { throw 'VOLUME_CHANGED_BEFORE_MARKER' }
+-    $mode = if ($SnapshotFileCount -or $productTiming) { 'fixture-vss-scale' } elseif ($Snapshot) { 'fixture-vss' } else { 'fixture-scale' }
++    $mode = if ($SnapshotFileCount -or $productTiming -or $nativePair) { 'fixture-vss-scale' } elseif ($Snapshot) { 'fixture-vss' } else { 'fixture-scale' }
+     $fixture = [ordered]@{schema=1;image_path=$imagePath;volume_guid=[string]$volume.UniqueId;drive_root=$driveRoot;workspace=$workspace;nonce=$fixtureNonce;mode=$mode}
+     $manifestPath = Join-Path $workspace 'fixture.json'
+     Write-SafeJson $fixture $manifestPath
+     Write-SafeJson $fixture (Join-Path $driveRoot '.asukalens-ntfs-fixture.json')
+ 
+-    if ($productTiming) {
++    if ($productTiming -or $nativePair) {
+         $stage = 'PrepareProductTimingFixture'
+         [void](Get-OwnedPartition $partitionNumber)
+-        $prepareArgument = if ($productTimingLarge) { '--ntfs-product-timing-prepare-large' } else { '--ntfs-product-timing-prepare' }
++        $prepareArgument = if ($productTimingLarge -or $nativePair) { '--ntfs-product-timing-prepare-large' } else { '--ntfs-product-timing-prepare' }
+         $runner = Start-Process -FilePath $dotnetPath -WorkingDirectory $repositoryRoot -ArgumentList @(
+             ('"' + $runnerPath + '"'), $prepareArgument, ('"' + $manifestPath + '"')) -WindowStyle Hidden -PassThru `
+             -RedirectStandardOutput (Join-Path $workspace 'prepare.stdout') -RedirectStandardError (Join-Path $workspace 'prepare.stderr')
+         $runnerStopped = $false
+-        if (-not $runner.WaitForExit($(if ($productTimingLarge) { 360000 } else { 180000 }))) { throw 'PREPARATION_TIMEOUT' }
++        if (-not $runner.WaitForExit($(if ($productTimingLarge -or $nativePair) { 360000 } else { 180000 }))) { throw 'PREPARATION_TIMEOUT' }
+         $runnerStopped = $true
+         $prepareFile = Join-Path $workspace 'prepare.stdout'
+         if ($runner.ExitCode -ne 0 -or (Get-Item -LiteralPath $prepareFile).Length -gt 4096) { throw 'PREPARATION_FAILED' }
+@@ -242,15 +251,55 @@ public static class AsukaLensScaleImage {
+         $prepared = $rows[2] | ConvertFrom-Json
+         if ($prepared.revision -cne 'product-timing-fixture-prepare-v1' -or $prepared.kind -cne 'result' -or
+             $prepared.stage -cne 'Complete' -or $prepared.status -cne 'prepared' -or $prepared.code -cne 'None' -or
+-            $prepared.files -ne $productTimingFiles) { throw 'PREPARATION_RESULT_INVALID' }
++            $prepared.files -ne $(if ($nativePair) { 100000 } else { $productTimingFiles })) { throw 'PREPARATION_RESULT_INVALID' }
++        if ($nativePair) { $runner.Dispose(); $runner = $null }
+ 
+-        $stage = 'RunProductTiming'
++        $stage = if ($nativePair) { 'RunNativePair' } else { 'RunProductTiming' }
+         $owned = Get-OwnedPartition $partitionNumber
+         $volumes = @($owned | Get-Volume -ErrorAction Stop)
+         if ([string]$owned.DriveLetter -cne $driveLetter -or $volumes.Count -ne 1 -or
+             [string]$volumes[0].UniqueId -cne $volumeId) { throw 'PREPARATION_VOLUME_CHANGED' }
+         $scope = Join-Path $driveRoot ('AsukaLensFixture-' + $fixtureNonce)
+         Assert-ProductTimingScope $scope $volumeId
++        if ($nativePair) {
++            $samples = @()
++            foreach ($order in @('original-first','candidate-first')) {
++                # Each invocation owns one private VSS. Never carry the prior
++                # snapshot's cleanup proof into the following invocation.
++                $snapshotRunnerAttempted = $true
++                $snapshotCleanupConfirmed = $false
++                $stage = if ($order -ceq 'original-first') { 'RunNativePairOriginalFirst' } else { 'RunNativePairCandidateFirst' }
++                [void](Get-OwnedPartition $partitionNumber)
++                Assert-ProductTimingScope $scope $volumeId
++                $pairResultPath = Join-Path $workspace $(if ($order -ceq 'original-first') { 'native-pair-original.json' } else { 'native-pair-candidate.json' })
++                [void](Assert-NoReparsePath $pairResultPath)
++                if (Test-Path -LiteralPath $pairResultPath) { throw 'NATIVE_PAIR_RESULT_EXISTS' }
++                $stdoutPath = Join-Path $workspace $(if ($order -ceq 'original-first') { 'native-pair-original.stdout' } else { 'native-pair-candidate.stdout' })
++                $stderrPath = Join-Path $workspace $(if ($order -ceq 'original-first') { 'native-pair-original.stderr' } else { 'native-pair-candidate.stderr' })
++                $runner = Start-Process -FilePath $dotnetPath -WorkingDirectory $repositoryRoot -ArgumentList @(
++                    ('"' + $runnerPath + '"'), '--ntfs-native-supplement-live', ('"' + $manifestPath + '"'),
++                    $order, ('"' + $pairResultPath + '"')) -WindowStyle Hidden -PassThru `
++                    -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
++                $runnerStopped = $false
++                $deadline = [DateTime]::UtcNow.AddMinutes(15)
++                while (-not $runner.WaitForExit(1000)) {
++                    $logBytes = @(Get-Item -LiteralPath $stdoutPath,$stderrPath -ErrorAction SilentlyContinue |
++                        Measure-Object -Property Length -Sum).Sum
++                    if ([DateTime]::UtcNow -ge $deadline -or $logBytes -gt 1MB) { throw 'NATIVE_PAIR_RUNNER_LIMIT' }
++                }
++                $runnerStopped = $true
++                $runnerExit = $runner.ExitCode
++                $runner.Dispose(); $runner = $null
++                $pairSample = Read-NativePairFixtureEvidence $pairResultPath $order $runnerExit
++                $snapshotCleanupConfirmed = $pairSample.snapshot_cleanup_confirmed
++                if (-not $snapshotCleanupConfirmed) { throw 'NATIVE_PAIR_SNAPSHOT_CLEANUP_UNKNOWN' }
++                if ($runnerExit -ne 0 -or $pairSample.status -cne 'matched') { throw 'NATIVE_PAIR_NOT_MATCHED' }
++                $samples += $pairSample
++            }
++            $nativePairEvidence = [ordered]@{revision='native-supplement-fixture-v1';fixture_files=100000;
++                both_orders_matched=$true;samples=$samples}
++            $status='native_pair_compared'; $failureCode='None'; $stage='NativePairCompared'
++        } else {
+         # From this point only a verified terminal report can permit detachment.
+         $snapshotRunnerAttempted = $true
+         $ready = [ordered]@{ revision=$(if($productTimingCompact){'compact-product-timing-fixture-v1'}else{'product-timing-fixture-v1'});
+@@ -277,6 +326,7 @@ public static class AsukaLensScaleImage {
+         } elseif ($productEvidence.status -ceq 'not_comparable') {
+             $status='product_timing_not_comparable'; $failureCode='ResultsDiffer'; $stage='ProductTimingNotComparable'
+         }
++        }
+     } else {
+     $stage = if ($SnapshotFileCount) { 'RunSnapshotScale' } elseif ($Snapshot) { 'RunSnapshotProbe' } else { 'RunScaleBenchmark' }
+     [void](Get-OwnedPartition $partitionNumber)
+@@ -366,6 +416,7 @@ public static class AsukaLensScaleImage {
+     }
+     if ($null -ne $productPipe) { $productPipe.Dispose() }
+     try {
++        if ($nativePair) { Assert-NativePairMayClean $runnerStopped $snapshotRunnerAttempted $snapshotCleanupConfirmed }
+         if (-not $runnerStopped) { throw 'RUNNER_STILL_ACTIVE' }
+         if ($usingSnapshots -and $snapshotRunnerAttempted -and -not $snapshotCleanupConfirmed) { throw 'SNAPSHOT_CLEANUP_NOT_CONFIRMED' }
+         if ($mountAttempted) {
+@@ -373,7 +424,7 @@ public static class AsukaLensScaleImage {
+             $images = @(Get-DiskImage -ImagePath $imagePath -ErrorAction Stop)
+             if ($images.Count -ne 1) { throw 'IMAGE_CLEANUP_BINDING' }
+             if ($images[0].Attached) {
+-                if ($productTiming) { [void](Get-OwnedDisk) }
++                if ($productTiming -or $nativePair) { [void](Get-OwnedDisk) }
+                 Dismount-DiskImage -ImagePath $imagePath -ErrorAction Stop
+             }
+             $images = @(Get-DiskImage -ImagePath $imagePath -ErrorAction Stop)
+@@ -383,13 +434,16 @@ public static class AsukaLensScaleImage {
+         if ($workspaceOwned) { Assert-OwnedTree; Remove-Item -LiteralPath $workspace -Recurse -Force }
+         $cleaned = $true
+     } catch { $status = 'cleanup_failed' }
+-    $result=[ordered]@{schema=1;mode=$(if($productTimingCompact){'compact-product-timing'}elseif($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
++    $result=[ordered]@{schema=1;mode=$(if($nativePair){'native-supplement-pair'}elseif($productTimingCompact){'compact-product-timing'}elseif($productTiming){'product-timing'}elseif($SnapshotFileCount){'fixture-vss-scale'}elseif($Snapshot){'fixture-vss'}else{'fixture-scale'});status=$status;stage=$stage;code=$failureCode;
+         exit_code=$runnerExit;detached=$detached;cleanup_completed=$cleaned;
+         scale_benchmark=$(if($status -ceq 'scale_benchmarked'){$scaleEvidence}else{$null})}
+     if ($usingSnapshots) {
+         $result.snapshot_cleanup_confirmed=$snapshotCleanupConfirmed
+         $result.native_error=$snapshotNativeError
+-        if($productTiming){
++        if($nativePair) {
++            $result.native_pair=if($status -ceq 'native_pair_compared'){$nativePairEvidence}else{$null}
++        }
++        elseif($productTiming){
+             $result.product_timing=$productEvidence
+             $result.product_timing_order=$ProductTimingOrder
+             $result.fixture_files=$productTimingFiles
+@@ -409,5 +463,4 @@ public static class AsukaLensScaleImage {
+     } finally { if(Test-Path -LiteralPath $resultTemp){Remove-Item -LiteralPath $resultTemp -Force} }
+ }
+ Write-Output ('RESULT: '+$status)
+-if($status -ceq 'product_timing_not_comparable'){exit 3}
+-if($status -cnotin @('scale_benchmarked','vss_verified','vss_scale_benchmarked','product_timing_compared')){exit 1}
++exit (Get-NtfsScaleOwnerExitCode $status)
+diff --git a/scripts/ntfs-prototype/NativePairFixtureEvidence.ps1 b/scripts/ntfs-prototype/NativePairFixtureEvidence.ps1
+new file mode 100644
+index 0000000..e922953
+--- /dev/null
++++ b/scripts/ntfs-prototype/NativePairFixtureEvidence.ps1
+@@ -0,0 +1,74 @@
++#requires -Version 7.4
++# Strict, path-free evidence for the test-only C97 Native supplement pair.
++# KernelMatrixEvidence.ps1 supplies Assert-UniqueJsonKeys.
++function ConvertTo-NativePairFixtureEvidence([string]$Json, [string]$Order, [int]$ExitCode) {
++    try {
++        if ($Order -cnotin @('original-first','candidate-first') -or $ExitCode -notin @(0,1,3)) { throw 'invalid' }
++        Assert-UniqueJsonKeys $Json
++        $value = ConvertFrom-Json -InputObject $Json -AsHashtable -NoEnumerate -Depth 8
++        $fields = @('schema','revision','status','order','matched','snapshot_cleanup_confirmed',
++            'unique_native_requests','original_native_ms','candidate_native_ms',
++            'original_ancestor_attributes','candidate_ancestor_attributes',
++            'original_leaf_opens','original_leaf_releases','candidate_leaf_opens','candidate_leaf_releases',
++            'excluded_reparse_entries','failure_code')
++        if ($value -isnot [Collections.IDictionary] -or $value.Count -ne $fields.Length) { throw 'invalid' }
++        foreach ($key in $value.Keys) { if ($key -cnotin $fields) { throw 'invalid' } }
++        if ($value.schema -isnot [int] -and $value.schema -isnot [long]) { throw 'invalid' }
++        if ($value.schema -ne 1 -or $value.revision -isnot [string] -or
++            $value.revision -cne 'native-supplement-pair-v1' -or $value.order -isnot [string] -or
++            $value.order -cne $Order -or $value.status -isnot [string] -or
++            $value.status -cnotin @('matched','failed') -or $value.matched -isnot [bool] -or
++            $value.snapshot_cleanup_confirmed -isnot [bool] -or $value.failure_code -isnot [string]) { throw 'invalid' }
++        foreach ($field in @('unique_native_requests','original_ancestor_attributes','candidate_ancestor_attributes',
++            'original_leaf_opens','original_leaf_releases','candidate_leaf_opens','candidate_leaf_releases',
++            'excluded_reparse_entries')) {
++            $number = $value[$field]
++            $maximum = if ($field -ceq 'excluded_reparse_entries') { 1048576 } elseif ($field -ceq 'unique_native_requests') { 20000 } else { 1000000 }
++            if (($number -isnot [int] -and $number -isnot [long]) -or $number -lt 0 -or $number -gt $maximum) { throw 'invalid' }
++        }
++        foreach ($field in @('original_native_ms','candidate_native_ms')) {
++            $number = $value[$field]
++            if (($number -isnot [double] -and $number -isnot [int] -and $number -isnot [long]) -or
++                -not [double]::IsFinite([double]$number) -or $number -lt 0 -or $number -gt 900000) { throw 'invalid' }
++        }
++        $isMatched = $value.status -ceq 'matched'
++        if ($isMatched) {
++            if ($ExitCode -ne 0 -or -not $value.matched -or -not $value.snapshot_cleanup_confirmed -or
++                $value.failure_code -cne 'None' -or $value.unique_native_requests -lt 1 -or
++                $value.original_leaf_opens -ne $value.unique_native_requests -or
++                $value.candidate_leaf_opens -ne $value.unique_native_requests -or
++                $value.original_leaf_opens -ne $value.original_leaf_releases -or
++                $value.candidate_leaf_opens -ne $value.candidate_leaf_releases) { throw 'invalid' }
++        } else {
++            if ($value.matched -or $value.failure_code -cnotin @('InputRejected','FixtureRejected','LimitExceeded',
++                'LookupFailed','Mismatch','Cancelled','CleanupUnconfirmed','ReportWriteFailed') -or
++                (($ExitCode -eq 1) -ne $value.snapshot_cleanup_confirmed) -or
++                (($value.failure_code -ceq 'CleanupUnconfirmed') -ne ($ExitCode -eq 3))) { throw 'invalid' }
++            foreach ($field in @('unique_native_requests','original_native_ms','candidate_native_ms',
++                'original_ancestor_attributes','candidate_ancestor_attributes','original_leaf_opens','original_leaf_releases',
++                'candidate_leaf_opens','candidate_leaf_releases','excluded_reparse_entries')) {
++                if ($value[$field] -ne 0) { throw 'invalid' }
++            }
++        }
++        $safe = [ordered]@{}
++        foreach ($field in $fields) { $safe[$field] = $value[$field] }
++        return $safe
++    } catch { throw 'NATIVE_PAIR_FIXTURE_EVIDENCE_INVALID' }
++}
++
++function Read-NativePairFixtureEvidence([string]$Path, [string]$Order, [int]$ExitCode) {
++    try {
++        $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
++        if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
++            $item.Length -lt 2 -or $item.Length -gt 65536) { throw 'invalid' }
++        $json = [IO.File]::ReadAllText($item.FullName, [Text.UTF8Encoding]::new($false,$true))
++        return ConvertTo-NativePairFixtureEvidence $json $Order $ExitCode
++    } catch { throw 'NATIVE_PAIR_FIXTURE_EVIDENCE_INVALID' }
++}
++
++function Assert-NativePairMayClean([bool]$RunnerStopped, [bool]$SnapshotAttempted,
++    [bool]$SnapshotCleanupConfirmed) {
++    if (-not $RunnerStopped -or ($SnapshotAttempted -and -not $SnapshotCleanupConfirmed)) {
++        throw 'NATIVE_PAIR_CLEANUP_UNSAFE'
++    }
++}
+diff --git a/scripts/ntfs-prototype/ScaleEvidence.ps1 b/scripts/ntfs-prototype/ScaleEvidence.ps1
+index cb19d7d..7002e17 100644
+--- a/scripts/ntfs-prototype/ScaleEvidence.ps1
++++ b/scripts/ntfs-prototype/ScaleEvidence.ps1
+@@ -91,3 +91,10 @@ function ConvertTo-NtfsScaleEvidence($Value, [int]$ExpectedFiles) {
+                 Directories=100;LogicalBytes=$logical;AllocatedBytes=$allocated;UnknownAllocationFiles=0}}
+     } catch { throw 'SCALE_EVIDENCE_INVALID' }
+ }
++
++function Get-NtfsScaleOwnerExitCode([string]$Status) {
++    if ($Status -ceq 'product_timing_not_comparable') { return 3 }
++    if ($Status -cin @('scale_benchmarked','vss_verified','vss_scale_benchmarked',
++        'product_timing_compared','native_pair_compared')) { return 0 }
++    return 1
++}
+diff --git a/src/Scanning/Ntfs/NtfsPersonalScan.cs b/src/Scanning/Ntfs/NtfsPersonalScan.cs
+index 680437a..1e3c4b8 100644
+--- a/src/Scanning/Ntfs/NtfsPersonalScan.cs
++++ b/src/Scanning/Ntfs/NtfsPersonalScan.cs
+@@ -19,6 +19,8 @@ internal static class NtfsPersonalScan
+ #if ASUKALENS_TEST_HOST
+         , Action<double>? observeSnapshotCleanup = null
+         , bool nativeSupplementAncestorCandidate = false
++        , NtfsNativeSupplementPairAudit? nativeSupplementPairAudit = null
++        , Action<bool>? observeSnapshotCleanupConfirmed = null
+ #endif
+         )
+     {
+@@ -95,9 +97,12 @@ internal static class NtfsPersonalScan
+                 boundary = NtfsReparsePolicy.Filter(observedScope, token);
+                 var scope = boundary.Included;
+ #if ASUKALENS_TEST_HOST
++                // Namespace enumeration is not Native size supplementation.
++                // Start counters only after it and the reparse filter finish.
++                if (nativeSupplementPairAudit != null) source.NativePairCounters = nativeSupplementPairAudit.Counters;
+                 // Explicit acceptance-only path. The default and product build
+                 // continue to call the original LookupSize implementation.
+-                using var supplementLease = nativeSupplementAncestorCandidate ?
++                using var supplementLease = nativeSupplementAncestorCandidate || nativeSupplementPairAudit != null ?
+                     source.BeginNativeSupplementAncestorLease(scope, token) : null;
+ #endif
+                 Stage(FastScanWireStage.Reading);
+@@ -124,12 +129,34 @@ internal static class NtfsPersonalScan
+                 {
+                     Stage(FastScanWireStage.Supplementing);
+ #if ASUKALENS_TEST_HOST
++                    if (nativeSupplementPairAudit != null)
++                    {
++                        NtfsSnapshotNativeSize FirstLookup(NtfsSnapshotSizeRequest item, CancellationToken ct) =>
++                            nativeSupplementPairAudit.CandidateFirst ? supplementLease!.Lookup(scope, item, ct) : source.LookupSize(scope, item, ct);
++                        return nativeSupplementPairAudit.First(request, FirstLookup, cancellation);
++                    }
+                     if (supplementLease != null)
+                         return supplementLease.Lookup(scope, request, cancellation);
+ #endif
+                     return source.LookupSize(scope, request, cancellation);
+                 }
+-                var index = NtfsSnapshotSizeIndex.BuildAsync(scope, map, Read, bits.IsAllocated, Lookup, token, diagnostics: diagnostics).GetAwaiter().GetResult();
++                var index = NtfsSnapshotSizeIndex.BuildAsync(scope, map, Read, bits.IsAllocated, Lookup, token, diagnostics: diagnostics
++#if ASUKALENS_TEST_HOST
++                    , testMaximumNativeObjects: nativeSupplementPairAudit == null ? null : NtfsNativeSupplementPairAudit.MaximumRequests
++#endif
++                    ).GetAwaiter().GetResult();
++#if ASUKALENS_TEST_HOST
++                if (nativeSupplementPairAudit != null)
++                {
++                    nativeSupplementPairAudit.SetFirstMilliseconds(index.Report.NativeMilliseconds);
++                    NtfsSnapshotNativeSize SecondLookup(NtfsSnapshotSizeRequest item, CancellationToken ct) =>
++                        nativeSupplementPairAudit.CandidateFirst ? source.LookupSize(scope, item, ct) : supplementLease!.Lookup(scope, item, ct);
++                    nativeSupplementPairAudit.Replay(SecondLookup, token);
++                    if (!nativeSupplementPairAudit.Counters.HandlesBalanced)
++                        throw new NtfsNativePairException("LookupFailed");
++                    source.NativePairCounters = null;
++                }
++#endif
+                 Stage(FastScanWireStage.Building);
+                 tree = NtfsSnapshotSizeIndex.Materialize(index, path, token, requireModified: true);
+                 tree.Storage = source.RootStorage;
+@@ -159,6 +186,10 @@ internal static class NtfsPersonalScan
+                 try { cleaned = source.Cleanup(); } catch { cleaned = false; }
+                 try { source.Dispose(); } catch { cleaned = false; }
+ #if ASUKALENS_TEST_HOST
++                if (observeSnapshotCleanupConfirmed != null)
++                {
++                    try { observeSnapshotCleanupConfirmed(cleaned); } catch { }
++                }
+                 if (observeSnapshotCleanup != null)
+                 {
+                     try { observeSnapshotCleanup(Stopwatch.GetElapsedTime(cleanupStarted).TotalMilliseconds); }
+@@ -177,6 +208,9 @@ internal static class NtfsPersonalScan
+         token.ThrowIfCancellationRequested();
+         if (failure != null)
+         {
++#if ASUKALENS_TEST_HOST
++            if (failure is NtfsNativePairException pair) throw pair;
++#endif
+             if (failure is FastScanUnavailableException available) throw new FastScanUnavailableException(
+                 context.Detail == FastScanFailureDetail.RawRequestLimit ? FastScanWireError.LimitExceeded : available.Code,
+                 true, rawFailure ?? available.Context ?? context);
+diff --git a/src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs b/src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs
+index 183e82c..326907b 100644
+--- a/src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs
++++ b/src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs
+@@ -34,6 +34,7 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
+ #if ASUKALENS_TEST_HOST
+     private NtfsNativeSupplementSourceBinding? nativeSupplementBinding;
+     private NtfsNativeSupplementAncestorCandidate.CallbackSource? nativeSupplementSource;
++    internal DiskAtlas.NtfsNativePairCounters? NativePairCounters { get; set; }
+ #endif
+ 
+     private NtfsPersonalSnapshotSource(NtfsSnapshotVolumeFacts facts, NtfsScanLimits limits)
+@@ -280,14 +281,22 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
+                     try
+                     {
+                         Require(!handle.IsInvalid, "VssSnapshotNative", Marshal.GetLastWin32Error());
++                        NativePairCounters?.CandidateOpen();
+                         binding.EnsureCurrent();
+                         token.ThrowIfCancellationRequested();
+                         return new NativeSupplementMetadataLease(handle, binding,
+-                            request.Directory, liveFacts.Serial);
++                            request.Directory, liveFacts.Serial, NativePairCounters);
++                    }
++                    catch
++                    {
++                        bool opened = !handle.IsInvalid;
++                        handle.Dispose();
++                        if (opened) NativePairCounters?.CandidateRelease();
++                        throw;
+                     }
+-                    catch { handle.Dispose(); throw; }
+                 },
+-                () => binding.Current(inventory));
++                () => binding.Current(inventory),
++                () => NativePairCounters?.CandidateAttribute());
+             var lease = source.BeginLease(lifetime, maximumProofs, maximumPathCharacters);
+             nativeSupplementBinding = binding;
+             nativeSupplementSource = source;
+@@ -296,9 +305,11 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
+     }
+ 
+     private sealed class NativeSupplementMetadataLease(SafeFileHandle handle,
+-        NtfsNativeSupplementSourceBinding binding, bool directory, ulong serial) :
++        NtfsNativeSupplementSourceBinding binding, bool directory, ulong serial,
++        DiskAtlas.NtfsNativePairCounters? counters) :
+         NtfsNativeSupplementAncestorCandidate.IMetadataLease
+     {
++        private int released;
+         public NtfsSnapshotNativeSize Read(CancellationToken token)
+         {
+             binding.EnsureCurrent();
+@@ -306,7 +317,12 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
+             binding.EnsureCurrent();
+             return result;
+         }
+-        public void Dispose() => handle.Dispose();
++        public void Dispose()
++        {
++            if (Interlocked.Exchange(ref released, 1) != 0) return;
++            handle.Dispose();
++            counters?.CandidateRelease();
++        }
+     }
+ #endif
+     private NtfsSnapshotNativeSize ReadNativeSize(string relative, bool directory, CancellationToken token)
+@@ -314,6 +330,13 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
+         try
+         {
+             token.ThrowIfCancellationRequested(); string path = Resolve(relative, directory);
++#if ASUKALENS_TEST_HOST
++            if (NativePairCounters != null)
++            {
++                var counted = NtfsSnapshotMetadata.ReadCounted(path, directory, liveFacts.Serial, token, NativePairCounters);
++                lock (gate) Active(); token.ThrowIfCancellationRequested(); return counted;
++            }
++#endif
+             var result = NtfsSnapshotMetadata.Read(path, directory, liveFacts.Serial, token);
+             lock (gate) Active(); token.ThrowIfCancellationRequested(); return result;
+         }
+@@ -325,10 +348,16 @@ internal sealed class NtfsPersonalSnapshotSource : IDisposable
+         string root; lock (gate) { Active(); root = snapshotDataRoot; }
+         string[] parts = RelativeSegments(relative, directory);
+         string current = root.TrimEnd('\\');
++#if ASUKALENS_TEST_HOST
++        if (parts.Length != 0) NativePairCounters?.OriginalAttribute();
++#endif
+         Require((File.GetAttributes(current + "\\") & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == FileAttributes.Directory, "VssSnapshotNative");
+         for (int index = 0; index < parts.Length; index++)
+         {
+             current += "\\" + parts[index];
++#if ASUKALENS_TEST_HOST
++            if (index < parts.Length - 1) NativePairCounters?.OriginalAttribute();
++#endif
+             var attributes = File.GetAttributes(current);
+             Require((attributes & FileAttributes.ReparsePoint) == 0 && (index == parts.Length - 1 || (attributes & FileAttributes.Directory) != 0), "VssSnapshotNative");
+         }
+diff --git a/src/Scanning/Ntfs/NtfsSnapshotMetadata.cs b/src/Scanning/Ntfs/NtfsSnapshotMetadata.cs
+index d91d262..c993ab7 100644
+--- a/src/Scanning/Ntfs/NtfsSnapshotMetadata.cs
++++ b/src/Scanning/Ntfs/NtfsSnapshotMetadata.cs
+@@ -27,6 +27,25 @@ internal static class NtfsSnapshotMetadata
+         NtfsVssNativeSession.Require(!handle.IsInvalid, "VssSnapshotNative", Marshal.GetLastWin32Error()); token.ThrowIfCancellationRequested();
+         return ReadHandle(handle, directory, serial, token);
+     }
++#if ASUKALENS_TEST_HOST
++    internal static NtfsSnapshotNativeSize ReadCounted(string path, bool directory, ulong serial,
++        CancellationToken token, DiskAtlas.NtfsNativePairCounters counters)
++    {
++        var handle = NativeStorage.CreateFileW(path, MetadataReadAccess, NativeStorage.ShareAll, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
++        bool opened = false;
++        try
++        {
++            NtfsVssNativeSession.Require(!handle.IsInvalid, "VssSnapshotNative", Marshal.GetLastWin32Error());
++            opened = true; counters.OriginalOpen(); token.ThrowIfCancellationRequested();
++            return ReadHandle(handle, directory, serial, token);
++        }
++        finally
++        {
++            handle.Dispose();
++            if (opened) counters.OriginalRelease();
++        }
++    }
++#endif
+     internal static NtfsSnapshotNativeSize ReadHandle(SafeFileHandle handle, bool directory, ulong? serial, CancellationToken token)
+     {
+         token.ThrowIfCancellationRequested();
+diff --git a/src/Scanning/Ntfs/NtfsSnapshotSizeIndex.cs b/src/Scanning/Ntfs/NtfsSnapshotSizeIndex.cs
+index facb185..128384e 100644
+--- a/src/Scanning/Ntfs/NtfsSnapshotSizeIndex.cs
++++ b/src/Scanning/Ntfs/NtfsSnapshotSizeIndex.cs
+@@ -54,7 +54,11 @@ internal static class NtfsSnapshotSizeIndex
+ 
+     internal static async Task<NtfsSnapshotSizeIndexResult> BuildAsync(NtfsSnapshotNamespaceResult scope,NtfsMftMap map,NtfsMftReadInto read,
+         Func<ulong,bool> allocated,Func<NtfsSnapshotSizeRequest,CancellationToken,NtfsSnapshotNativeSize> lookup,CancellationToken token=default,
+-        NtfsScanDiagnostics? diagnostics=null)
++        NtfsScanDiagnostics? diagnostics=null
++#if ASUKALENS_TEST_HOST
++        , int? testMaximumNativeObjects=null
++#endif
++        )
+     {
+         token.ThrowIfCancellationRequested();long totalStart=Stopwatch.GetTimestamp();
+         Require(scope!=null&&map!=null&&read!=null&&allocated!=null&&lookup!=null,"SnapshotSizeInput");
+@@ -179,6 +183,14 @@ internal static class NtfsSnapshotSizeIndex
+         }
+         Require(items.Values.All(item=>item.RawSeen),"SnapshotSizeCoverage");
+         var pending=items.Values.Where(item=>item.NeedsNative).ToArray();Require(pending.Length<=limits.MaximumNativeObjects,"SnapshotSizeNativeBudget");
++#if ASUKALENS_TEST_HOST
++        if (testMaximumNativeObjects.HasValue)
++        {
++            Require(testMaximumNativeObjects.Value is >= 0 and <= NtfsNativeSupplementPairAudit.MaximumRequests,
++                "SnapshotSizeNativeBudget");
++            Require(pending.Length<=testMaximumNativeObjects.Value,"SnapshotSizeNativeBudget");
++        }
++#endif
+         if (diagnostics != null)
+         {
+             foreach (var item in pending)
+diff --git a/tests/NtfsNativePairFixtureEvidence.Tests.ps1 b/tests/NtfsNativePairFixtureEvidence.Tests.ps1
+new file mode 100644
+index 0000000..c933f02
+--- /dev/null
++++ b/tests/NtfsNativePairFixtureEvidence.Tests.ps1
+@@ -0,0 +1,92 @@
++#requires -Version 7.4
++$ErrorActionPreference='Stop'
++Set-StrictMode -Version Latest
++. (Join-Path $PSScriptRoot '../scripts/ntfs-prototype/KernelMatrixEvidence.ps1')
++. (Join-Path $PSScriptRoot '../scripts/ntfs-prototype/NativePairFixtureEvidence.ps1')
++. (Join-Path $PSScriptRoot '../scripts/ntfs-prototype/ScaleEvidence.ps1')
++$checks=0
++function Check([bool]$Passed,[string]$Name) { $script:checks++; if(-not $Passed){throw ('CHECK_FAILED: '+$Name)} }
++function Reject([scriptblock]$Operation,[string]$Name) {
++    $script:checks++; $message=$null
++    try { & $Operation | Out-Null } catch { $message=$_.Exception.Message }
++    if ($message -cne 'NATIVE_PAIR_FIXTURE_EVIDENCE_INVALID') { throw ('CHECK_FAILED: '+$Name) }
++}
++function To-Json($Value) { ConvertTo-Json -InputObject $Value -Depth 6 -Compress }
++function New-Sample([string]$Order='original-first') {
++    return [ordered]@{schema=1;revision='native-supplement-pair-v1';status='matched';order=$Order;
++        matched=$true;snapshot_cleanup_confirmed=$true;unique_native_requests=10000;
++        original_native_ms=112.5;candidate_native_ms=91.25;
++        original_ancestor_attributes=30000;candidate_ancestor_attributes=10200;
++        original_leaf_opens=10000;original_leaf_releases=10000;
++        candidate_leaf_opens=10000;candidate_leaf_releases=10000;
++        excluded_reparse_entries=0;failure_code='None'}
++}
++function Reject-Mutation([scriptblock]$Change,[string]$Name) {
++    $candidate=New-Sample
++    & $Change $candidate | Out-Null
++    Reject { ConvertTo-NativePairFixtureEvidence (To-Json $candidate) original-first 0 } $Name
++}
++$first=New-Sample
++$firstJson=To-Json $first
++$firstSafe=ConvertTo-NativePairFixtureEvidence $firstJson original-first 0
++Check ($firstSafe.status -ceq 'matched' -and $firstSafe.unique_native_requests -eq 10000 -and
++    $firstSafe.candidate_native_ms -eq 91.25) 'first order accepted and numbers preserved'
++$second=New-Sample candidate-first
++Check ((ConvertTo-NativePairFixtureEvidence (To-Json $second) candidate-first 0).matched) 'reverse order accepted'
++Reject { ConvertTo-NativePairFixtureEvidence $firstJson candidate-first 0 } 'order must agree with caller'
++Reject { ConvertTo-NativePairFixtureEvidence $firstJson original-first 1 } 'success cannot use failure exit'
++Reject { ConvertTo-NativePairFixtureEvidence ($firstJson.Replace('"schema":1','"schema":1,"Schema":1')) original-first 0 } 'duplicate case aliases rejected'
++Reject { ConvertTo-NativePairFixtureEvidence ($firstJson.Replace('"matched":true','"matched":true,"matched":true')) original-first 0 } 'duplicate exact keys rejected'
++Reject { ConvertTo-NativePairFixtureEvidence ($firstJson+'{}') original-first 0 } 'trailing JSON rejected'
++Reject { ConvertTo-NativePairFixtureEvidence (' ' * 65537 + $firstJson) original-first 0 } 'oversized JSON rejected'
++Reject-Mutation {param($r) $r.private_path='synthetic'} 'extra path field rejected'
++Reject-Mutation {param($r) $r.unique_native_requests=20001} 'unique request hard cap'
++Reject-Mutation {param($r) $r.unique_native_requests=0} 'successful fixture must exercise Native supplement'
++Reject-Mutation {param($r) $r.original_leaf_releases=9999} 'leaf handle release required'
++Reject-Mutation {param($r) $r.candidate_leaf_opens=9999} 'candidate must open every leaf'
++Reject-Mutation {param($r) $r.original_leaf_opens=10001;$r.original_leaf_releases=10001} 'duplicate leaf open not hidden'
++Reject-Mutation {param($r) $r.snapshot_cleanup_confirmed=$false} 'success cannot precede cleanup confirmation'
++Reject-Mutation {param($r) $r.original_native_ms='112.5'} 'quoted elapsed time rejected'
++Reject-Mutation {param($r) $r.candidate_native_ms=-1} 'negative elapsed time rejected'
++Reject-Mutation {param($r) $r.original_ancestor_attributes=1000001} 'attribute count bound'
++Reject-Mutation {param($r) $r.matched=$false} 'success cannot report mismatch'
++
++$failure=New-Sample
++$failure.status='failed';$failure.matched=$false;$failure.failure_code='Mismatch'
++foreach($field in @('unique_native_requests','original_native_ms','candidate_native_ms','original_ancestor_attributes',
++    'candidate_ancestor_attributes','original_leaf_opens','original_leaf_releases','candidate_leaf_opens',
++    'candidate_leaf_releases','excluded_reparse_entries')) { $failure[$field]=0 }
++Check ((ConvertTo-NativePairFixtureEvidence (To-Json $failure) original-first 1).snapshot_cleanup_confirmed) 'settled failure permits owned-image cleanup'
++Reject { ConvertTo-NativePairFixtureEvidence (To-Json $failure) original-first 0 } 'failure cannot use success exit'
++$failure.snapshot_cleanup_confirmed=$false;$failure.failure_code='CleanupUnconfirmed'
++Check (-not (ConvertTo-NativePairFixtureEvidence (To-Json $failure) original-first 3).snapshot_cleanup_confirmed) 'unknown VSS cleanup prevents detachment'
++Reject { ConvertTo-NativePairFixtureEvidence (To-Json $failure) original-first 1 } 'unknown cleanup cannot claim settled exit'
++$failure.failure_code='LookupFailed'
++Reject { ConvertTo-NativePairFixtureEvidence (To-Json $failure) original-first 3 } 'unknown cleanup needs fixed reason'
++$failure.failure_code='CleanupUnconfirmed';$failure.unique_native_requests=4
++Reject { ConvertTo-NativePairFixtureEvidence (To-Json $failure) original-first 3 } 'failed result cannot publish partial counters'
++
++$path=Join-Path ([IO.Path]::GetTempPath()) ('AsukaLensNativePair-'+[guid]::NewGuid().ToString('N')+'.json')
++try {
++    [IO.File]::WriteAllText($path,$firstJson,[Text.UTF8Encoding]::new($false))
++    Check ((Read-NativePairFixtureEvidence $path original-first 0).matched) 'bounded report file accepted'
++    Reject { Read-NativePairFixtureEvidence $path candidate-first 0 } 'report file cannot swap order'
++} finally { if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force} }
++$checks++; Assert-NativePairMayClean $true $false $false
++$checks++; Assert-NativePairMayClean $true $true $true
++foreach($case in @(@($false,$false,$false),@($false,$true,$true),@($true,$true,$false))) {
++    $checks++; $blocked=$false
++    try { Assert-NativePairMayClean $case[0] $case[1] $case[2] } catch {
++        $blocked=$_.Exception.Message -ceq 'NATIVE_PAIR_CLEANUP_UNSAFE'
++    }
++    if(-not $blocked){throw 'CHECK_FAILED: unsafe cleanup must retain image'}
++}
++Check ((Get-NtfsScaleOwnerExitCode native_pair_compared) -eq 0) 'confirmed pair is process success'
++foreach($status in @('scale_benchmarked','vss_verified','vss_scale_benchmarked','product_timing_compared')) {
++    Check ((Get-NtfsScaleOwnerExitCode $status) -eq 0) ('existing success retained: '+$status)
++}
++Check ((Get-NtfsScaleOwnerExitCode product_timing_not_comparable) -eq 3) 'known comparison exit retained'
++foreach($status in @('failed','cleanup_failed','native_pair_failed','')) {
++    Check ((Get-NtfsScaleOwnerExitCode $status) -eq 1) ('failure must remain nonzero: '+$status)
++}
++Write-Output ('RESULT: PASS ('+$checks+' checks)')
+diff --git a/tests/NtfsNativeSupplementAncestorCandidate.cs b/tests/NtfsNativeSupplementAncestorCandidate.cs
+index a17f188..54bc69e 100644
+--- a/tests/NtfsNativeSupplementAncestorCandidate.cs
++++ b/tests/NtfsNativeSupplementAncestorCandidate.cs
+@@ -25,17 +25,19 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
+         private readonly Func<string, FileAttributes> attributes;
+         private readonly Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open;
+         private readonly Func<bool>? ownerCurrent;
++        private readonly Action? ancestorAttributeRead;
+         private bool closed;
+ 
+         internal CallbackSource(NtfsSnapshotNamespaceResult inventory,
+             Func<string, FileAttributes> attributes,
+             Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open,
+-            Func<bool>? ownerCurrent = null)
++            Func<bool>? ownerCurrent = null, Action? ancestorAttributeRead = null)
+         {
+             Inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+             this.attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
+             this.open = open ?? throw new ArgumentNullException(nameof(open));
+             this.ownerCurrent = ownerCurrent;
++            this.ancestorAttributeRead = ancestorAttributeRead;
+         }
+ 
+         internal NtfsSnapshotNamespaceResult Inventory { get; }
+@@ -82,6 +84,7 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
+             lock (gate) leases.Remove(lease);
+         }
+         internal FileAttributes Attributes(string relative) => attributes(relative);
++        internal void ObserveAncestorAttribute() => ancestorAttributeRead?.Invoke();
+         internal IMetadataLease Open(string relative, NtfsSnapshotSizeRequest request, CancellationToken token) =>
+             open(relative, request, token);
+     }
+@@ -133,6 +136,7 @@ internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
+             for (int i = reused; i < ancestors.Count; i++)
+             {
+                 Active(token);
++                source.ObserveAncestorAttribute();
+                 var observed = source.Attributes(ancestors[i].Relative);
+                 if ((observed & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
+                     throw Failure();
+diff --git a/tests/NtfsNativeSupplementLiveDriver.cs b/tests/NtfsNativeSupplementLiveDriver.cs
+new file mode 100644
+index 0000000..7b2a9a5
+--- /dev/null
++++ b/tests/NtfsNativeSupplementLiveDriver.cs
+@@ -0,0 +1,152 @@
++using System.Text.Json;
++using System.Text.Json.Serialization;
++using DiskAtlas.NtfsPrototype;
++
++namespace DiskAtlas;
++
++// Elevated test worker for one owned, already prepared fixture and one VSS.
++// The fixture guard is repeated here; the outer PowerShell script is not an
++// authority that can make an arbitrary path safe for this process.
++internal static class NtfsNativeSupplementLiveDriver
++{
++    internal const string Argument = "--ntfs-native-supplement-live";
++    internal const string Revision = "native-supplement-pair-v1";
++    internal static bool Requested(string[] args) => args.Length > 0 && args[0] == Argument;
++
++    internal static int Run(string[] args)
++    {
++        if (args.Length != 4 || args[0] != Argument ||
++            args[2] is not ("original-first" or "candidate-first"))
++        {
++            Console.Error.WriteLine("FAIL native pair input; no private details emitted");
++            return 3;
++        }
++        bool candidateFirst = args[2] == "candidate-first";
++        try
++        {
++            int result = 3;
++            Exception? threadFailure = null;
++            var worker = new Thread(() =>
++            {
++                try { result = RunOwned(args[1], args[2], args[3], candidateFirst); }
++                catch { threadFailure = new IOException("WorkerFailed"); }
++            });
++            worker.SetApartmentState(ApartmentState.MTA);
++            worker.Start(); worker.Join();
++            if (threadFailure != null) throw threadFailure;
++            return result;
++        }
++        catch
++        {
++            Console.Error.WriteLine("FAIL native pair worker; no private details emitted");
++            return 3;
++        }
++    }
++
++    private static int RunOwned(string manifest, string order, string reportPath, bool candidateFirst)
++    {
++        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
++        using var fixture = NtfsVerifiedFixtureContext.CreateForVssScale(manifest, token: timeout.Token);
++        var scope = fixture.CaptureSnapshotScope(scale: true, timeout.Token);
++        string selected = fixture.CaptureVssScaleSelectedPath(scope.RootStorage.Identity, timeout.Token);
++        string expectedName = candidateFirst ? "native-pair-candidate.json" : "native-pair-original.json";
++        string expectedReport = Path.Combine(scope.Workspace, expectedName);
++        if (!string.Equals(Path.GetFullPath(reportPath), expectedReport, StringComparison.OrdinalIgnoreCase) ||
++            File.Exists(expectedReport) || Directory.Exists(expectedReport))
++            throw new NtfsNativePairException("InputRejected");
++        var audit = new NtfsNativeSupplementPairAudit(candidateFirst);
++        bool cleanupConfirmed = false;
++        string failureCode = "None";
++        NtfsPersonalScanResult? scan = null;
++        try
++        {
++            scan = NtfsPersonalScan.Run(selected, _ => { }, timeout.Token,
++                beforeCleanupValidation: (source, tree, token) =>
++                {
++                    if (source.RootStorage.Identity != scope.RootStorage.Identity ||
++                        tree.Storage?.Identity != scope.RootStorage.Identity ||
++                        fixture.CaptureVssScaleRoot(token).Identity != scope.RootStorage.Identity)
++                        throw new NtfsNativePairException("FixtureRejected");
++                }, nativeSupplementPairAudit: audit,
++                observeSnapshotCleanupConfirmed: value => cleanupConfirmed = value);
++            if (!cleanupConfirmed || scan == null || audit.UniqueRequests is < 1 or > NtfsNativeSupplementPairAudit.MaximumRequests ||
++                !audit.Counters.HandlesBalanced ||
++                audit.Counters.OriginalOpens != audit.UniqueRequests ||
++                audit.Counters.CandidateOpens != audit.UniqueRequests)
++                throw new NtfsNativePairException("LookupFailed");
++            if (fixture.CaptureVssScaleRoot(timeout.Token).Identity != scope.RootStorage.Identity)
++                throw new NtfsNativePairException("FixtureRejected");
++        }
++        catch (Exception error)
++        {
++            if (error is FastScanUnavailableException observed)
++                cleanupConfirmed |= observed.CleanupConfirmed;
++            failureCode = error switch
++            {
++                NtfsNativePairException pair when pair.Code is "Mismatch" or "LimitExceeded" or "FixtureRejected" or "InputRejected" => pair.Code,
++                OperationCanceledException => "Cancelled",
++                FastScanUnavailableException fast when fast.Code == FastScanWireError.CleanupUnconfirmed => "CleanupUnconfirmed",
++                FastScanUnavailableException fast when fast.Code == FastScanWireError.LimitExceeded => "LimitExceeded",
++                _ => "LookupFailed"
++            };
++        }
++        if (!cleanupConfirmed) failureCode = "CleanupUnconfirmed";
++        bool matched = failureCode == "None";
++        var report = new NativePairReport
++        {
++            Schema = 1, Revision = Revision, Status = matched ? "matched" : "failed", Order = order,
++            Matched = matched, SnapshotCleanupConfirmed = cleanupConfirmed, FailureCode = failureCode,
++            UniqueNativeRequests = matched ? audit.UniqueRequests : 0,
++            OriginalNativeMs = matched ? (candidateFirst ? audit.SecondMilliseconds : audit.FirstMilliseconds) : 0,
++            CandidateNativeMs = matched ? (candidateFirst ? audit.FirstMilliseconds : audit.SecondMilliseconds) : 0,
++            OriginalAncestorAttributes = matched ? audit.Counters.OriginalAttributes : 0,
++            CandidateAncestorAttributes = matched ? audit.Counters.CandidateAttributes : 0,
++            OriginalLeafOpens = matched ? audit.Counters.OriginalOpens : 0,
++            OriginalLeafReleases = matched ? audit.Counters.OriginalReleases : 0,
++            CandidateLeafOpens = matched ? audit.Counters.CandidateOpens : 0,
++            CandidateLeafReleases = matched ? audit.Counters.CandidateReleases : 0,
++            ExcludedReparseEntries = matched ? scan!.ExcludedReparseEntries : 0
++        };
++        // The path is a fixed new file in the verified fixture workspace. No
++        // exception text, file name, object ID, or scan tree is serialized.
++        try
++        {
++            if (File.Exists(expectedReport) || Directory.Exists(expectedReport) ||
++                (File.GetAttributes(scope.Workspace) & FileAttributes.ReparsePoint) != 0)
++                throw new NtfsNativePairException("ReportWriteFailed");
++            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(report);
++            if (bytes.Length > 4096) throw new NtfsNativePairException("ReportWriteFailed");
++            using var output = new FileStream(expectedReport, FileMode.CreateNew, FileAccess.Write, FileShare.None,
++                4096, FileOptions.WriteThrough);
++            output.Write(bytes); output.Flush(flushToDisk: true);
++        }
++        catch
++        {
++            Console.Error.WriteLine("FAIL native pair report; no private details emitted");
++            return 3;
++        }
++        Console.WriteLine(matched ? "RESULT: MATCHED" : "RESULT: FAILED");
++        return matched ? 0 : cleanupConfirmed ? 1 : 3;
++    }
++
++    private sealed class NativePairReport
++    {
++        [JsonPropertyName("schema")] public int Schema { get; init; }
++        [JsonPropertyName("revision")] public string Revision { get; init; } = "";
++        [JsonPropertyName("status")] public string Status { get; init; } = "";
++        [JsonPropertyName("order")] public string Order { get; init; } = "";
++        [JsonPropertyName("matched")] public bool Matched { get; init; }
++        [JsonPropertyName("snapshot_cleanup_confirmed")] public bool SnapshotCleanupConfirmed { get; init; }
++        [JsonPropertyName("failure_code")] public string FailureCode { get; init; } = "";
++        [JsonPropertyName("unique_native_requests")] public int UniqueNativeRequests { get; init; }
++        [JsonPropertyName("original_native_ms")] public double OriginalNativeMs { get; init; }
++        [JsonPropertyName("candidate_native_ms")] public double CandidateNativeMs { get; init; }
++        [JsonPropertyName("original_ancestor_attributes")] public long OriginalAncestorAttributes { get; init; }
++        [JsonPropertyName("candidate_ancestor_attributes")] public long CandidateAncestorAttributes { get; init; }
++        [JsonPropertyName("original_leaf_opens")] public long OriginalLeafOpens { get; init; }
++        [JsonPropertyName("original_leaf_releases")] public long OriginalLeafReleases { get; init; }
++        [JsonPropertyName("candidate_leaf_opens")] public long CandidateLeafOpens { get; init; }
++        [JsonPropertyName("candidate_leaf_releases")] public long CandidateLeafReleases { get; init; }
++        [JsonPropertyName("excluded_reparse_entries")] public long ExcludedReparseEntries { get; init; }
++    }
++}
+diff --git a/tests/NtfsNativeSupplementLiveTests.cs b/tests/NtfsNativeSupplementLiveTests.cs
+new file mode 100644
+index 0000000..8a8f9b2
+--- /dev/null
++++ b/tests/NtfsNativeSupplementLiveTests.cs
+@@ -0,0 +1,113 @@
++using DiskAtlas.NtfsPrototype;
++
++namespace DiskAtlas;
++
++internal static class NtfsNativeSupplementLiveTests
++{
++    private static int checks;
++    private static readonly DateTime Stamp = new(2020, 1, 2, 3, 4, 5, DateTimeKind.Local);
++    private static void Check(bool value) { if (!value) throw new IOException("SyntheticPairAssertion"); checks++; }
++    private static void Reject(Action action, string code)
++    {
++        try { action(); }
++        catch (NtfsNativePairException error) when (error.Code == code) { checks++; return; }
++        throw new IOException("SyntheticPairRejection");
++    }
++    private static NtfsSnapshotSizeRequest Request(int slot) => new(slot,
++        new FileIdentity(7, (1UL << 48) | (uint)(slot + 1), 0), false, 32);
++    private static NtfsSnapshotNativeSize Size(NtfsSnapshotSizeRequest request) =>
++        new(new FileStorageInfo(request.Identity, 4096, 1, false, 32, Stamp), false);
++    private static NtfsNativeSupplementPairAudit Filled(int count, bool candidateFirst = false)
++    {
++        var audit = new NtfsNativeSupplementPairAudit(candidateFirst);
++        for (int i = 0; i < count; i++)
++        {
++            var request = Request(i);
++            var result = audit.First(request, (item, _) => Size(item), CancellationToken.None);
++            Check(result.Storage.Identity == request.Identity);
++        }
++        audit.SetFirstMilliseconds(1.25);
++        return audit;
++    }
++    internal static int Run()
++    {
++        checks = 0;
++        foreach (bool candidateFirst in new[] { false, true })
++        {
++            var audit = Filled(100, candidateFirst);
++            audit.Replay((item, _) => Size(item), CancellationToken.None);
++            Check(audit.CandidateFirst == candidateFirst && audit.UniqueRequests == 100);
++            Check(audit.FirstMilliseconds == 1.25 && audit.SecondMilliseconds >= 0);
++            Check(audit.PeakWorkers is >= 1 and <= 8 && audit.PeakQueue is >= 0 and <= 128);
++            Reject(() => audit.Replay((item, _) => Size(item), CancellationToken.None), "LookupFailed");
++        }
++        var firstFailure = new NtfsNativeSupplementPairAudit(false);
++        try { firstFailure.First(Request(0), (_, _) => throw new IOException("synthetic"), CancellationToken.None); }
++        catch (IOException) { checks++; }
++        Reject(() => firstFailure.Replay((item, _) => Size(item), CancellationToken.None), "LookupFailed");
++        var firstCancelled = new NtfsNativeSupplementPairAudit(false);
++        using (var cancelledFirst = new CancellationTokenSource())
++        {
++            cancelledFirst.Cancel();
++            try { firstCancelled.First(Request(0), (item, _) => Size(item), cancelledFirst.Token); }
++            catch (OperationCanceledException) { checks++; }
++        }
++        Reject(() => firstCancelled.Replay((item, _) => Size(item), CancellationToken.None), "LookupFailed");
++        var baseline = Filled(1);
++        var request0 = Request(0);
++        Reject(() => baseline.First(request0 with { EntryIndex = 99 }, (item, _) => Size(item), CancellationToken.None), "DuplicateRequest");
++        Check(baseline.UniqueRequests == 1);
++        Reject(() => baseline.Replay((item, _) => Size(item), CancellationToken.None), "LookupFailed");
++        var original = Size(request0);
++        NtfsSnapshotNativeSize[] changed =
++        [
++            original with { Directory = true },
++            original with { DeletePending = true },
++            original with { Storage = original.Storage with { Identity = Request(2).Identity } },
++            original with { Storage = original.Storage with { LogicalBytes = 33 } },
++            original with { Storage = original.Storage with { AllocatedBytes = 8192 } },
++            original with { Storage = original.Storage with { LinkCount = 2 } },
++            original with { Storage = original.Storage with { Modified = Stamp.AddSeconds(1) } },
++            original with { Storage = original.Storage with { WritableHandleOpen = true } }
++        ];
++        foreach (var value in changed)
++        {
++            var different = Filled(1);
++            Reject(() => different.Replay((_, _) => value, CancellationToken.None), "Mismatch");
++            Reject(() => different.Replay((item, _) => Size(item), CancellationToken.None), "LookupFailed");
++        }
++        var faulted = Filled(1);
++        Reject(() => faulted.Replay((_, _) => throw new IOException("synthetic private detail"), CancellationToken.None), "LookupFailed");
++        using (var cancelled = new CancellationTokenSource())
++        {
++            cancelled.Cancel();
++            try { Filled(1).Replay((item, _) => Size(item), cancelled.Token); }
++            catch (OperationCanceledException) { checks++; }
++        }
++        var maximum = Filled(NtfsNativeSupplementPairAudit.MaximumRequests);
++        Check(maximum.UniqueRequests == NtfsNativeSupplementPairAudit.MaximumRequests);
++        maximum.Replay((item, _) => Size(item), CancellationToken.None);
++        Check(maximum.PeakWorkers <= 8 && maximum.PeakQueue <= 128);
++        Reject(() => maximum.First(Request(20_001), (item, _) => Size(item), CancellationToken.None), "LookupFailed");
++        var overflow = Filled(NtfsNativeSupplementPairAudit.MaximumRequests);
++        int invoked = 0;
++        Reject(() => overflow.First(Request(NtfsNativeSupplementPairAudit.MaximumRequests),
++            (item, _) => { invoked++; return Size(item); }, CancellationToken.None), "LimitExceeded");
++        Check(invoked == 0);
++        Reject(() => overflow.Replay((item, _) => Size(item), CancellationToken.None), "LookupFailed");
++        Check(NtfsNativeSupplementLiveDriver.Requested([NtfsNativeSupplementLiveDriver.Argument]));
++        Check(!NtfsNativeSupplementLiveDriver.Requested(["--ntfs-personal-acceptance"]));
++        var originalError = Console.Error;
++        using (var capturedError = new StringWriter())
++        {
++            try
++            {
++                Console.SetError(capturedError);
++                Check(NtfsNativeSupplementLiveDriver.Run([NtfsNativeSupplementLiveDriver.Argument]) == 3);
++                Check(!capturedError.ToString().Contains("\\", StringComparison.Ordinal));
++            }
++            finally { Console.SetError(originalError); }
++        }
++        return checks;
++    }
++}
+diff --git a/tests/NtfsNativeSupplementPairAudit.cs b/tests/NtfsNativeSupplementPairAudit.cs
+new file mode 100644
+index 0000000..5fef665
+--- /dev/null
++++ b/tests/NtfsNativeSupplementPairAudit.cs
+@@ -0,0 +1,177 @@
++using System.Diagnostics;
++using System.Threading.Channels;
++using DiskAtlas.NtfsPrototype;
++
++namespace DiskAtlas;
++
++// Test-host-only comparison. Both lookups run while the same private snapshot
++// is alive; the ordinary product never constructs this observer.
++internal sealed class NtfsNativeSupplementPairAudit(bool candidateFirst)
++{
++    internal const int MaximumRequests = 20_000;
++    private readonly object gate = new();
++    private readonly Dictionary<FileIdentity, (NtfsSnapshotSizeRequest Request, NtfsSnapshotNativeSize First)> first = [];
++    // 0 collecting, 1 replaying, 2 matched, 3 permanently failed.
++    private int state;
++    internal NtfsNativePairCounters Counters { get; } = new();
++    internal bool CandidateFirst => candidateFirst;
++    internal int UniqueRequests { get { lock (gate) return first.Count; } }
++    internal double FirstMilliseconds { get; private set; }
++    internal double SecondMilliseconds { get; private set; }
++    internal int PeakWorkers { get; private set; }
++    internal int PeakQueue { get; private set; }
++
++    internal NtfsSnapshotNativeSize First(NtfsSnapshotSizeRequest request,
++        Func<NtfsSnapshotSizeRequest, CancellationToken, NtfsSnapshotNativeSize> lookup, CancellationToken token)
++    {
++        if (token.IsCancellationRequested)
++        {
++            Interlocked.Exchange(ref state, 3);
++            token.ThrowIfCancellationRequested();
++        }
++        lock (gate)
++        {
++            if (state != 0) throw new NtfsNativePairException("LookupFailed");
++            if (first.ContainsKey(request.Identity))
++            { Interlocked.Exchange(ref state, 3); throw new NtfsNativePairException("DuplicateRequest"); }
++            if (first.Count >= MaximumRequests)
++            { Interlocked.Exchange(ref state, 3); throw new NtfsNativePairException("LimitExceeded"); }
++            // Reserve before any native I/O. A failure stops the scan and the
++            // private snapshot owner still performs its normal cleanup.
++            first.Add(request.Identity, (request, null!));
++        }
++        try
++        {
++            var value = lookup(request, token);
++            token.ThrowIfCancellationRequested();
++            lock (gate)
++            {
++                if (state != 0) throw new NtfsNativePairException("LookupFailed");
++                first[request.Identity] = (request, value);
++            }
++            return value;
++        }
++        catch { Interlocked.Exchange(ref state, 3); throw; }
++    }
++
++    internal void SetFirstMilliseconds(double value)
++    {
++        if (Volatile.Read(ref state) != 0) throw new NtfsNativePairException("LookupFailed");
++        if (!double.IsFinite(value) || value < 0)
++        { Interlocked.Exchange(ref state, 3); throw new NtfsNativePairException("LookupFailed"); }
++        FirstMilliseconds = value;
++    }
++
++    internal void Replay(Func<NtfsSnapshotSizeRequest, CancellationToken, NtfsSnapshotNativeSize> secondLookup,
++        CancellationToken token)
++    {
++        if (Interlocked.CompareExchange(ref state, 1, 0) != 0)
++            throw new NtfsNativePairException("LookupFailed");
++        try { ReplayCore(secondLookup, token); Interlocked.Exchange(ref state, 2); }
++        catch { Interlocked.Exchange(ref state, 3); throw; }
++    }
++
++    private void ReplayCore(Func<NtfsSnapshotSizeRequest, CancellationToken, NtfsSnapshotNativeSize> secondLookup,
++        CancellationToken token)
++    {
++        (NtfsSnapshotSizeRequest Request, NtfsSnapshotNativeSize First)[] requests;
++        lock (gate) requests = first.Values.ToArray();
++        if (requests.Length == 0 || requests.Length > MaximumRequests || requests.Any(item => item.First == null))
++            throw new NtfsNativePairException("LookupFailed");
++        var watch = Stopwatch.StartNew();
++        using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
++        var channel = Channel.CreateBounded<(NtfsSnapshotSizeRequest Request, NtfsSnapshotNativeSize First)>(
++            new BoundedChannelOptions(128)
++            {
++                SingleWriter = true, SingleReader = false, FullMode = BoundedChannelFullMode.Wait,
++                AllowSynchronousContinuations = false
++            });
++        Exception? failure = null;
++        int active = 0, peakWorkers = 0, peakQueue = 0, completed = 0;
++        void Fail(Exception error)
++        {
++            Interlocked.CompareExchange(ref failure, error, null);
++            try { linked.Cancel(); } catch { }
++        }
++        static void Peak(ref int target, int value)
++        {
++            int old;
++            while ((old = Volatile.Read(ref target)) < value &&
++                Interlocked.CompareExchange(ref target, value, old) != old) { }
++        }
++        var workers = Enumerable.Range(0, Math.Min(8, requests.Length)).Select(_ => Task.Run(async () =>
++        {
++            try
++            {
++                await foreach (var item in channel.Reader.ReadAllAsync(linked.Token).ConfigureAwait(false))
++                {
++                    linked.Token.ThrowIfCancellationRequested();
++                    Peak(ref peakWorkers, Interlocked.Increment(ref active));
++                    try
++                    {
++                        var second = secondLookup(item.Request, linked.Token);
++                        linked.Token.ThrowIfCancellationRequested();
++                        if (!Same(item.First, second)) throw new NtfsNativePairException("Mismatch");
++                        Interlocked.Increment(ref completed);
++                    }
++                    finally { Interlocked.Decrement(ref active); }
++                }
++            }
++            catch (OperationCanceledException) { if (token.IsCancellationRequested) Fail(new OperationCanceledException(token)); }
++            catch (Exception error) { Fail(error is NtfsNativePairException ? error : new NtfsNativePairException("LookupFailed")); }
++        })).ToArray();
++        try
++        {
++            foreach (var item in requests)
++            {
++                channel.Writer.WriteAsync(item, linked.Token).AsTask().GetAwaiter().GetResult();
++                Peak(ref peakQueue, channel.Reader.Count);
++            }
++        }
++        catch (OperationCanceledException) { if (token.IsCancellationRequested) Fail(new OperationCanceledException(token)); }
++        catch { Fail(new NtfsNativePairException("LookupFailed")); }
++        finally { channel.Writer.TryComplete(); }
++        Task.WhenAll(workers).GetAwaiter().GetResult();
++        token.ThrowIfCancellationRequested();
++        if (failure != null) throw failure;
++        if (completed != requests.Length) throw new NtfsNativePairException("LookupFailed");
++        watch.Stop();
++        SecondMilliseconds = watch.Elapsed.TotalMilliseconds;
++        PeakWorkers = peakWorkers;
++        PeakQueue = peakQueue;
++    }
++
++    internal static bool Same(NtfsSnapshotNativeSize? left, NtfsSnapshotNativeSize? right)
++    {
++        if (left?.Storage == null || right?.Storage == null) return false;
++        var a = left.Storage; var b = right.Storage;
++        return left.Directory == right.Directory && left.DeletePending == right.DeletePending &&
++            a.Identity == b.Identity && a.LogicalBytes == b.LogicalBytes &&
++            a.AllocatedBytes == b.AllocatedBytes && a.LinkCount == b.LinkCount &&
++            a.Modified == b.Modified && a.WritableHandleOpen == b.WritableHandleOpen;
++    }
++}
++
++internal sealed class NtfsNativePairCounters
++{
++    private long originalAttributes, candidateAttributes;
++    private long originalOpens, originalReleases, candidateOpens, candidateReleases;
++    internal long OriginalAttributes => Interlocked.Read(ref originalAttributes);
++    internal long CandidateAttributes => Interlocked.Read(ref candidateAttributes);
++    internal long OriginalOpens => Interlocked.Read(ref originalOpens);
++    internal long OriginalReleases => Interlocked.Read(ref originalReleases);
++    internal long CandidateOpens => Interlocked.Read(ref candidateOpens);
++    internal long CandidateReleases => Interlocked.Read(ref candidateReleases);
++    internal void OriginalAttribute() => Interlocked.Increment(ref originalAttributes);
++    internal void CandidateAttribute() => Interlocked.Increment(ref candidateAttributes);
++    internal void OriginalOpen() => Interlocked.Increment(ref originalOpens);
++    internal void OriginalRelease() => Interlocked.Increment(ref originalReleases);
++    internal void CandidateOpen() => Interlocked.Increment(ref candidateOpens);
++    internal void CandidateRelease() => Interlocked.Increment(ref candidateReleases);
++    internal bool HandlesBalanced => OriginalOpens == OriginalReleases && CandidateOpens == CandidateReleases;
++}
++
++internal sealed class NtfsNativePairException(string code) : IOException(code)
++{
++    internal string Code { get; } = code;
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 97194ed..3ea2643 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -227,6 +227,13 @@ if (args.Length == 1 && args[0] == "--ntfs-native-supplement-ancestor-tests")
+     }
+     catch { Console.Error.WriteLine("FAIL native supplement ancestors; synthetic only; no private details emitted"); return 1; }
+ }
++if (NtfsNativeSupplementLiveDriver.Requested(args))
++    return NtfsNativeSupplementLiveDriver.Run(args);
++if (args.Length == 1 && args[0] == "--ntfs-native-supplement-live-tests")
++{
++    try { int n = NtfsNativeSupplementLiveTests.Run(); Console.WriteLine($"PASS native supplement live contract: {n}; synthetic only"); return 0; }
++    catch { Console.Error.WriteLine("FAIL native supplement live contract; synthetic only; no private details emitted"); return 1; }
++}
+ if (args.Length is 1 or 2 && args[0] == "--ntfs-personal-acceptance" &&
+     (args.Length == 1 || args[1] == "--cancel-on-discovery"))
+     return DiskAtlas.NtfsPrototype.NtfsPersonalAcceptanceDriver.Run(args.Length == 2);
+diff --git a/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContext.cs b/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContext.cs
+index 0ee320c..e53fb43 100644
+--- a/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContext.cs
++++ b/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContext.cs
+@@ -188,6 +188,24 @@ internal sealed class NtfsVerifiedFixtureContext : IDisposable
+             Require(Storage(value, serial, true), "FixtureSnapshotRoot"); token.ThrowIfCancellationRequested(); return value;
+         }
+     });
++    // Only the verified owned fixture may supply the drive-letter path expected
++    // by the personal VSS factory. The independent volume-GUID root must agree.
++    internal string CaptureVssScaleSelectedPath(FileIdentity expectedRoot, CancellationToken token = default) => Guard(() =>
++    {
++        lock (gate)
++        {
++            Active(); token.ThrowIfCancellationRequested(); Require(fixture.Mode == "fixture-vss-scale", "FixtureSnapshotScope");
++            VerifyOrigin();
++            string selected = Path.Combine(fixture.DriveRoot, "AsukaLensFixture-" + fixture.Nonce);
++            NoReparse(native, selected);
++            var attributes = native.Stat(selected).Attributes;
++            Require((attributes & FileAttributes.Directory) != 0, "FixtureSnapshotRoot");
++            var storage = native.ReadStorage(selected, true, attributes);
++            Require(Storage(storage, serial, directory: true) && storage.Identity == expectedRoot, "FixtureSnapshotRoot");
++            token.ThrowIfCancellationRequested();
++            return selected;
++        }
++    });
+     internal string OriginVolume { get { lock (gate) { Active(); return fixture.Volume; } } }
+ 
+     internal FileStorageInfo CaptureScaleRoot(CancellationToken token = default) => Guard(() =>
+diff --git a/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContextTests.cs b/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContextTests.cs
+index 8f51f13..0ee0b2e 100644
+--- a/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContextTests.cs
++++ b/tests/Prototypes/Ntfs/NtfsVerifiedFixtureContextTests.cs
+@@ -397,6 +397,13 @@ internal static class NtfsVerifiedFixtureContextTests
+                 scope.RootStorage.Identity == valid.Storages[valid.Data].Identity && scope.Facts.Geometry.VolumeBytes == 1023L * 1024 * 1024,
+                 "private scope binds the exact owned workspace nonce directory root identity and one-GiB volume");
+             Check(context.CaptureVssScaleRoot() == valid.Storages[valid.Data], "new factory has an explicitly scoped root metadata operation");
++            string selected = Path.Combine(@"E:\", "AsukaLensFixture-" + new string('a', 32));
++            Check(context.CaptureVssScaleSelectedPath(scope.RootStorage.Identity) == selected,
++                "drive-letter selection is derived from the verified owned volume and matches the GUID root identity");
++            bool wrongIdentity = false;
++            try { context.CaptureVssScaleSelectedPath(new FileIdentity(99, 1, 0)); }
++            catch (NtfsFixtureGuardException) { wrongIdentity = true; }
++            Check(wrongIdentity, "foreign root identity cannot be selected");
+             context.ValidateVssScalePath(valid.Data); context.ValidateVssScalePath(Path.Combine(valid.Data, "child"));
+             Check(true, "new factory permits only owned descendant preparation paths");
+             bool rejected = false; try { context.ValidateVssScalePath(@"C:\SyntheticOther\private"); } catch (NtfsFixtureGuardException) { rejected = true; }
+@@ -478,6 +485,7 @@ internal static class NtfsVerifiedFixtureContextTests
+                 drive_root = "E:\\", workspace = Workspace, nonce = new string('a', 32), mode = "fixture-source" });
+             Marker = (byte[])Manifest.Clone();
+             Storages[Data] = new(new(41, NtfsRecordFixtures.Reference(40, 1), 0), 0, 1, false, -1, new DateTime(2020, 1, 1));
++            Storages[Path.Combine(@"E:\", "AsukaLensFixture-" + new string('a', 32))] = Storages[Data];
+             byte[] extents = new byte[32]; W32(extents, 0, 1); W32(extents, 8, 7); W64(extents, 16, 1024 * 1024); W64(extents, 24, 255L * 1024 * 1024);
+             ControlData[0x560000] = extents;
+             byte[] partition = new byte[144]; W64(partition, 8, 1024 * 1024); W64(partition, 16, 255L * 1024 * 1024);
