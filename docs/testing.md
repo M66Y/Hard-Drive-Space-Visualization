@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C85 NTFS 写入前紧凑预验候选
+
+`DiskAtlas.Tests.exe --fast-scan-compact-preflight-tests` 只用内存构造合成树，比较默认写入前校验与测试专用平面候选：一万／十万文件协议字节及解码，两种大小、硬链接、重解析边界、拒绝时零字节和预取消。修改 `FastScanWire` 时另跑 `--fast-scan-wire-tests`、`--fast-scan-bridge-tests`、`--fast-scan-coordinator-tests` 与 `--fast-scan-source-tests`；C83 流式入口用于核对默认写入仍正常。候选不进入正式程序，分配量下降不等于扫描提速。[范围及未完成的性能门槛](ntfs-compact-preflight-plan.md)
+
 ## C82/C83 NTFS 纯合成交付链计时
 
 `DiskAtlas.Tests.exe --ntfs-synthetic-pipeline-timing`使用预编码的固定内存树，分开模拟清理、缓冲写入、同进程管道搬运和缓冲读取；`DiskAtlas.Tests.exe --ntfs-synthetic-streaming-timing`启动同一测试 apphost 的普通权限子进程，以现有私有管道并行写入/读取真实协议帧。两档均为一万、十万文件，每档三次。第二个入口必须运行测试 `.exe`，不可用 `dotnet <测试 DLL>` 代替其同程序身份核验。

@@ -1,0 +1,33 @@
+{
+  "kind": "asukalens_iteration_verification_v1",
+  "iteration": "C85",
+  "date": "2026-11-30",
+  "baseline": "22dc7ed",
+  "synthetic_only": true,
+  "product_default_changed": false,
+  "volume_accessed": false,
+  "vhd_or_vss_created": false,
+  "release_created": false,
+  "checks": {
+    "compact_preflight": 58,
+    "wire": 277,
+    "bridge": 45,
+    "coordinator": 68,
+    "source": 52,
+    "default_streaming": "pass"
+  },
+  "build": "Release product and tests, zero warnings",
+  "allocation_observation": {
+    "files": 100000,
+    "legacy_thread_bytes_approx": 143200000,
+    "candidate_thread_bytes_approx": 125600000,
+    "reduction_mib_approx": 17.6,
+    "reduction_percent_approx": 12.3,
+    "product_elapsed_inferred": false
+  },
+  "remaining": [
+    "alternating elapsed, first-frame, GC and peak-memory samples",
+    "write-interruption boundary",
+    "separately authorized isolated-volume comparison before default adoption"
+  ]
+}

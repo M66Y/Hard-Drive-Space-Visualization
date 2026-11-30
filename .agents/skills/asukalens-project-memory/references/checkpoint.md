@@ -1,4 +1,8 @@
 # AsukaLens 开发检查点
+## 当前 C85：测试专用紧凑写入前校验候选（2026-11-30）
+
+基线 `22dc7ed`，仅测试入口可显式选择平面预验，默认 `FastScanWire.WriteResult` 保留临时 `TreeBuilder`，协议、接收端和界面未变。一万／十万文件逐字节等价，58 项候选及 wire277、bridge45、coordinator68、source52 通过，双项目 Release 构建零警告。十万文件当前线程分配下降约 17.6 MiB／12.3%，无峰值内存或真实扫描耗时结论；候选不默认。关联 docs/ntfs-compact-preflight-plan.md 与 iterations/2026-11-30-85-ntfs-compact-preflight/。C84 提交在本机，GitHub 连接重置导致暂未推送；后续重试 fetch 再非强推。未读个人卷、未建 VHD/VSS、未打包发布。
+
 ## 当前 C84：主窗 GDI 初始布局异常定位（2026-11-30）
 
 测试 apphost 的原完整主窗计时在扫描前复现 `SplitContainer.RepaintSplitterRect` GDI `ExternalException`，与官方 dotnet/winforms #14562/#14565 相同调用链。当前 .NET 10.0.14；未证实本机瞬间处于锁屏／会话切换。早期缩放的测试开关原型仍失败，已撤回，正常代码不变；主窗检查仍未通过。见 docs/winforms-splitcontainer-gdi.md 与 iterations/2026-11-30-84-winforms-gdi-audit/。后续仅做针对性兼容设计，不能把异常吞掉或混入 NTFS 性能结论。

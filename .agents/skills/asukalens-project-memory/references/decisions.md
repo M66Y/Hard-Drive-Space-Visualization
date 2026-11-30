@@ -1,5 +1,6 @@
 # 影响后续开发的决定
 
+- 2026-11-30 C85：仅测试程序集提供紧凑写入前预验候选，以平面索引替代临时重建第二棵文件树。默认路径保持原校验，因为合成样本只证明当前线程分配下降及协议／拒绝等价，尚无稳定墙钟、GC、峰值或真实卷收益。读端独立校验和清理确认不改。另核对 .NET 10 `PipeStream.Flush` 无动作，C83 合并流调用不能归因于 Flush；后续优先单独计量底层 Write 与首字节。依据 docs/ntfs-compact-preflight-plan.md、docs/ntfs-synthetic-streaming-plan.md、iterations/2026-11-30-85-ntfs-compact-preflight/。
 - 2026-11-30 C84：原主窗计时 GDI 异常与 WinForms 上游 SplitContainer 即时绘制问题同栈，但本机触发条件未完全确认。提前缩放候选两次仍失败，完整撤回；不能在外层 OnLayout 吞异常，以免跳过内部面板布局恢复。保留失败可见与 .NET 10 当前路径，另评估正式运行时/应用侧定向方案。见 docs/winforms-splitcontainer-gdi.md。
 - 2026-11-30 C83：为补足同进程预编码搬运，采用同用户、同测试程序的跨进程纯合成流式对照；子进程在连接前建树，避免读取段混入夹具准备。保留现有协议和产品默认路径，明确两端重叠及阻塞，不能反推 VSS 清理。C82 假对象建立、截断反例移出正式样本。写入端紧凑预验仍只做非默认方案，须先过字节/拒绝/资源等价门槛。见 docs/ntfs-synthetic-streaming-plan.md、docs/ntfs-compact-preflight-plan.md。
 - 2026-11-30 C82：先做测试专用合成交付链计时，复用真实协议，但把缓冲写入、同进程管道拷贝和读取拆开；假清理只验证控制边界，明确不代表 VSS 删除。运行结果不直接扣减 C80，也不切换生产快扫。真实清理与跨权限交付若需分段，要另定 opt-in 方案及隔离卷范围。已有完整主窗计时复现历史 GDI 异常，独立记录而不掩成通过。见 docs/ntfs-synthetic-pipeline-timing.md、iterations/2026-11-30-82-ntfs-synthetic-pipeline。

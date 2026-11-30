@@ -24,4 +24,6 @@
 
 输出字段中的 `writer_total_ms` 和 `reader_total_ms` 是互相重叠的墙钟区间；`writer_pipe_write_flush_calls_ms` 与 `reader_pipe_read_calls_ms` 只计各自进程在流调用内等待的时间，包含阻塞、复制和运行时成本，不是独立的纯传输耗时。`writer_reader_overlap_ms` 用 Windows 单调计时器的同机时钟求重叠区间。首次写帧前的预验仍在写入总时长中。输出固定声明 `production_streaming_measured=false`、`vss_cleanup_measured=false` 和 `stages_additive=false`；与 C82 的预编码、连接后拷贝不是同一口径。
 
+后续只读核对：.NET 10 的 `PipeStream.Flush()` [官方文档](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipestream.flush?view=net-10.0)明确写它不执行操作。当前合并字段不能用来声称每帧 Flush 等待读端；每帧两次 `Write` 才需要单独测量。`WaitForPipeDrain` 会等待读尽，现有代码未调用，也不应把它当作等价的 Flush 优化。
+
 本机 Release 测试构建零警告；新入口成功，另有现有管道 45 项和协议 277 项通过。未运行真实卷、VSS、管理员助手或主窗计时；本项通过不能替代后续真实清理验收。

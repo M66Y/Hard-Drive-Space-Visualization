@@ -25,7 +25,7 @@ internal sealed class FastScanWireException : IOException
     internal FastScanWireException() : base("NTFS 快速扫描通信数据无效。") { }
 }
 
-internal static class FastScanWire
+internal static partial class FastScanWire
 {
     internal const int MaximumNodes = 1048576;
     internal const long MaximumNameCharacters = 64L * 1024 * 1024;
@@ -169,12 +169,12 @@ internal static class FastScanWire
     internal static void WriteResult(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token = default,
         long excludedCount = 0, IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
     {
-        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries); }
+        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, false); }
         catch (FastScanWireException) { token.ThrowIfCancellationRequested(); throw; }
         catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
     }
     private static void WriteResultCore(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token,
-        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries)
+        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries, bool compactPreflight)
     {
         token.ThrowIfCancellationRequested(); Require(root != null && root.IsDirectory && root.Parent == null && root.UnknownAllocationFiles == 0);
         int exclusionDetails = boundaries?.Count ?? 0;
@@ -196,9 +196,14 @@ internal static class FastScanWire
         }
         var expected = new Header(nodes.Count, root.FileCount, root.FolderCount, root.Size, root.AllocatedSize, elapsed.Ticks, capturedAt.UtcTicks,
             excludedCount, exclusions.Length);
-        var check = new TreeBuilder(NormalizeRoot(root.Path), expected); foreach (var node in nodes) check.Add(node, token);
-        foreach (var boundary in exclusions) check.AddExclusion(boundary, token);
-        _ = check.Complete(nodes.Count, true, token); check.ValidateIncompleteFlags(nodes, token);
+        string normalizedRoot = NormalizeRoot(root.Path);
+        if (compactPreflight) CompactPreflight.Validate(normalizedRoot, expected, nodes, exclusions, token);
+        else
+        {
+            var check = new TreeBuilder(normalizedRoot, expected); foreach (var node in nodes) check.Add(node, token);
+            foreach (var boundary in exclusions) check.AddExclusion(boundary, token);
+            _ = check.Complete(nodes.Count, true, token); check.ValidateIncompleteFlags(nodes, token);
+        }
         long bytes = 12 + 4 + 6 * 8 + 8 + 4;
         foreach (var node in nodes) bytes = checked(bytes + 12 + 4 + 4 + 1 + 4 + node.Name.Length * 2L + 24 + 16 + 4 + 8);
         foreach (var boundary in exclusions) bytes = checked(bytes + 12 + 4 + 24 + 4 + boundary.Name.Length * 2L + 1);
@@ -250,6 +255,129 @@ internal static class FastScanWire
         Require(ticks >= DateTime.FromFileTimeUtc(0).Ticks && ticks <= DateTime.MaxValue.Ticks);
         var modified = new DateTime(ticks, DateTimeKind.Utc); var storage = new FileStorageInfo(identity, allocated, links, false, directory ? -1 : logical, modified);
         Require(!directory || logical == 0); return new(index, parent, directory, name, storage, modified);
+    }
+    // Sender-only experiment: validate the flat nodes without constructing a
+    // second DiskEntry tree. The receiver's independent TreeBuilder is unchanged.
+    private sealed class CompactPreflight
+    {
+        private readonly string rootPath;
+        private readonly Header header;
+        private readonly IReadOnlyList<Node> nodes;
+        private readonly int[] depths, pathLengths;
+        private readonly bool[] expectedIncomplete;
+        private readonly Dictionary<FileIdentity, (FileStorageInfo Storage, bool Directory, int Aliases)> objects = new();
+        private readonly HashSet<ulong> slots = new();
+        private readonly HashSet<(int Parent, string Name)> siblingNames = new(new SiblingComparer());
+        private readonly Dictionary<FileIdentity, int> directoryIdentities = new();
+        private long nameCharacters, pathCharacters, logical, allocated, files, directories;
+        private int exclusionDetails;
+
+        private CompactPreflight(string rootPath, Header header, IReadOnlyList<Node> nodes)
+        {
+            this.rootPath = rootPath; this.header = header; this.nodes = nodes;
+            Require(header.Nodes is >= 1 and <= MaximumNodes && header.Files >= 0 && header.Directories >= 0 &&
+                header.Files + header.Directories == header.Nodes - 1L && header.Logical >= 0 && header.Allocated >= 0 &&
+                header.ElapsedTicks >= 0 && header.ElapsedTicks <= TimeSpan.FromDays(1).Ticks &&
+                header.CapturedTicks >= DateTime.FromFileTimeUtc(0).Ticks && header.CapturedTicks <= DateTime.MaxValue.Ticks);
+            Require(header.ExcludedReparseEntries >= 0 && header.ExcludedReparseEntries <= MaximumNodes - header.Nodes &&
+                header.ExclusionDetails == Math.Min(header.ExcludedReparseEntries, MaximumExclusionDetails) &&
+                nodes.Count == header.Nodes);
+            depths = new int[nodes.Count]; pathLengths = new int[nodes.Count]; expectedIncomplete = new bool[nodes.Count];
+        }
+
+        internal static void Validate(string rootPath, Header header, IReadOnlyList<Node> nodes,
+            IReadOnlyList<NtfsReparseBoundary> exclusions, CancellationToken token)
+        {
+            var check = new CompactPreflight(rootPath, header, nodes);
+            for (int i = 0; i < nodes.Count; i++) check.Add(i, token);
+            foreach (var boundary in exclusions) check.AddExclusion(boundary, token);
+            check.Complete(token);
+        }
+
+        private void Add(int index, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested(); var value = nodes[index]; var storage = value.Storage;
+            Require(value.Index == index && storage != null && storage.Identity.High == 0 && storage.Identity.Low >> 48 != 0 &&
+                storage.AllocatedBytes >= 0 && storage.LinkCount > 0 && !storage.WritableHandleOpen &&
+                value.Modified.Kind == DateTimeKind.Utc && value.Modified.Ticks >= DateTime.FromFileTimeUtc(0).Ticks);
+            Require(index == 0 ? value.Parent == -1 && value.Directory && value.Name.Length == 0 :
+                value.Parent >= 0 && value.Parent < index && nodes[value.Parent].Directory && ValidName(value.Name));
+            Require(index == 0 || storage.Identity.Volume == nodes[0].Storage.Identity.Volume);
+            Require(index == 0 || siblingNames.Add((value.Parent, value.Name)));
+            int depth = index == 0 ? 0 : depths[value.Parent] + 1;
+            int pathLength = index == 0 ? 0 : checked(pathLengths[value.Parent] + value.Name.Length + (value.Parent == 0 ? 0 : 1));
+            Require(depth <= MaximumDepth && rootPath.Length + pathLength + 1 <= 32767);
+            nameCharacters = checked(nameCharacters + value.Name.Length);
+            if (value.Directory) pathCharacters = checked(pathCharacters + rootPath.Length + pathLength + (index == 0 ? 0 : 1));
+            Require(nameCharacters <= MaximumNameCharacters && pathCharacters <= MaximumNameCharacters);
+            if (objects.TryGetValue(storage.Identity, out var previous))
+            {
+                Require(!value.Directory && !previous.Directory && previous.Storage == storage && previous.Aliases < storage.LinkCount);
+                objects[storage.Identity] = (storage, false, checked(previous.Aliases + 1));
+            }
+            else
+            {
+                Require(slots.Add(storage.Identity.Low & 0x0000FFFFFFFFFFFFUL));
+                objects.Add(storage.Identity, (storage, value.Directory, 1));
+                if (!value.Directory) allocated = checked(allocated + storage.AllocatedBytes);
+            }
+            if (value.Directory)
+            {
+                Require(storage.AllocatedBytes == 0 && storage.LogicalBytes == -1);
+                if (index != 0) directories++;
+                Require(directoryIdentities.TryAdd(storage.Identity, index));
+            }
+            else
+            {
+                Require(storage.LogicalBytes >= 0); logical = checked(logical + storage.LogicalBytes); files++;
+            }
+            depths[index] = depth; pathLengths[index] = pathLength;
+        }
+
+        private void AddExclusion(NtfsReparseBoundary boundary, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested(); int parent = -1;
+            Require(exclusionDetails < header.ExclusionDetails && boundary != null && ValidName(boundary.Name) &&
+                directoryIdentities.TryGetValue(boundary.ParentIdentity, out parent) && siblingNames.Add((parent, boundary.Name)));
+            exclusionDetails++;
+            string path = DirectoryPath(parent, token);
+            path = Path.Join(path, boundary.Name);
+            Require(path.Length <= 32767);
+            pathCharacters = checked(pathCharacters + path.Length); nameCharacters = checked(nameCharacters + boundary.Name.Length);
+            Require(pathCharacters <= MaximumNameCharacters && nameCharacters <= MaximumNameCharacters);
+            if (header.ExcludedReparseEntries <= MaximumExclusionDetails)
+                for (int index = parent; index >= 0; index = nodes[index].Parent)
+                { token.ThrowIfCancellationRequested(); expectedIncomplete[index] = true; }
+        }
+
+        private string DirectoryPath(int index, CancellationToken token)
+        {
+            var parts = new Stack<string>();
+            for (int at = index; at > 0; at = nodes[at].Parent)
+            { token.ThrowIfCancellationRequested(); parts.Push(nodes[at].Name); }
+            string path = rootPath;
+            while (parts.TryPop(out var name)) path = Path.Join(path, name);
+            return path;
+        }
+
+        private void Complete(CancellationToken token)
+        {
+            Require(exclusionDetails == header.ExclusionDetails && files == header.Files && directories == header.Directories &&
+                logical == header.Logical && allocated == header.Allocated);
+            if (header.ExcludedReparseEntries > MaximumExclusionDetails)
+                for (int i = 0; i < nodes.Count; i++)
+                { token.ThrowIfCancellationRequested(); if (nodes[i].Directory) expectedIncomplete[i] = true; }
+            for (int i = 0; i < nodes.Count; i++)
+            { token.ThrowIfCancellationRequested(); Require(nodes[i].Incomplete == expectedIncomplete[i]); }
+        }
+
+        private sealed class SiblingComparer : IEqualityComparer<(int Parent, string Name)>
+        {
+            public bool Equals((int Parent, string Name) left, (int Parent, string Name) right) =>
+                left.Parent == right.Parent && StringComparer.OrdinalIgnoreCase.Equals(left.Name, right.Name);
+            public int GetHashCode((int Parent, string Name) value) =>
+                HashCode.Combine(value.Parent, StringComparer.OrdinalIgnoreCase.GetHashCode(value.Name));
+        }
     }
     internal sealed class TreeBuilder
     {

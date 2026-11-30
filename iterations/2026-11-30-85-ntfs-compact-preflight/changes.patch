@@ -1,0 +1,604 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index c1982c5..5341d6d 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,4 +1,8 @@
+ # AsukaLens 开发检查点
++## 当前 C85：测试专用紧凑写入前校验候选（2026-11-30）
++
++基线 `22dc7ed`，仅测试入口可显式选择平面预验，默认 `FastScanWire.WriteResult` 保留临时 `TreeBuilder`，协议、接收端和界面未变。一万／十万文件逐字节等价，58 项候选及 wire277、bridge45、coordinator68、source52 通过，双项目 Release 构建零警告。十万文件当前线程分配下降约 17.6 MiB／12.3%，无峰值内存或真实扫描耗时结论；候选不默认。关联 docs/ntfs-compact-preflight-plan.md 与 iterations/2026-11-30-85-ntfs-compact-preflight/。C84 提交在本机，GitHub 连接重置导致暂未推送；后续重试 fetch 再非强推。未读个人卷、未建 VHD/VSS、未打包发布。
++
+ ## 当前 C84：主窗 GDI 初始布局异常定位（2026-11-30）
+ 
+ 测试 apphost 的原完整主窗计时在扫描前复现 `SplitContainer.RepaintSplitterRect` GDI `ExternalException`，与官方 dotnet/winforms #14562/#14565 相同调用链。当前 .NET 10.0.14；未证实本机瞬间处于锁屏／会话切换。早期缩放的测试开关原型仍失败，已撤回，正常代码不变；主窗检查仍未通过。见 docs/winforms-splitcontainer-gdi.md 与 iterations/2026-11-30-84-winforms-gdi-audit/。后续仅做针对性兼容设计，不能把异常吞掉或混入 NTFS 性能结论。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 77fbe73..2d16397 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-11-30 C85：仅测试程序集提供紧凑写入前预验候选，以平面索引替代临时重建第二棵文件树。默认路径保持原校验，因为合成样本只证明当前线程分配下降及协议／拒绝等价，尚无稳定墙钟、GC、峰值或真实卷收益。读端独立校验和清理确认不改。另核对 .NET 10 `PipeStream.Flush` 无动作，C83 合并流调用不能归因于 Flush；后续优先单独计量底层 Write 与首字节。依据 docs/ntfs-compact-preflight-plan.md、docs/ntfs-synthetic-streaming-plan.md、iterations/2026-11-30-85-ntfs-compact-preflight/。
+ - 2026-11-30 C84：原主窗计时 GDI 异常与 WinForms 上游 SplitContainer 即时绘制问题同栈，但本机触发条件未完全确认。提前缩放候选两次仍失败，完整撤回；不能在外层 OnLayout 吞异常，以免跳过内部面板布局恢复。保留失败可见与 .NET 10 当前路径，另评估正式运行时/应用侧定向方案。见 docs/winforms-splitcontainer-gdi.md。
+ - 2026-11-30 C83：为补足同进程预编码搬运，采用同用户、同测试程序的跨进程纯合成流式对照；子进程在连接前建树，避免读取段混入夹具准备。保留现有协议和产品默认路径，明确两端重叠及阻塞，不能反推 VSS 清理。C82 假对象建立、截断反例移出正式样本。写入端紧凑预验仍只做非默认方案，须先过字节/拒绝/资源等价门槛。见 docs/ntfs-synthetic-streaming-plan.md、docs/ntfs-compact-preflight-plan.md。
+ - 2026-11-30 C82：先做测试专用合成交付链计时，复用真实协议，但把缓冲写入、同进程管道拷贝和读取拆开；假清理只验证控制边界，明确不代表 VSS 删除。运行结果不直接扣减 C80，也不切换生产快扫。真实清理与跨权限交付若需分段，要另定 opt-in 方案及隔离卷范围。已有完整主窗计时复现历史 GDI 异常，独立记录而不掩成通过。见 docs/ntfs-synthetic-pipeline-timing.md、iterations/2026-11-30-82-ntfs-synthetic-pipeline。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 384712d..d8b07f1 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,11 @@
+ # 后续开发计划
+ 
++## C85 紧凑预验候选的采纳门槛（2026-11-30）
++
++[非默认候选](ntfs-compact-preflight-plan.md)减少了十万合成文件样本的当前线程分配量，协议及负例通过，但还没有稳定的首次写帧前耗时、总墙钟、GC 与峰值内存对照。下一步先在测试入口用换序样本补齐这些指标，且保留失败与取消零字节的边界；只有收益稳定、没有统计或资源退化，才考虑在另行确认范围的隔离卷做端到端对照。默认快扫暂不切换，不能把合成内存收益写成实际提速。
++
++并行只读核对发现 .NET 10 的 `PipeStream.Flush()` 不执行实际刷新，C83 的 `writer_pipe_write_flush_calls_ms` 是合并字段，不能将它解释成 Flush 等待读端。若继续优化跨进程交付，可先做仅测试入口的 64 KiB 有界写入合并，并分别测 `Write`、首字节等待及失败边界；不得用这些合成数字替代真实快照清理。[官方 API 说明](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipestream.flush?view=net-10.0)
++
+ ## C84 主窗 WinForms 兼容问题（2026-11-30）
+ 
+ [定位记录](winforms-splitcontainer-gdi.md)核对了主窗口初次布局的 GDI 异常与 WinForms 上游问题；“提前缩放”隔离原型不生效，已撤回。下一步保持原测试失败可见，先确认正式打包的桌面运行时是否含上游修复或可用维护分支；若仍没有，单独评审不吞异常的应用侧兼容方案及 DPI/布局回归。不能将这一项算成 NTFS 扫描故障，也不为让测试变绿而略过主窗绘制。
+@@ -8,7 +14,7 @@
+ 
+ [C83 测试入口](ntfs-synthetic-streaming-plan.md)已将固定内存树通过同用户私有管道交给另一个测试进程并发解码；可以看到写入和读取等待重叠，流调用计时还包含阻塞。它仍不测真实快照删除、管理员启动或生产进程调度，不能把 C82 与 C83 数值相减推算快扫瓶颈。C82 旧模拟清理样本也已修正计时边界，不能当 VSS 清理参考。
+ 
+-下一步针对真实“清理至解码”混合区间，先设计仅测试入口启用的受限来源报告：清理前后及清理确认、写入前预验、首帧和末帧、主进程首帧与完整读取的边界；保持跨权限身份验证、未清理确认时不得发布、失败或取消不伪造完整报告。优先用合成输入验证协议、容量和失效；任何隔离 VHD、VSS、个人卷或原始页实测仍需新一轮明确范围。另有[写入端紧凑预验设计](ntfs-compact-preflight-plan.md)，尚未实现、采纳或获真实性能收益；先保留为可评审候选，不基于本组样本切换默认协议。
++下一步针对真实“清理至解码”混合区间，先设计仅测试入口启用的受限来源报告：清理前后及清理确认、写入前预验、首帧和末帧、主进程首帧与完整读取的边界；保持跨权限身份验证、未清理确认时不得发布、失败或取消不伪造完整报告。优先用合成输入验证协议、容量和失效；任何隔离 VHD、VSS、个人卷或原始页实测仍需新一轮明确范围。写入端紧凑预验已在 C85 实现为[非默认测试候选](ntfs-compact-preflight-plan.md)，尚未获真实扫描提速证据，不基于本组合成样本切换默认协议。
+ 
+ ## C82 纯合成分段计时后的下一步（2026-11-30）
+ 
+diff --git a/docs/ntfs-compact-preflight-plan.md b/docs/ntfs-compact-preflight-plan.md
+index d3d001c..35d88e1 100644
+--- a/docs/ntfs-compact-preflight-plan.md
++++ b/docs/ntfs-compact-preflight-plan.md
+@@ -1,6 +1,6 @@
+ # NTFS 快扫写入端紧凑预验候选方案
+ 
+-本页是**设计方案**，尚未实现、启用或验证候选。目标是减少权限助手在发送结果前的临时对象与重复遍历，同时保留“无效结果在首个 `TreeBegin` 前被拒绝”的行为。正常 AsukaLens、协议版本、接收端与结果发布规则暂不改变；纯合成检查不需要卷、VHD、VSS 或个人目录。
++本页先记录设计，再记录 C85 的非默认候选结果。目标是减少权限助手在发送结果前的临时对象与重复遍历，同时保留“无效结果在首个 `TreeBegin` 前被拒绝”的行为。正常 AsukaLens、协议版本、接收端与结果发布规则暂不改变；纯合成检查不需要卷、VHD、VSS 或个人目录。
+ 
+ ## 现状与收益边界
+ 
+@@ -32,3 +32,9 @@
+ 4. **回归。** 运行 wire、bridge、coordinator、source 与相关计时检查，核对失败回退、取消隔离和实际占用；纯合成通过不代替真实卷验收。若要使用隔离卷或个人卷，需另定当轮读取、快照和清理范围。
+ 
+ 任一字节差异、拒绝/取消行为变弱、统计不等价、限额失守或资源峰值变差，均停止采纳并保留默认路径。若分配量明显下降但耗时未稳定改善，可把候选留作内存方向研究，不宣称提速。只有在重复样本中看到稳定且值得付出复杂度的收益，并通过上述正确性检查，才讨论默认切换；即便如此也需另做同条件端到端对照，不从合成写入段推出整盘加速。
++
++## C85 实施与验证
++
++新增测试程序集专用 `--fast-scan-compact-preflight-tests`。默认 `FastScanWire.WriteResult` 继续走原 `TreeBuilder`；仅测试程序集有显式调用候选的入口。候选保留原广度枚举、协议写入和接收端验证，以平面索引检查替代发送前临时构造第二棵 `DiskEntry` 树。正式程序不能选择该分支。
++
++纯合成 58 项检查覆盖一万／十万文件输出逐字节相同、读端重建与两种大小、硬链接、部分重解析、深度、错误身份／名称／大小／占用、预取消和预验失败零字节。相关 wire 277、bridge 45、coordinator 68、source 52 项通过；应用和测试 Release 构建均零警告。十万文件样本的当前线程托管分配为旧路径 143,156,008 字节、候选 125,564,968 字节，少约 17.6 MiB（12.3%）。该数字含输出缓冲及测试分配，不能代表峰值内存或实际快扫耗时；没有完成本计划中的分阶段墙钟计时、GC 取样及真实卷对照。候选保持非默认，不据此宣称提速或切换用户入口。
+diff --git a/docs/ntfs-synthetic-streaming-plan.md b/docs/ntfs-synthetic-streaming-plan.md
+index 20d0e89..6fb2926 100644
+--- a/docs/ntfs-synthetic-streaming-plan.md
++++ b/docs/ntfs-synthetic-streaming-plan.md
+@@ -24,4 +24,6 @@
+ 
+ 输出字段中的 `writer_total_ms` 和 `reader_total_ms` 是互相重叠的墙钟区间；`writer_pipe_write_flush_calls_ms` 与 `reader_pipe_read_calls_ms` 只计各自进程在流调用内等待的时间，包含阻塞、复制和运行时成本，不是独立的纯传输耗时。`writer_reader_overlap_ms` 用 Windows 单调计时器的同机时钟求重叠区间。首次写帧前的预验仍在写入总时长中。输出固定声明 `production_streaming_measured=false`、`vss_cleanup_measured=false` 和 `stages_additive=false`；与 C82 的预编码、连接后拷贝不是同一口径。
+ 
++后续只读核对：.NET 10 的 `PipeStream.Flush()` [官方文档](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipestream.flush?view=net-10.0)明确写它不执行操作。当前合并字段不能用来声称每帧 Flush 等待读端；每帧两次 `Write` 才需要单独测量。`WaitForPipeDrain` 会等待读尽，现有代码未调用，也不应把它当作等价的 Flush 优化。
++
+ 本机 Release 测试构建零警告；新入口成功，另有现有管道 45 项和协议 277 项通过。未运行真实卷、VSS、管理员助手或主窗计时；本项通过不能替代后续真实清理验收。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index ed983a7..236f1d4 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C85 测试专用紧凑写入前校验候选完成（2026-11-30）
++
++权限助手发送 NTFS 快扫树之前，原路径会临时重建整棵树做预验。新增**仅测试程序集可选**的平面预验候选，正常软件仍用原路径，协议、接收端和界面不变。一万／十万文件逐字节等价、58 项合成边界及相关协议／桥接／协调／来源回归通过。十万文件样本的当前线程托管分配少约 17.6 MiB（12.3%）；这不是峰值内存或扫描提速。尚未测候选的稳定耗时，也未用真实卷验证，不采纳为默认。[方案与验证边界](ntfs-compact-preflight-plan.md)
++
+ ## C84 主窗初次布局 GDI 异常已定位，兼容修复未采纳（2026-11-30）
+ 
+ 测试 apphost 的完整主窗口计时在扫描前稳定复现 `SplitContainer.RepaintSplitterRect → Graphics.FillRectangle` 的 `ExternalException`。该调用链与 WinForms 上游报告及主线修复吻合，当前机器使用 .NET 10.0.14；本机当时是否正发生显示会话切换尚未证实。隔离的“提前至窗口句柄建立时缩放”原型仍在显示前失败，已完整撤回，正常程序和测试入口无该改动。原主窗计时检查继续标记为未通过；不能用 C82/C83 合成测试代替。[问题与边界](winforms-splitcontainer-gdi.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 7da3101..e5670a2 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C85 NTFS 写入前紧凑预验候选
++
++`DiskAtlas.Tests.exe --fast-scan-compact-preflight-tests` 只用内存构造合成树，比较默认写入前校验与测试专用平面候选：一万／十万文件协议字节及解码，两种大小、硬链接、重解析边界、拒绝时零字节和预取消。修改 `FastScanWire` 时另跑 `--fast-scan-wire-tests`、`--fast-scan-bridge-tests`、`--fast-scan-coordinator-tests` 与 `--fast-scan-source-tests`；C83 流式入口用于核对默认写入仍正常。候选不进入正式程序，分配量下降不等于扫描提速。[范围及未完成的性能门槛](ntfs-compact-preflight-plan.md)
++
+ ## C82/C83 NTFS 纯合成交付链计时
+ 
+ `DiskAtlas.Tests.exe --ntfs-synthetic-pipeline-timing`使用预编码的固定内存树，分开模拟清理、缓冲写入、同进程管道搬运和缓冲读取；`DiskAtlas.Tests.exe --ntfs-synthetic-streaming-timing`启动同一测试 apphost 的普通权限子进程，以现有私有管道并行写入/读取真实协议帧。两档均为一万、十万文件，每档三次。第二个入口必须运行测试 `.exe`，不可用 `dotnet <测试 DLL>` 代替其同程序身份核验。
+diff --git a/iterations/2026-11-30-85-ntfs-compact-preflight/README.md b/iterations/2026-11-30-85-ntfs-compact-preflight/README.md
+new file mode 100644
+index 0000000..a9bde7a
+--- /dev/null
++++ b/iterations/2026-11-30-85-ntfs-compact-preflight/README.md
+@@ -0,0 +1,20 @@
++# C85 测试专用紧凑写入前校验
++
++日期：2026-11-30。基线：`22dc7ed`。本轮承接纯合成交付链审查，只在测试程序集提供发送前平面预验候选。未读取个人卷或原始页，未创建 VHD/VSS，未提权、打包或发布。正常软件、默认快扫、通信协议及接收端不变。
++
++## 改动与理由
++
++原写入端在构造广度节点序列后，还用 `TreeBuilder` 临时构造第二棵 `DiskEntry` 树进行发送前校验。候选复用相同的节点序列，以有界索引核验父子关系、名称、身份、硬链接、两种大小、排除项、不完整标记及容量，再走原有协议写帧。无效输入仍须在首帧前拒绝；跨权限接收端仍独立复核。选择测试专用入口，是因为当前只有合成样本，不能把分配量收益直接变成产品默认。
++
++关键文件：`src/Scanning/Ntfs/FastScanWire.cs`、`tests/FastScanCompactPreflightTests.cs`、`tests/Program.cs`；规则与限制见 `docs/ntfs-compact-preflight-plan.md`，相关入口见 `docs/testing.md`。本轮未修改 UI、特殊文件补查或真实快照清理。
++
++## 验证
++
++- 应用与测试 Release 构建各零警告。测试专用候选 58 项通过：一万／十万文件逐字节相同、解码统计相同，硬链接、受限与截断的重解析详情、名称／路径／身份／占用等负例、预取消和预验失败零字节。
++- 相关协议 277、桥接 45、协调器 68、来源 52 项通过。默认写入端的跨进程纯合成流式入口再次通过；未接入产品默认。
++- 十万合成文件一次当前线程托管分配观察：旧路径约 143.2 MB、候选约 125.6 MB，少约 17.6 MiB（12.3%）。输出缓冲及测试对象分配也在口径内；这是分配量，不是峰值、墙钟或实际扫描耗时。
++- 独立只读逐项审查未发现相对原 `TreeBuilder` 的明确校验弱化。仍缺交替多轮的首次写帧前耗时、总耗时、GC、峰值及写入中断专项；这些是候选采纳门槛，不把本轮记为已过。
++
++## 健壮性、隐私与收尾
++
++候选只有测试程序集可显式调用，正常 `WriteResult` 固定走原路径。写入前检查带取消检查，失败输出保持零字节；写入开始后的 I/O 异常继续沿原失败路径，后续仍需独立专项验证。测试只用固定内存合成名称，不输出路径、原始记录或文件清单。临时进程已退出；本轮不保留私有原始日志或镜像。补丁 `changes.patch`、基线与 SHA-256 重放结果在 `patch-replay.json`；详细合成口径及后续门槛见链接文档。
+diff --git a/iterations/2026-11-30-85-ntfs-compact-preflight/verification-summary.json b/iterations/2026-11-30-85-ntfs-compact-preflight/verification-summary.json
+new file mode 100644
+index 0000000..6147ced
+--- /dev/null
++++ b/iterations/2026-11-30-85-ntfs-compact-preflight/verification-summary.json
+@@ -0,0 +1,33 @@
++{
++  "kind": "asukalens_iteration_verification_v1",
++  "iteration": "C85",
++  "date": "2026-11-30",
++  "baseline": "22dc7ed",
++  "synthetic_only": true,
++  "product_default_changed": false,
++  "volume_accessed": false,
++  "vhd_or_vss_created": false,
++  "release_created": false,
++  "checks": {
++    "compact_preflight": 58,
++    "wire": 277,
++    "bridge": 45,
++    "coordinator": 68,
++    "source": 52,
++    "default_streaming": "pass"
++  },
++  "build": "Release product and tests, zero warnings",
++  "allocation_observation": {
++    "files": 100000,
++    "legacy_thread_bytes_approx": 143200000,
++    "candidate_thread_bytes_approx": 125600000,
++    "reduction_mib_approx": 17.6,
++    "reduction_percent_approx": 12.3,
++    "product_elapsed_inferred": false
++  },
++  "remaining": [
++    "alternating elapsed, first-frame, GC and peak-memory samples",
++    "write-interruption boundary",
++    "separately authorized isolated-volume comparison before default adoption"
++  ]
++}
+diff --git a/src/Scanning/Ntfs/FastScanWire.cs b/src/Scanning/Ntfs/FastScanWire.cs
+index 21e15fd..25936d9 100644
+--- a/src/Scanning/Ntfs/FastScanWire.cs
++++ b/src/Scanning/Ntfs/FastScanWire.cs
+@@ -25,7 +25,7 @@ internal sealed class FastScanWireException : IOException
+     internal FastScanWireException() : base("NTFS 快速扫描通信数据无效。") { }
+ }
+ 
+-internal static class FastScanWire
++internal static partial class FastScanWire
+ {
+     internal const int MaximumNodes = 1048576;
+     internal const long MaximumNameCharacters = 64L * 1024 * 1024;
+@@ -169,12 +169,12 @@ internal static class FastScanWire
+     internal static void WriteResult(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token = default,
+         long excludedCount = 0, IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
+     {
+-        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries); }
++        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, false); }
+         catch (FastScanWireException) { token.ThrowIfCancellationRequested(); throw; }
+         catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
+     }
+     private static void WriteResultCore(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token,
+-        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries)
++        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries, bool compactPreflight)
+     {
+         token.ThrowIfCancellationRequested(); Require(root != null && root.IsDirectory && root.Parent == null && root.UnknownAllocationFiles == 0);
+         int exclusionDetails = boundaries?.Count ?? 0;
+@@ -196,9 +196,14 @@ internal static class FastScanWire
+         }
+         var expected = new Header(nodes.Count, root.FileCount, root.FolderCount, root.Size, root.AllocatedSize, elapsed.Ticks, capturedAt.UtcTicks,
+             excludedCount, exclusions.Length);
+-        var check = new TreeBuilder(NormalizeRoot(root.Path), expected); foreach (var node in nodes) check.Add(node, token);
+-        foreach (var boundary in exclusions) check.AddExclusion(boundary, token);
+-        _ = check.Complete(nodes.Count, true, token); check.ValidateIncompleteFlags(nodes, token);
++        string normalizedRoot = NormalizeRoot(root.Path);
++        if (compactPreflight) CompactPreflight.Validate(normalizedRoot, expected, nodes, exclusions, token);
++        else
++        {
++            var check = new TreeBuilder(normalizedRoot, expected); foreach (var node in nodes) check.Add(node, token);
++            foreach (var boundary in exclusions) check.AddExclusion(boundary, token);
++            _ = check.Complete(nodes.Count, true, token); check.ValidateIncompleteFlags(nodes, token);
++        }
+         long bytes = 12 + 4 + 6 * 8 + 8 + 4;
+         foreach (var node in nodes) bytes = checked(bytes + 12 + 4 + 4 + 1 + 4 + node.Name.Length * 2L + 24 + 16 + 4 + 8);
+         foreach (var boundary in exclusions) bytes = checked(bytes + 12 + 4 + 24 + 4 + boundary.Name.Length * 2L + 1);
+@@ -251,6 +256,129 @@ internal static class FastScanWire
+         var modified = new DateTime(ticks, DateTimeKind.Utc); var storage = new FileStorageInfo(identity, allocated, links, false, directory ? -1 : logical, modified);
+         Require(!directory || logical == 0); return new(index, parent, directory, name, storage, modified);
+     }
++    // Sender-only experiment: validate the flat nodes without constructing a
++    // second DiskEntry tree. The receiver's independent TreeBuilder is unchanged.
++    private sealed class CompactPreflight
++    {
++        private readonly string rootPath;
++        private readonly Header header;
++        private readonly IReadOnlyList<Node> nodes;
++        private readonly int[] depths, pathLengths;
++        private readonly bool[] expectedIncomplete;
++        private readonly Dictionary<FileIdentity, (FileStorageInfo Storage, bool Directory, int Aliases)> objects = new();
++        private readonly HashSet<ulong> slots = new();
++        private readonly HashSet<(int Parent, string Name)> siblingNames = new(new SiblingComparer());
++        private readonly Dictionary<FileIdentity, int> directoryIdentities = new();
++        private long nameCharacters, pathCharacters, logical, allocated, files, directories;
++        private int exclusionDetails;
++
++        private CompactPreflight(string rootPath, Header header, IReadOnlyList<Node> nodes)
++        {
++            this.rootPath = rootPath; this.header = header; this.nodes = nodes;
++            Require(header.Nodes is >= 1 and <= MaximumNodes && header.Files >= 0 && header.Directories >= 0 &&
++                header.Files + header.Directories == header.Nodes - 1L && header.Logical >= 0 && header.Allocated >= 0 &&
++                header.ElapsedTicks >= 0 && header.ElapsedTicks <= TimeSpan.FromDays(1).Ticks &&
++                header.CapturedTicks >= DateTime.FromFileTimeUtc(0).Ticks && header.CapturedTicks <= DateTime.MaxValue.Ticks);
++            Require(header.ExcludedReparseEntries >= 0 && header.ExcludedReparseEntries <= MaximumNodes - header.Nodes &&
++                header.ExclusionDetails == Math.Min(header.ExcludedReparseEntries, MaximumExclusionDetails) &&
++                nodes.Count == header.Nodes);
++            depths = new int[nodes.Count]; pathLengths = new int[nodes.Count]; expectedIncomplete = new bool[nodes.Count];
++        }
++
++        internal static void Validate(string rootPath, Header header, IReadOnlyList<Node> nodes,
++            IReadOnlyList<NtfsReparseBoundary> exclusions, CancellationToken token)
++        {
++            var check = new CompactPreflight(rootPath, header, nodes);
++            for (int i = 0; i < nodes.Count; i++) check.Add(i, token);
++            foreach (var boundary in exclusions) check.AddExclusion(boundary, token);
++            check.Complete(token);
++        }
++
++        private void Add(int index, CancellationToken token)
++        {
++            token.ThrowIfCancellationRequested(); var value = nodes[index]; var storage = value.Storage;
++            Require(value.Index == index && storage != null && storage.Identity.High == 0 && storage.Identity.Low >> 48 != 0 &&
++                storage.AllocatedBytes >= 0 && storage.LinkCount > 0 && !storage.WritableHandleOpen &&
++                value.Modified.Kind == DateTimeKind.Utc && value.Modified.Ticks >= DateTime.FromFileTimeUtc(0).Ticks);
++            Require(index == 0 ? value.Parent == -1 && value.Directory && value.Name.Length == 0 :
++                value.Parent >= 0 && value.Parent < index && nodes[value.Parent].Directory && ValidName(value.Name));
++            Require(index == 0 || storage.Identity.Volume == nodes[0].Storage.Identity.Volume);
++            Require(index == 0 || siblingNames.Add((value.Parent, value.Name)));
++            int depth = index == 0 ? 0 : depths[value.Parent] + 1;
++            int pathLength = index == 0 ? 0 : checked(pathLengths[value.Parent] + value.Name.Length + (value.Parent == 0 ? 0 : 1));
++            Require(depth <= MaximumDepth && rootPath.Length + pathLength + 1 <= 32767);
++            nameCharacters = checked(nameCharacters + value.Name.Length);
++            if (value.Directory) pathCharacters = checked(pathCharacters + rootPath.Length + pathLength + (index == 0 ? 0 : 1));
++            Require(nameCharacters <= MaximumNameCharacters && pathCharacters <= MaximumNameCharacters);
++            if (objects.TryGetValue(storage.Identity, out var previous))
++            {
++                Require(!value.Directory && !previous.Directory && previous.Storage == storage && previous.Aliases < storage.LinkCount);
++                objects[storage.Identity] = (storage, false, checked(previous.Aliases + 1));
++            }
++            else
++            {
++                Require(slots.Add(storage.Identity.Low & 0x0000FFFFFFFFFFFFUL));
++                objects.Add(storage.Identity, (storage, value.Directory, 1));
++                if (!value.Directory) allocated = checked(allocated + storage.AllocatedBytes);
++            }
++            if (value.Directory)
++            {
++                Require(storage.AllocatedBytes == 0 && storage.LogicalBytes == -1);
++                if (index != 0) directories++;
++                Require(directoryIdentities.TryAdd(storage.Identity, index));
++            }
++            else
++            {
++                Require(storage.LogicalBytes >= 0); logical = checked(logical + storage.LogicalBytes); files++;
++            }
++            depths[index] = depth; pathLengths[index] = pathLength;
++        }
++
++        private void AddExclusion(NtfsReparseBoundary boundary, CancellationToken token)
++        {
++            token.ThrowIfCancellationRequested(); int parent = -1;
++            Require(exclusionDetails < header.ExclusionDetails && boundary != null && ValidName(boundary.Name) &&
++                directoryIdentities.TryGetValue(boundary.ParentIdentity, out parent) && siblingNames.Add((parent, boundary.Name)));
++            exclusionDetails++;
++            string path = DirectoryPath(parent, token);
++            path = Path.Join(path, boundary.Name);
++            Require(path.Length <= 32767);
++            pathCharacters = checked(pathCharacters + path.Length); nameCharacters = checked(nameCharacters + boundary.Name.Length);
++            Require(pathCharacters <= MaximumNameCharacters && nameCharacters <= MaximumNameCharacters);
++            if (header.ExcludedReparseEntries <= MaximumExclusionDetails)
++                for (int index = parent; index >= 0; index = nodes[index].Parent)
++                { token.ThrowIfCancellationRequested(); expectedIncomplete[index] = true; }
++        }
++
++        private string DirectoryPath(int index, CancellationToken token)
++        {
++            var parts = new Stack<string>();
++            for (int at = index; at > 0; at = nodes[at].Parent)
++            { token.ThrowIfCancellationRequested(); parts.Push(nodes[at].Name); }
++            string path = rootPath;
++            while (parts.TryPop(out var name)) path = Path.Join(path, name);
++            return path;
++        }
++
++        private void Complete(CancellationToken token)
++        {
++            Require(exclusionDetails == header.ExclusionDetails && files == header.Files && directories == header.Directories &&
++                logical == header.Logical && allocated == header.Allocated);
++            if (header.ExcludedReparseEntries > MaximumExclusionDetails)
++                for (int i = 0; i < nodes.Count; i++)
++                { token.ThrowIfCancellationRequested(); if (nodes[i].Directory) expectedIncomplete[i] = true; }
++            for (int i = 0; i < nodes.Count; i++)
++            { token.ThrowIfCancellationRequested(); Require(nodes[i].Incomplete == expectedIncomplete[i]); }
++        }
++
++        private sealed class SiblingComparer : IEqualityComparer<(int Parent, string Name)>
++        {
++            public bool Equals((int Parent, string Name) left, (int Parent, string Name) right) =>
++                left.Parent == right.Parent && StringComparer.OrdinalIgnoreCase.Equals(left.Name, right.Name);
++            public int GetHashCode((int Parent, string Name) value) =>
++                HashCode.Combine(value.Parent, StringComparer.OrdinalIgnoreCase.GetHashCode(value.Name));
++        }
++    }
+     internal sealed class TreeBuilder
+     {
+         private readonly string rootPath; private readonly Header header;
+diff --git a/tests/FastScanCompactPreflightTests.cs b/tests/FastScanCompactPreflightTests.cs
+new file mode 100644
+index 0000000..171eb9e
+--- /dev/null
++++ b/tests/FastScanCompactPreflightTests.cs
+@@ -0,0 +1,231 @@
++using DiskAtlas.NtfsPrototype;
++
++namespace DiskAtlas;
++
++// Synthetic-only differential checks for the non-default sender preflight.
++internal static class FastScanCompactPreflightTests
++{
++    private const string RootPath = @"B:\AsukaLens-Synthetic";
++    private static readonly DateTime Modified = new(2020, 2, 3, 4, 5, 6, DateTimeKind.Utc);
++    private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
++
++    internal static int Run()
++    {
++        int checks = 0;
++        void Check(bool condition, string reason)
++        {
++            if (!condition) throw new InvalidOperationException("Compact preflight check failed: " + reason);
++            checks++;
++        }
++        byte[] Write(bool compact, DiskEntry root, long excluded = 0,
++            IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
++        {
++            using var stream = new MemoryStream();
++            if (compact) FastScanWire.WriteResultCompactCandidate(stream, root, TimeSpan.Zero, Captured,
++                excludedCount: excluded, boundaries: boundaries);
++            else FastScanWire.WriteResult(stream, root, TimeSpan.Zero, Captured,
++                excludedCount: excluded, boundaries: boundaries);
++            return stream.ToArray();
++        }
++        void Equal(DiskEntry root, string reason, long excluded = 0,
++            IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
++        {
++            byte[] legacy = Write(false, root, excluded, boundaries);
++            byte[] compact = Write(true, root, excluded, boundaries);
++            Check(legacy.AsSpan().SequenceEqual(compact), reason + " bytes");
++            using var input = new MemoryStream(compact, writable: false);
++            var result = new FastScanWireReader(input, RootPath).Read();
++            Check(result is { Kind: FastScanWireEventKind.Completed, CleanupConfirmed: true } &&
++                result.Result?.Root is { } decoded && decoded.FileCount == root.FileCount &&
++                decoded.FolderCount == root.FolderCount && decoded.Size == root.Size &&
++                decoded.AllocatedSize == root.AllocatedSize, reason + " decoded totals");
++        }
++        void Reject(DiskEntry root, string reason, long excluded = 0,
++            IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
++        {
++            foreach (bool compact in new[] { false, true })
++            {
++                using var output = new MemoryStream();
++                bool rejected = false;
++                try
++                {
++                    if (compact) FastScanWire.WriteResultCompactCandidate(output, root, TimeSpan.Zero, Captured,
++                        excludedCount: excluded, boundaries: boundaries);
++                    else FastScanWire.WriteResult(output, root, TimeSpan.Zero, Captured,
++                        excludedCount: excluded, boundaries: boundaries);
++                }
++                catch (FastScanWireException) { rejected = true; }
++                Check(rejected && output.Length == 0, reason + (compact ? " compact" : " legacy"));
++            }
++        }
++
++        Equal(Tree(), "hardlink and nested directory");
++        foreach (int files in new[] { 10_000, 100_000 })
++            Equal(NtfsSyntheticPipelineTiming.BuildTree(files + 101, default), files + " files");
++        {
++            var root = Tree(); root.Size++;
++            Reject(root, "root logical mismatch");
++        }
++        {
++            var root = Tree(); root.FileCount++;
++            Reject(root, "declared node mismatch");
++        }
++        {
++            var root = Tree(); root.Storage = null;
++            Reject(root, "missing storage");
++        }
++        {
++            var root = Tree(); root.MutableChildren.Add(root);
++            Reject(root, "cycle");
++        }
++        {
++            var root = Tree(); root.MutableChildren[1].Size++;
++            Reject(root, "file logical mismatch");
++        }
++        {
++            var root = Tree(); root.MutableChildren[1].Storage = root.MutableChildren[1].Storage! with { LinkCount = 1 };
++            Reject(root, "hardlink contradiction");
++        }
++        {
++            var root = Tree(); root.MutableChildren[1].Storage = root.MutableChildren[1].Storage! with { LinkCount = 0 };
++            Reject(root, "zero link count");
++        }
++        {
++            var root = Tree(); root.MutableChildren[1].Storage = root.MutableChildren[1].Storage! with
++            { Identity = new FileIdentity(41, (4UL << 48) | 7, 0) };
++            Reject(root, "same slot with different sequence");
++        }
++        {
++            var root = Tree(); root.MutableChildren[1].Storage = root.MutableChildren[1].Storage! with
++            { Identity = new FileIdentity(42, (3UL << 48) | 7, 0) };
++            Reject(root, "different volume identity");
++        }
++        {
++            var root = Tree(); root.MutableChildren[0].Storage = root.MutableChildren[0].Storage! with { AllocatedBytes = 1 };
++            Reject(root, "directory cannot carry allocated bytes");
++        }
++        {
++            var root = Tree(); root.MutableChildren[1].Storage = root.MutableChildren[1].Storage! with { WritableHandleOpen = true };
++            Reject(root, "writable handle metadata");
++        }
++        {
++            var root = Tree(); root.MutableChildren[0].Modified = DateTime.MinValue;
++            Reject(root, "invalid modification time");
++        }
++        {
++            var root = Tree(); root.UnknownAllocationFiles = 1;
++            Reject(root, "unknown allocation");
++        }
++        foreach (string name in new[] { "A.BIN", "bad.", "CON" })
++        {
++            var root = Tree(); var file = DiskEntry.FromName(name, false, root, ".bin");
++            file.Storage = Storage(8, 0, 0, 1); file.Modified = Modified; file.FileCount = 1;
++            root.MutableChildren.Add(file); root.FileCount++;
++            Reject(root, "invalid or duplicate sibling " + (name == "A.BIN" ? "duplicate" : "name"));
++        }
++        {
++            var root = Tree(); root.MutableChildren[1].Incomplete = true;
++            Reject(root, "unexplained file incomplete");
++        }
++        {
++            var root = Tree(); root.Incomplete = root.MutableChildren[0].Incomplete = true;
++            var boundary = new NtfsReparseBoundary(root.Children[0].Storage!.Identity, "cache-link", true);
++            Equal(root, "bounded partial reparse", 1, [boundary]);
++            root.MutableChildren[0].Incomplete = false;
++            Reject(root, "missing incomplete ancestor", 1, [boundary]);
++            root.MutableChildren[0].Incomplete = true;
++            Reject(root, "reparse sibling collision", 1,
++                [new NtfsReparseBoundary(root.Storage!.Identity, "a.bin", false)]);
++            Reject(root, "reparse parent missing", 1,
++                [new NtfsReparseBoundary(new FileIdentity(41, (3UL << 48) | 99, 0), "link", true)]);
++        }
++        {
++            var root = Tree(); root.Incomplete = root.MutableChildren[0].Incomplete = true;
++            var details = Enumerable.Range(0, 2000)
++                .Select(i => new NtfsReparseBoundary(root.Storage!.Identity, "link-" + i, i % 2 == 0)).ToArray();
++            Equal(root, "truncated reparse details", 2001, details);
++            root.MutableChildren[0].Incomplete = false;
++            Reject(root, "truncated details require every directory incomplete", 2001, details);
++        }
++        {
++            var root = DeepTree();
++            Reject(root, "depth over limit");
++        }
++        {
++            using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
++            foreach (bool compact in new[] { false, true })
++            {
++                using var output = new MemoryStream(); bool stopped = false;
++                try
++                {
++                    if (compact) FastScanWire.WriteResultCompactCandidate(output, Tree(), TimeSpan.Zero, Captured, cancelled.Token);
++                    else FastScanWire.WriteResult(output, Tree(), TimeSpan.Zero, Captured, cancelled.Token);
++                }
++                catch (OperationCanceledException) { stopped = true; }
++                Check(stopped && output.Length == 0, "pre-cancel " + (compact ? "compact" : "legacy"));
++            }
++        }
++        foreach (int files in new[] { 10_000, 100_000 })
++        {
++            var root = NtfsSyntheticPipelineTiming.BuildTree(files + 101, default);
++            _ = Write(false, root); _ = Write(true, root);
++            long before = GC.GetAllocatedBytesForCurrentThread();
++            _ = Write(false, root); long legacy = GC.GetAllocatedBytesForCurrentThread() - before;
++            before = GC.GetAllocatedBytesForCurrentThread();
++            _ = Write(true, root); long compact = GC.GetAllocatedBytesForCurrentThread() - before;
++            Check(compact < legacy, "candidate reduces writer thread allocation on " + files + " files");
++            Console.WriteLine($"Compact preflight {files} synthetic allocation bytes: legacy={legacy}, candidate={compact}; not product timing");
++        }
++        Console.WriteLine($"PASS compact preflight checks={checks}; synthetic_only=True; product_default_unchanged=True");
++        return checks;
++    }
++
++    private static FileStorageInfo Storage(ulong slot, long logical, long allocated, uint links) =>
++        new(new FileIdentity(41, (3UL << 48) | slot, 0), allocated, links, false, logical, Modified);
++
++    private static DiskEntry Tree()
++    {
++        var root = new DiskEntry(RootPath, true)
++        { Storage = Storage(5, -1, 0, 1), Modified = Modified, Size = 34, FileCount = 2, FolderCount = 1 };
++        var directory = DiskEntry.FromName("folder", true, root, "文件夹");
++        directory.Storage = Storage(6, -1, 0, 1); directory.Modified = Modified;
++        directory.Size = 17; directory.FileCount = 1; root.MutableChildren.Add(directory);
++        foreach (var (name, parent) in new[] { ("a.bin", root), ("b.bin", directory) })
++        {
++            var file = DiskEntry.FromName(name, false, parent, ".bin");
++            file.Storage = Storage(7, 17, 2048, 2); file.Modified = Modified;
++            file.Size = 17; file.FileCount = 1; parent.MutableChildren.Add(file);
++        }
++        StorageMetrics.Calculate(root, default);
++        return root;
++    }
++
++    private static DiskEntry DeepTree()
++    {
++        var root = new DiskEntry(RootPath, true)
++        { Storage = Storage(5, -1, 0, 1), Modified = Modified, FolderCount = 513 };
++        var parent = root;
++        for (int i = 0; i < 513; i++)
++        {
++            var next = DiskEntry.FromName("d", true, parent, "文件夹");
++            next.Storage = Storage((ulong)(6 + i), -1, 0, 1); next.Modified = Modified;
++            parent.MutableChildren.Add(next); parent = next;
++        }
++        StorageMetrics.Calculate(root, default);
++        return root;
++    }
++}
++
++// This selector is compiled only into DiskAtlas.Tests. The product assembly
++// contains the legacy writer call but no entry point that selects the candidate.
++internal static partial class FastScanWire
++{
++    internal static void WriteResultCompactCandidate(Stream stream, DiskEntry root, TimeSpan elapsed,
++        DateTimeOffset capturedAt, CancellationToken token = default, long excludedCount = 0,
++        IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
++    {
++        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, true); }
++        catch (FastScanWireException) { token.ThrowIfCancellationRequested(); throw; }
++        catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
++    }
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 935938d..099f5ab 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -242,6 +242,11 @@ if (args.Length == 1 && args[0] == "--fast-scan-wire-tests")
+     try { int n = FastScanWireTests.Run(); Console.WriteLine($"PASS fast scan wire: {n}; memory only"); return 0; }
+     catch { Console.Error.WriteLine("FAIL fast scan wire; no private details emitted"); return 1; }
+ }
++if (args.Length == 1 && args[0] == "--fast-scan-compact-preflight-tests")
++{
++    try { _ = FastScanCompactPreflightTests.Run(); return 0; }
++    catch { Console.Error.WriteLine("FAIL compact preflight; no private details emitted"); return 1; }
++}
+ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
+ {
+     if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic pipeline arguments"); return 1; }
