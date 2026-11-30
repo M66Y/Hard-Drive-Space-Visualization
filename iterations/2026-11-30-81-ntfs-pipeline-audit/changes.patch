@@ -1,0 +1,108 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 2c9af61..bb0f714 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,4 +1,10 @@
+ # AsukaLens 开发检查点
++## 当前 C81：补推与流水线只读审查完成（2026-11-30）
++
++C80 本地提交 `372565f` 已补推 `main`，本地与远端引用一致。C81 以该提交为基线，只读核对目录范围、MFT 页、清理与结果交付。确认祖先属性重复、根一次常数级查询和多个整树遍历；MFT 主读取已按唯一页去重，`Cleanup`/`Dispose` 未重复删除快照。必要的句柄/身份/链接、助手发送前和跨进程校验保留，不能把整段时间当可省。详细结论见 docs/ntfs-pipeline-audit.md；C80 精确数据仍仅在忽略目录。
++
++本轮无产品源码修改、卷操作、扫描、打包或发布。下一步先审纯合成分段计时方案，再决定是否实施；新真实卷权限不继承。文档及归档随 C81 单独提交，最终远端状态以 Git 为准。
++
+ ## 当前 C80：十万合成文件详细对照完成（2026-11-30）
+ 
+ 基线07eded4，工作区起始干净。按用户本轮授权新建/格式化一枚1GiB隔离VHD、十万合成文件、最多两个短时VSS及既定原始页预算，按详细快扫/普通/普通/详细快扫跑完。两次快扫均成功、无回退，三组相邻结果一致；快照清理、镜像卸载/删除由脚本及本机检查确认。本轮权限已用完。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 011e62d..afc8f34 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-11-30 C81：C80 已补推。源码审查发现祖先属性与树交付有重复工作，但 MFT 页已去重、清理幂等；C80 阶段上限说明单点小改不足以赢得该组端到端对照。保留现有一致性和跨权限校验，不默认采用 C71 祖先候选。先设计纯合成的清理/传输分段计时，再决定实现；新卷权限另定。见 docs/ntfs-pipeline-audit.md、iterations/2026-11-30-81-ntfs-pipeline-audit。
+ - 2026-11-30 C80：十万合成文件详细FOOF通过、结果相同且测试盘/快照清理确认。非空驻留补查是唯一补查原因，但单点优化不足以让该组快扫领先；优先只读核对目录/读取/清理重复工作后再定改动。人工权限等待不可拆分，新的真实卷许可不继承。见 iterations/2026-11-30-80-ntfs-detailed-fixture。
+ - 2026-11-28 C79：将C77/C78建议合并为测试专用详细计量，不以未验证的归因修改产品算法。五段时间与七位补查组合可选启用，默认不采集；失败不伪造零或完整报告。诊断后结果失败仍保留已确认清理，脚本端严格白名单重算。新真实卷许可另行确认，无发布。见 iterations/2026-11-28-79-ntfs-detailed-timing。
+ 
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index f69f647..45c401a 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,11 @@
+ # 后续开发计划
+ 
++## C81 只读审查后的建议（2026-11-30）
++
++[流水线审查](ntfs-pipeline-audit.md)确认目录祖先属性重复查询和结果交付中的多次整树遍历；MFT 主读取已经按唯一页去重，快照 `Cleanup`/`Dispose` 也没有重复删除。C80 夹具的数学上限表明，单改这些小段不足以使快扫超过普通扫描。C71 祖先复用候选仍未默认启用，C73 没有稳定实际提速证据；不要仅为合成调用计数而切换默认路径。
++
++下一步先给“纯合成分段计时”提出具体小方案：分开快照清理、助手预验/序列化、管道传输、主进程解码和发布复核，并把失败/取消时的清理状态纳入验收。拿到各段成本后，选一处有明确端到端收益上限的改动，再评估是否值得真实卷对照。方案不等于实施授权；新的 VHD/VSS、个人卷或原始页读取继续按当轮范围确认。普通高速模式的延期和其他产品计划仍按下文，不因本审查改变优先级。[C81 记录](../iterations/2026-11-30-81-ntfs-pipeline-audit/README.md)
++
+ ## C80 详细对照完成后的下一步（2026-11-30）
+ 
+ 十万合成文件的四轮详细对照已完成，三组相邻结果一致。补查原因集中在非空驻留小文件，最终索引汇总不是主耗时；来源验证和快照目录核验也很短。权限启动含人工等待，VSS 创建、补查、目录范围核验、元信息读取及清理/传输都在关键路径上。即使数学上删掉启动、快照和补查三整个区间，这组快扫的剩余时间仍高于配对普通扫描，因此只改一处无法达到整组领先。
+diff --git a/docs/ntfs-pipeline-audit.md b/docs/ntfs-pipeline-audit.md
+new file mode 100644
+index 0000000..415066f
+--- /dev/null
++++ b/docs/ntfs-pipeline-audit.md
+@@ -0,0 +1,24 @@
++# NTFS 快扫重复工作只读审查（C81）
++
++2026-11-30，以 `372565f` 为基线审查当前源码和 [C80 四轮隔离盘诊断](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md)。本轮没有执行扫描、读取卷、创建快照或修改产品代码。精确耗时和资源仍只在本机被忽略的 C80 摘要中，不进入仓库。
++
++## 结论
++
++快扫确有重复的目录祖先属性查询，也有结果交付前后的多次整树遍历。MFT 主读取已按唯一槽位和 64 KiB 页分组，未发现逐文件重复读取同一原始页。已发现的重复工作不等于对应阶段的全部耗时；本批十万文件中，即使数学上省去整个目录发现、MFT 读取和建树阶段，快扫仍慢于配对普通扫描。单独改这些小环节不能兑现此夹具的端到端提速。
++
++## 调用链与边界
++
++| 位置 | 观察到的工作 | 判断 |
++| --- | --- | --- |
++| [目录枚举](../src/Scanning/Ntfs/NtfsPersonalScan.cs#L84) → [后端](../src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs#L177) → [路径解析](../src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs#L244) | 每打开一个目录前，`Resolve` 重新查所选根和每级祖先的属性；末级随后还要打开原生目录句柄并核验。 | 共有祖先的属性查询重复。实际打开、ACL、身份及重解析点核验必须保留，不能把完整发现阶段都算作可节省。C71 有受限祖先复用候选，但[默认仍关闭](../src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs#L153)；C73 换序对照没有稳定提速证据。 |
++| [快照目录绑定](../src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs#L101) | 逐级核对到所选根后，又用 `ReadNativeSize` 获取根元信息。 | 根有一次常数级重复查询。绑定证明与根大小/时间仍需同时成立；C80 中该阶段很短，不应优先改它。 |
++| [位图与 MFT](../src/Scanning/Ntfs/NtfsPersonalScan.cs#L92) → [唯一槽位与分页](../src/Scanning/Ntfs/NtfsSnapshotSizeIndex.cs#L96) | 位图按页读取，MFT 按唯一槽位排序、以 64 KiB 页分组后每页读取一次。 | 未见按每个文件重复读 MFT 页。bootstrap 的首条记录可能与后续首个 MFT 页有少量覆盖，最大仅一条记录；改动收益上限很小。内存中的覆盖/一致性核验不能当作重复磁盘 I/O。 |
++| [唯一对象汇总](../src/Scanning/Ntfs/NtfsSnapshotSizeIndex.cs#L245) → [显示树](../src/Scanning/Ntfs/NtfsSnapshotSizeIndex.cs#L285) | 补查完成后汇总唯一对象，再构建界面树。 | 汇总已单独计时且很短。构树也只占整个快扫的一小段；不可从补查阶段的时长反推每次查询成本。 |
++| [助手预验和写帧](../src/Scanning/Ntfs/FastScanWire.cs#L176) → [主进程读帧](../src/Scanning/Ntfs/FastScanWire.cs#L407) → [发布复核](../src/Scanning/Ntfs/FastScanCoordinator.cs#L40) | 助手从结果树生成节点列表并用 `TreeBuilder` 重建校验，主进程再用 `TreeBuilder` 校验不可信帧，发布前另遍历树和排除项。 | 确有重复遍历/聚合。助手预验要在发送 `TreeBegin` 前拒绝不完整结果；主进程必须核验跨权限边界的数据；发布复核还约束注入的快扫委托。可研究合并同一端的遍历，但不能直接删掉跨进程校验。 |
++| [来源清理](../src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs#L273) | `Cleanup` 后 `Dispose` 再调用同一函数。 | 已关闭时返回既有清理结果，未重复删除 VSS。C80 的“清理至解码”区间还包含预验、序列化、传输和解码，不能把它全归因于 VSS 删除。 |
++
++## 下一步建议，尚未获实施授权
++
++先用纯合成数据把“快照清理、助手预验与写入、管道传输、主进程读帧和发布复核”分段计时，并验证失败/取消时清理状态仍可信。根据拆出的成本，再决定是否合并助手端节点枚举与预验、或主进程的重叠检查。优化目标应是明确的目标目录与端到端收益，同时保留同快照完整范围、两种大小、权限边界、部分结果和可靠回退。新一轮 VHD/VSS、个人卷或原始页读取另定范围；本轮审查不授权这些操作。
++
++本结论只来自源码和 C80 单组隔离盘记录，不代表所有个人卷都慢，也不把数学删除整个阶段视为可实现优化。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 37ef375..3742901 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C81 流水线重复工作只读审查完成（2026-11-30）
++
++C80 提交已补推 `main`。审查确认目录共有祖先属性反复查询、根目录有一次常数级重复元信息查询；MFT 主读取已按页去重。助手发送前、主进程接收及发布复核存在多次整树遍历，但承担不同的完整性和跨权限边界检查；清理后的 `Dispose` 不会再次删除快照。C80 这组数据的阶段上限不支持只改小重复就获得端到端领先。未改产品代码、默认策略、界面或发行包，也没有新建卷、快照或运行扫描。[审查报告](ntfs-pipeline-audit.md) · [C81 归档](../iterations/2026-11-30-81-ntfs-pipeline-audit/README.md)
++
+ ## C80 十万合成文件详细对照完成（2026-11-30）
+ 
+ 按本轮授权，在新建并格式化的 1 GiB 隔离 VHD 上以“详细快扫、普通、普通、详细快扫”完成四轮。三组相邻结果一致，快扫没有回退；两次临时快照清理、虚拟盘卸载与本轮镜像删除均已确认。这批数据上，普通扫描仍比快扫快。两次快扫均只对夹具中的非空驻留小文件做大小补查；来源验证和索引收尾开销很小，较长区间分布在权限启动、VSS 创建、补查及其余目录/读取/清理工作。实际用时和资源摘要仅留本机。[C80 归档](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md) · [测量口径](ntfs-product-timing.md#c79-可选的助手内部诊断)
+diff --git a/iterations/2026-11-30-81-ntfs-pipeline-audit/README.md b/iterations/2026-11-30-81-ntfs-pipeline-audit/README.md
+new file mode 100644
+index 0000000..a20b9b5
+--- /dev/null
++++ b/iterations/2026-11-30-81-ntfs-pipeline-audit/README.md
+@@ -0,0 +1,16 @@
++# C81 NTFS 快扫流水线只读审查
++
++2026-11-30，基线 `372565f`。用户要求补推上轮提交，并只读审查目录范围核验、MFT 读取与清理/传输的重复工作。没有创建 VHD/VSS、读取个人卷或运行新扫描；没有改产品代码、界面、默认策略或发行包。
++
++## 结果
++
++- 上轮 C80 提交 `372565f` 已成功推送 `main`，本地与远端引用一致。
++- [审查报告](../../docs/ntfs-pipeline-audit.md)确认共有祖先属性重复查询；根元信息有一次常数级重复；MFT 主读取已按唯一页分组，没有找到逐文件重复原始页读取。
++- 助手预验、主进程读帧与发布复核有多次整树遍历，但分别承担发送前完整性、跨进程数据边界和发布约束。`Cleanup`/`Dispose` 幂等，不是重复删除快照。
++- C80 的数学上限表明，单改已识别的小段不足以让该夹具快扫超过普通扫描。详细耗时只保留本机被忽略的 C80 摘要，未加入公开文件。
++
++## 验证与限制
++
++逐项核对当前源码调用链、C71/C73 候选状态及 C80 的分段定义；检查公开说明中的“重复查询”“必要核验”和“阶段总时长”没有混用。没有代码改动，因此未重新构建或重复扫描。结论不外推到其他磁盘。
++
++下一步建议先审纯合成的清理/写帧/读帧分段计时方案；实现和新的真实卷操作都需另定范围。本轮清理仅核对没有新增临时产物，未触碰既有本机测试摘要。可恢复文档补丁见 `changes.patch`。
