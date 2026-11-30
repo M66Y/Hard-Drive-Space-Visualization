@@ -1,5 +1,9 @@
 # NTFS 完整主窗计时工具
 
+## C92 首次 F/C/O 隔离盘对照
+
+在一枚新建的 1 GiB 自有 NTFS 镜像内，十万合成文件按 `FCOOCF` 跑完六轮。五次相邻指纹比较通过，四次快照清理与镜像卸载删除确认。旧 F 和候选 C 都是真实 VSS/NTFS/主窗链路；本次 `C` 不再只是合成 writer 测试。两次 C 的端到端总时长均短于紧邻 F，但首次快照明显比后续慢，权限启动也有波动；当前没有独立的 writer 耗时，因此不把这组差额认定为候选的稳定收益。普通扫描两次均明显更快，产品默认不变。具体数值与资源样本只在忽略的本机摘要中保留；公开可比和清理结论见[C92 记录](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)。
+
 ## C91 紧凑候选的测试专用六轮入口
 
 `DiskAtlas.Tests.exe --ntfs-compact-product-timing-ui` 只接受 stdin 中的固定 `FCOOCF` 或 `CFOOFC` 及一行目录；F 为现有 writer，C 为测试程序集里的紧凑预验 writer，O 为自动策略强制完整扫描。所有六轮使用同一真实主窗计时、权限助手、接收端独立验证与结果指纹，候选仍不进入正式程序。外层隔离盘包装器是 `scripts/ntfs-prototype/Invoke-NtfsCompactProductTimingFixture.ps1`，仅能让自有镜像的 owner 提供测试范围；实际运行须重新确认当轮 VHD/VSS/raw 读取预算。

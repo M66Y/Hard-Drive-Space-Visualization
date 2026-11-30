@@ -1,0 +1,119 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 97c1e57..250baa2 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,8 +1,11 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C92：隔离盘 F/C/O 六轮可比，候选暂不采纳（2026-11-30）
++
++基线 `752b552`。用户仅批准本轮一枚新建并格式化的 1 GiB VHD、十万合成文件、`FCOOCF` 六轮、最多四次短时 VSS 和约定的逐次 raw/目录上限。六轮完成、五次相邻指纹一致、四次快照清理确认，镜像已卸载删除；未读个人卷。C 两次总时长短于相邻 F，但权限等待、首次快照及混合清理/传输阶段波动，无法归因稳定收益；O 两次均快于所有 F/C。正式软件仍旧 writer，未打包。逐轮脱敏数字只在忽略的本机摘要，公开布尔与哈希见 `iterations/2026-11-30-92-ntfs-compact-live-comparison/`。本轮文档归档的提交推送状态以 Git 实查为准。下一步先审测试专用写入分段计时方案，新一轮卷/VSS许可不继承；C57/DIB专项仍单列。
+ ## 当前 C91：紧凑快扫六轮计时工具（2026-11-30）
+ 
+-基线 `22b7567`。用户已确认只开发测试工具，不建盘、不读个人卷、不创建快照或提权。测试程序新增 F（旧 writer）/C（紧凑预验）/O（普通完整）固定六轮 `FCOOCF`、`CFOOFC` 主窗口计时与独立校验；正式程序和默认快扫不含 C 入口。自建小目录 F/C 指纹一致，C 清理未知错误不回退；候选/旧报告纯合成校验、bridge/coordinator/wire 及双项目 Release 构建通过。实际 VHD/VSS 端到端速度和真实候选 worker 尚未测；本轮代码、脚本、文档与归档待收尾提交推送，结果以 Git 实查为准。下一步若做隔离盘真实对照，须重新确认范围、权限和读取预算。C57/DIB 当前 DPI 独立专项仍单列。
++基线 `22b7567`。用户已确认只开发测试工具，不建盘、不读个人卷、不创建快照或提权。测试程序新增 F（旧 writer）/C（紧凑预验）/O（普通完整）固定六轮 `FCOOCF`、`CFOOFC` 主窗口计时与独立校验；正式程序和默认快扫不含 C 入口。自建小目录 F/C 指纹一致，C 清理未知错误不回退；候选/旧报告纯合成校验、bridge/coordinator/wire 及双项目 Release 构建通过。实际 VHD/VSS 端到端速度和真实候选 worker 尚未测；本轮工具与归档已于 `752b552` 提交推送。下一步若做隔离盘真实对照，须重新确认范围、权限和读取预算。C57/DIB 当前 DPI 独立专项仍单列。
+ 
+ ## 近期关键历史索引
+ 
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 2bccfcd..f64fe73 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C92 可比实测后的下一步（2026-11-30）
++
++[六轮隔离盘对照](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)已验证测试专用 C worker、主窗口 F/C/O 结果和四次快照清理。当前不切换产品默认：本组 C 的表面总耗时优势无法与权限、VSS 和缓存波动分离，普通扫描仍更快。建议下一项先做**测试专用的阶段拆分方案**，单独计量来源清理完成后的 writer 预验、实际写入和接收端解码，并审查额外计时帧的开销和隐私；先纯合成验证，再由用户决定是否值得另建隔离盘复测。驻留文件逐对象补查和权限启动的较大成本也应作为独立优化候选评审，不能由本轮小幅交付改善推断整盘快扫会领先。C57/DIB 当前 DPI 专项继续单列。新一轮 VHD/VSS/个人卷权限不继承。
++
+ ## C91 六轮计时工具之后（2026-11-30）
+ 
+ 测试专用 F/C/O 主窗计时、六轮固定换序、严格报告和旧入口保护已完成合成与自建目录验证。下一步先审具体隔离盘范围与预算，再在**新建且仅属本轮**的测试卷上进行完整端到端对照；核对四次短时快照清理、两种大小和范围指纹、失败停止、主窗时长及缓存/顺序影响。只有实际可比且两种顺序的候选收益稳定，才讨论是否改产品默认。本轮没有创建 VHD/VSS 或得到新的卷操作授权；当前 DPI 的 C57/DIB 专项仍单列待查，不随 NTFS 工具通过视为解决。[C91 方案与门槛](ntfs-compact-live-timing-tool-plan.md)
+diff --git a/docs/ntfs-compact-live-timing-tool-plan.md b/docs/ntfs-compact-live-timing-tool-plan.md
+index 93150fe..5463f8e 100644
+--- a/docs/ntfs-compact-live-timing-tool-plan.md
++++ b/docs/ntfs-compact-live-timing-tool-plan.md
+@@ -13,6 +13,8 @@ C91 已完成上述工具和可在无卷权限下验证的部分。自建小目
+ 
+ ## 工具通过后才决定真实对照
+ 
++C92 已依照本段单独确认的权限，完成一枚新建隔离盘的 `FCOOCF` 六轮对照。六轮和五次相邻结果均可比，四次快照清理及镜像卸载删除确认；C 的两次总时长短于紧邻 F，但权限/VSS/缓存波动使 writer 的独立收益仍不明确，普通扫描明显更快。实际数据只在本机脱敏摘要，公开结论见[C92 归档](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)。这次许可已结束，以下原方案边界不自动授权再建盘。
++
+ 建议使用一枚新建的 1 GiB 隔离 VHD、固定十万合成文件。换序六轮包含旧快扫两次、紧凑快扫两次、普通扫描两次，快扫最多各创建一次短时 VSS；每轮仍按现有 1,048,576 入口、1 GiB＋2 MiB 原始读取、65,536 次请求和十分钟扫描上限。原始页可能带邻近记录及驻留小文件片段，只在内存解析必要元信息；不保留或上传清单/原始页。结果仅保存脱敏汇总到仓库忽略的本机目录。确认四次快照清理后才卸载、删除本轮镜像；失败或清理状态不明时停止并保留镜像供核验。实际操作、权限和预算需单独取得当轮明确授权，本方案不构成许可。
+ 
+ 六轮是为了让 F/C 两种快扫各在前后位置出现，同时保留普通扫描的同条件基线。人工 UAC 和系统缓存仍会带来波动，最终报告给出每轮与换序结果，不把单次差异或合成写入段收益称为稳定整盘提速。若候选只有小幅且不稳定的收益，继续保留为非默认测试路径。
+diff --git a/docs/ntfs-product-timing.md b/docs/ntfs-product-timing.md
+index 13e78cd..3b63366 100644
+--- a/docs/ntfs-product-timing.md
++++ b/docs/ntfs-product-timing.md
+@@ -1,5 +1,9 @@
+ # NTFS 完整主窗计时工具
+ 
++## C92 首次 F/C/O 隔离盘对照
++
++在一枚新建的 1 GiB 自有 NTFS 镜像内，十万合成文件按 `FCOOCF` 跑完六轮。五次相邻指纹比较通过，四次快照清理与镜像卸载删除确认。旧 F 和候选 C 都是真实 VSS/NTFS/主窗链路；本次 `C` 不再只是合成 writer 测试。两次 C 的端到端总时长均短于紧邻 F，但首次快照明显比后续慢，权限启动也有波动；当前没有独立的 writer 耗时，因此不把这组差额认定为候选的稳定收益。普通扫描两次均明显更快，产品默认不变。具体数值与资源样本只在忽略的本机摘要中保留；公开可比和清理结论见[C92 记录](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)。
++
+ ## C91 紧凑候选的测试专用六轮入口
+ 
+ `DiskAtlas.Tests.exe --ntfs-compact-product-timing-ui` 只接受 stdin 中的固定 `FCOOCF` 或 `CFOOFC` 及一行目录；F 为现有 writer，C 为测试程序集里的紧凑预验 writer，O 为自动策略强制完整扫描。所有六轮使用同一真实主窗计时、权限助手、接收端独立验证与结果指纹，候选仍不进入正式程序。外层隔离盘包装器是 `scripts/ntfs-prototype/Invoke-NtfsCompactProductTimingFixture.ps1`，仅能让自有镜像的 owner 提供测试范围；实际运行须重新确认当轮 VHD/VSS/raw 读取预算。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 92f90fa..00b7dae 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C92 隔离盘六轮真实计时可比，紧凑候选暂不采纳（2026-11-30）
++
++经本轮明确许可，新建一枚 1 GiB NTFS 隔离 VHD，在其中生成十万合成文件，按 `FCOOCF` 完成六轮真实主窗口计时：F 为旧快扫，C 为测试专用紧凑预验，O 为普通强制完整扫描。五次相邻指纹比较全部一致，覆盖范围、身份、文件大小、实际占用及排除项；四次短时快照清理确认，测试盘已卸载删除。无快扫回退，也未访问个人卷。[C92 归档](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)
++
++本组 C 的两次总时长均短于相邻 F，但差异明显受权限等待与首次快照预热影响；现有 `Fast_Cleanup` 阶段合并快照清理、写入和传输，无法把差额归因于紧凑预验。两次普通完整扫描仍明显快于四次快扫。**未证明候选稳定提升产品速度，默认快扫仍使用旧 writer。**本机保留脱敏逐轮计时摘要，公开记录只存可比性、清理状态和判断边界；不打包发布。
++
+ ## C91 紧凑快扫完整计时工具已接通，真实收益待测（2026-11-30）
+ 
+ 测试程序集现在可显式选择旧快扫 F、紧凑预验候选 C、普通完整扫描 O，以 `FCOOCF` 或 `CFOOFC` 固定顺序在同一套主窗口计时链路中运行。C 仅改变测试助手在已确认来源清理后的结果写入前校验；NTFS 扫描、VSS、接收端核验、界面发布与默认产品快扫仍走原逻辑。正式程序构建不包含 C 的命令入口，旧 FO/FOOF 包装器继续独立工作。[工具方案与边界](ntfs-compact-live-timing-tool-plan.md)
+diff --git a/iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md b/iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md
+new file mode 100644
+index 0000000..6e5f27d
+--- /dev/null
++++ b/iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md
+@@ -0,0 +1,15 @@
++# C92 紧凑快扫候选的隔离盘六轮对照
++
++日期：2026-11-30。基线：`752b552`。用户单独批准本轮只在项目 `artifacts` 下新建并格式化一枚 1 GiB VHD，生成约十万合成文件，按 `FCOOCF` 完成旧快扫 F、紧凑候选 C 和普通完整扫描 O 的对照；最多四个短时 VSS。每次快扫仍受 1 GiB＋2 MiB 原始页、65,536 次请求和 1,048,576 个目录项上限约束。未访问个人卷、未调整差异区或发布。
++
++## 实测与判断
++
++六轮全部返回，五次相邻比较的目录范围、对象身份、文件逻辑大小、实际占用和排除项一致，未触发快扫回退。四次快照清理均确认；测试助手和主窗退出后，归属守卫确认本轮镜像卸载并删除。
++
++C 的两次主窗总时长均短于相邻 F；但首轮 F 的快照阶段明显较慢，权限等待也存在波动。`Fast_Cleanup` 同时包含快照清理、结果写入与传输，现有报告无法单独核定紧凑预验节省多少。两次 O 均明显快于四次 F/C。因此本轮**不能证明 C 稳定提升完整快扫，更不能将其设为产品默认**。完整逐轮时间和资源样本只在本机忽略目录；[脱敏验收摘要](verification-summary.json)记录固定事实和原始摘要哈希，不包含路径、文件名、原始页或设备身份。
++
++## 健壮性与后续
++
++本次第一次在真实 NTFS 快照来源执行测试专用 C worker，验证了主窗口、私有管道、结果校验和清理闭环；这不等于个人盘、其他文件系统布局或整盘扫描的收益。若继续分析，应先设计测试专用的写入阶段分段计时，避免再用混合的 `Fast_Cleanup` 猜测因果；新的 VHD/VSS 或个人卷操作仍需新一轮确认。当前 C57/DIB 显示专项不受本轮结果影响。
++
++本轮未修改扫描实现或默认配置。只更新现状、计划、计时说明和项目记忆；`changes.patch`、`patch-replay.json` 保存文档变更及哈希。本轮 VHD 已由受控脚本清理，脱敏本机摘要保留供复核；没有生成安装包、标签或 Release。
+diff --git a/iterations/2026-11-30-92-ntfs-compact-live-comparison/verification-summary.json b/iterations/2026-11-30-92-ntfs-compact-live-comparison/verification-summary.json
+new file mode 100644
+index 0000000..a8a565b
+--- /dev/null
++++ b/iterations/2026-11-30-92-ntfs-compact-live-comparison/verification-summary.json
+@@ -0,0 +1,18 @@
++{
++  "baseline": "752b552",
++  "fixture": "new-owned-1gib-ntfs-vhd",
++  "synthetic_files": 100000,
++  "order": "FCOOCF",
++  "samples_completed": 6,
++  "adjacent_comparisons_matched": 5,
++  "fast_fallback_observed": false,
++  "snapshot_cleanup_confirmed": true,
++  "snapshots_created_and_cleaned": 4,
++  "image_detached": true,
++  "image_deleted": true,
++  "candidate_total_shorter_in_both_adjacent_pairs": true,
++  "ordinary_total_shorter_than_all_fast_samples": true,
++  "candidate_causal_speedup_proven": false,
++  "product_default_changed": false,
++  "local_summary_sha256": "A032A7EC71F1D5C080A5ADA8371455F1FA56B0DEC90A733EF9DEA9C7874FB470"
++}
