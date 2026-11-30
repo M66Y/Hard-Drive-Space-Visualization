@@ -1,4 +1,8 @@
 # AsukaLens 开发检查点
+## 当前 C86：合成写入候选换序对照（2026-11-30）
+
+基线 `cc68da6`。测试 apphost 增加 64 KiB 有界管道写入合并入口及紧凑预验的首帧／内存写入换序入口，均不进正常软件。前者十万文件底层 Write 3134→134，但两次完整交付中位方向相反，一万文件均退化，**不采纳**。后者十万文件两组首帧/整体内存写入缩短，约 17 MiB 分配量下降，一万文件方向不稳；仍待同管道端到端与真实来源，不能默认。未访问卷、VHD/VSS 或提权，未打包。详见 docs/ntfs-bounded-pipe-candidate-plan.md、docs/ntfs-compact-preflight-plan.md 和 iterations/2026-11-30-86-ntfs-writer-candidates/。C84/C85 本地提交尚待 GitHub 连接恢复后补推，远端状态以实际 fetch/push 为准。
+
 ## 当前 C85：测试专用紧凑写入前校验候选（2026-11-30）
 
 基线 `22dc7ed`，仅测试入口可显式选择平面预验，默认 `FastScanWire.WriteResult` 保留临时 `TreeBuilder`，协议、接收端和界面未变。一万／十万文件逐字节等价，58 项候选及 wire277、bridge45、coordinator68、source52 通过，双项目 Release 构建零警告。十万文件当前线程分配下降约 17.6 MiB／12.3%，无峰值内存或真实扫描耗时结论；候选不默认。关联 docs/ntfs-compact-preflight-plan.md 与 iterations/2026-11-30-85-ntfs-compact-preflight/。C84 提交在本机，GitHub 连接重置导致暂未推送；后续重试 fetch 再非强推。未读个人卷、未建 VHD/VSS、未打包发布。

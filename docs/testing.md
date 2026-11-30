@@ -1,5 +1,11 @@
 # 开发验证与可选基准
 
+## C86 写入候选合成对照
+
+`DiskAtlas.Tests.exe --ntfs-synthetic-batched-pipe-timing` 对旧直接写和测试专用 64 KiB 合并写做一万／十万文件各四样本换序比较，核对协议逐字节等价、跨进程完成、首字节、底层写次数、取消和断写截断。使用测试 `.exe`，不能用 DLL 代替同程序身份核验。该候选已因完整交付收益不稳定及小样本退化而不采纳。[设计和结果](ntfs-bounded-pipe-candidate-plan.md)
+
+`DiskAtlas.Tests.exe --fast-scan-compact-preflight-timing` 在内存流上分开记录旧/候选发送前到首写、整体写入及当前线程分配量；每档四个样本，另用 `--fast-scan-compact-preflight-tests` 核对字节与负例。两者不是同一口径的产品端到端时间，任何实盘结论另验。[计时边界](ntfs-compact-preflight-plan.md#c86-补充的内存写入计时)
+
 ## C85 NTFS 写入前紧凑预验候选
 
 `DiskAtlas.Tests.exe --fast-scan-compact-preflight-tests` 只用内存构造合成树，比较默认写入前校验与测试专用平面候选：一万／十万文件协议字节及解码，两种大小、硬链接、重解析边界、拒绝时零字节和预取消。修改 `FastScanWire` 时另跑 `--fast-scan-wire-tests`、`--fast-scan-bridge-tests`、`--fast-scan-coordinator-tests` 与 `--fast-scan-source-tests`；C83 流式入口用于核对默认写入仍正常。候选不进入正式程序，分配量下降不等于扫描提速。[范围及未完成的性能门槛](ntfs-compact-preflight-plan.md)

@@ -1,10 +1,16 @@
 # 后续开发计划
 
+## C86 合成交付测量后的优先方向（2026-11-30）
+
+[64 KiB 合并写入](ntfs-bounded-pipe-candidate-plan.md)虽显著减少系统写调用，完整交付收益不稳定且小样本退化，已判为不采纳；不要把它放进正常快扫。紧凑预验在十万文件[纯内存阶段](ntfs-compact-preflight-plan.md)有重复出现的耗时和分配量收益，但一万文件不稳定。下一步只在测试入口比较**同一跨进程管道中旧预验与紧凑预验**，首帧、完整读端、失败和资源同口径；结果若仍不稳定就停，不默认开启。真实快照清理和整盘速度仍无新证据。
+
+另有[驻留文件 Native 补查祖先复用方案](ntfs-native-supplement-ancestor-plan.md)仅供后续审阅。它不推测 MFT 中非空驻留文件的实际占用，不省略逐文件句柄／大小核验；先纯合成反例，真实隔离盘另定范围。主窗 WinForms GDI 兼容项继续单列。
+
 ## C85 紧凑预验候选的采纳门槛（2026-11-30）
 
-[非默认候选](ntfs-compact-preflight-plan.md)减少了十万合成文件样本的当前线程分配量，协议及负例通过，但还没有稳定的首次写帧前耗时、总墙钟、GC 与峰值内存对照。下一步先在测试入口用换序样本补齐这些指标，且保留失败与取消零字节的边界；只有收益稳定、没有统计或资源退化，才考虑在另行确认范围的隔离卷做端到端对照。默认快扫暂不切换，不能把合成内存收益写成实际提速。
+[非默认候选](ntfs-compact-preflight-plan.md)在 C85 减少了十万合成文件样本的当前线程分配量，协议及负例通过；当时尚无首次写帧前耗时、总墙钟、GC 与峰值内存对照。C86 已补纯内存换序样本，结果和当前采纳门槛以上节为准。默认快扫暂不切换，不能把合成内存收益写成实际提速。
 
-并行只读核对发现 .NET 10 的 `PipeStream.Flush()` 不执行实际刷新，C83 的 `writer_pipe_write_flush_calls_ms` 是合并字段，不能将它解释成 Flush 等待读端。若继续优化跨进程交付，可先做仅测试入口的 64 KiB 有界写入合并，并分别测 `Write`、首字节等待及失败边界；不得用这些合成数字替代真实快照清理。[官方 API 说明](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipestream.flush?view=net-10.0)
+并行只读核对发现 .NET 10 的 `PipeStream.Flush()` 不执行实际刷新，C83 的 `writer_pipe_write_flush_calls_ms` 是合并字段，不能将它解释成 Flush 等待读端。随后 C86 已做仅测试入口的 64 KiB 有界写入合并；结果在上节，不能用合成数字替代真实快照清理。[官方 API 说明](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipestream.flush?view=net-10.0)
 
 ## C84 主窗 WinForms 兼容问题（2026-11-30）
 
