@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C89 合成接收端断开
+
+`DiskAtlas.Tests.exe --ntfs-synthetic-compact-boundary-tests` 现在还核对十万文件发送途中接收端读到前缀后断开：子进程须以预期写入失败退出，不能输出完成样本，父进程须释放私有管道和子进程。仍属于纯合成协议边界，不测真实 VSS、权限助手或磁盘。
+
 ## C88 紧凑候选中途边界与资源
 
 `DiskAtlas.Tests.exe --ntfs-synthetic-compact-boundary-tests` 在第一条 Node 帧正文写入 32 字节后，分别注入 I/O 错误和取消，父端必须拒绝完整结果；另核对截断、预取消、错误参数、容量和子进程清理。旧 C83/C87 入口应仍能运行。两档各四样本的独立 worker 峰值工作集和写入期间进程 GC 计数只供合成资源趋势参考，包含启动及夹具；系统无法提供峰值时 C88 资源门不通过，不伪造零或影响旧入口。[边界与结果](ntfs-compact-boundary-checks.md)

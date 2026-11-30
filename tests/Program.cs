@@ -259,6 +259,12 @@ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
     try { return NtfsSyntheticPipelineTiming.Run(); }
     catch { Console.Error.WriteLine("FAIL synthetic pipeline; no private details emitted"); return 1; }
 }
+if (args.Length > 0 && args[0] == "--ntfs-synthetic-delivery-contract-tests")
+{
+    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic delivery arguments"); return 1; }
+    try { int n = NtfsSyntheticDeliveryContractTests.Run(); Console.WriteLine($"PASS synthetic delivery contract checks={n}; synthetic_only=True"); return 0; }
+    catch { Console.Error.WriteLine("FAIL synthetic delivery contract; no private details emitted"); return 1; }
+}
 if (NtfsSyntheticStreamingTiming.IsWorkerRequest(args))
     return NtfsSyntheticStreamingTiming.RunWorker(args);
 if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.ParentArgument)

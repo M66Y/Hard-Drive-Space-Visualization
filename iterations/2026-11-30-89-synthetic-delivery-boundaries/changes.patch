@@ -1,0 +1,443 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 70730d0..aedfaf5 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,4 +1,8 @@
+ # AsukaLens 开发检查点
++
++# C89 接续（2026-11-30）
++
++本轮 C84–C88 五个本地提交已在 fetch 确认远端无新进展后非强推同步到 main，最新已推 `f4780ae`。C89 正进行纯合成接收端断开、阶段合同和主窗异常定位归档；提交／推送以收尾实查为准。十万文件接收端读到首字节后主动断连，候选 writer 按预期失败且不输出完成样本。纯合成阶段合同不测 VSS 清理。临时测试开关让 WinForms GDI 异常即时打印，与 C84 同栈，已撤回；产品尚未修复。未读个人卷、未建 VHD/VSS、未打包。
+ ## 当前 C88：紧凑候选中途失败与资源边界（2026-11-30）
+ 
+ 基线 `745cbbf`。测试 apphost 在候选第一条 Node 帧正文送 32 字节后分别注入 I/O 错误和取消，父端拒绝残帧；资源样本显示十万合成文件独立 worker 峰值中位约旧135.5–135.9 MB、候选121.2 MB，含启动/预建树，不能当产品峰值。C88/C87/旧C83 复验通过、Release 构建零警告。默认软件无改，未访问个人卷/VHD/VSS/提权或发行。后续先让主窗测试入口可靠，再另定隔离盘完整同条件对照；当前不能宣称真实快扫提速。见 docs/ntfs-compact-boundary-checks.md、iterations/2026-11-30-88-ntfs-compact-boundaries/。本地提交已领先远端，GitHub CLI 网络连接不通，继续安全补推。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 1250f39..c75a121 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C89 合成合同后的优先项（2026-11-30）
++
++C89 增加接收端中途断开反例和测试专用阶段发布合同，仍未改变正常快扫，也不能把模拟清理推断为真实 VSS 清理。接下来先把主窗口计时入口的 WinForms GDI 启动故障定位并解决到能稳定运行，再对新一轮明确范围的隔离盘做完整同条件对照；旧版与紧凑候选均需核对两种大小及失败恢复。未经新的具体卷和快照范围，不自动运行真实卷测试。临时测试开关复现了同一 GDI 调用栈后撤回，未修复绘制。
++
+ ## C88 关闭合成门槛后的下一步（2026-11-30）
+ 
+ [中途失败及资源检查](ntfs-compact-boundary-checks.md)已通过本机合成测试，默认快扫未切换。下一步若要推动 C85 候选进入产品，只能在新一轮明确范围的隔离盘上比较**包含权限启动、VSS、MFT/位图、驻留补查、交付与发布**的完整耗时及两种大小；同时保持普通扫描作为同条件基线。不得只拿 C87 交付阶段约 5%–9% 的合成收益推断用户目录更快。新的个人卷/VHD/VSS 授权未在此继承。
+diff --git a/docs/ntfs-compact-boundary-checks.md b/docs/ntfs-compact-boundary-checks.md
+index 515708c..2a6a976 100644
+--- a/docs/ntfs-compact-boundary-checks.md
++++ b/docs/ntfs-compact-boundary-checks.md
+@@ -17,3 +17,7 @@
+ 新增 `--ntfs-synthetic-compact-boundary-tests`。同程序子进程对固定合成树使用候选 writer，在第一条 Node 帧正文送出 32 字节后分别注入 `IOException` 和取消；父端收到残帧后均拒绝完成，子进程 stdout 不输出部分计时。另核对候选编码后截断、预取消、错误参数、容量和资源释放。全部正例与负例完成后才输出资源聚合。测试 Release 构建零警告；C88、新增前的 C83 与 C87 入口复验通过。未模拟父端中途主动断开。
+ 
+ 一万／十万文件各按 ABBA／BAAB 对旧与候选独立 worker 采四次。十万文件本机两次观察的子进程峰值中位约旧 **135.5–135.9 MB**、候选 **121.2 MB**；一万文件约旧 56.9 MB、候选 53.8 MB。十万文件写入期间进程 GC 计数中位也较低。峰值包含进程启动和预建树，GC 计数是进程级；这只是合成运行的资源范围，不能声称产品峰值下降同等数量或将差额全归因于平面预验。正常快扫仍用旧 writer。
++
++## C89 接收端断开反例
++
++C88 尚未模拟主进程在结果发送途中断开。C89 在同一个测试 apphost 的十万文件合成树上，让接收端确认读到首帧前缀后立即关闭私有管道；树明显超过管道缓冲容量。候选发送端必须收到协议写入失败、以固定失败码退出，且不输出完成计时。父端等待子进程退出并释放管道，不能把这次运行计入性能样本。测试没有触碰用户目录、卷或 VSS，也不改变正式扫描协议与默认 writer；它只覆盖一次确定的接收端提前关闭，不证明所有系统断连或真实管理员助手的行为。
+diff --git a/docs/ntfs-synthetic-delivery-contract.md b/docs/ntfs-synthetic-delivery-contract.md
+new file mode 100644
+index 0000000..f4f9ae4
+--- /dev/null
++++ b/docs/ntfs-synthetic-delivery-contract.md
+@@ -0,0 +1,19 @@
++# NTFS 交付阶段报告的纯合成合同
++
++2026-11-30。本检查只在测试程序集运行，用固定假时钟和内存中的整数标记模拟助手与接收端。它不打开文件、卷或用户目录，不创建 VHD/VSS，不请求管理员权限，不修改生产 `FastScanWire`、`FastScanBridge`、`NtfsPersonalScan` 或正常软件的协议。
++
++运行入口：`DiskAtlas.Tests.exe --ntfs-synthetic-delivery-contract-tests`。入口仅接受这个精确参数，成功只输出固定检查数；失败只输出固定类别，不打印路径、身份或内存中的帧。
++
++## 真实调用链与将来可测的边界
++
++- `NtfsPersonalScan.Run` 先发 `Cleanup` 状态，再在 `finally` 里调用来源 `Cleanup()` 与 `Dispose()`；只有清理确认、未取消且没有扫描失败才返回。状态通知发生在真正清理前，不能拿客户端收到状态的时间当清理开始。来源清理还包括读句柄、游标、会话和后台释放；外层计时应称“来源清理确认耗时”，不是纯 VSS 删除耗时。创建来源中途失败另由 `WrapOpenFailure` 清理，成功阶段报告不覆盖这条失败路径。
++- `FastScanBridge.WorkerCore` 在扫描返回后，先发送已有的详细报告，再调用 `FastScanWire.WriteResult`。写入前会扁平化、校验、预算检查；`TreeBegin` 是首帧，`Done` 是末帧。未来若需要发送端完整耗时，应在助手成功写完后报告，不能把已有的树前诊断帧当成包含写帧时间的完整报告。
++- 主进程通过 `FastScanWireReader` 读取并重建树。首次 `Read` 返回包含管道等待和调度；发送与接收可能重叠，两个耗时不能相加成总耗时。读到并验证 `Done` 后，现有 Reader 立刻返回完成。若未来增加测试专用尾帧，必须让**仅测试入口**暂存已校验树，收到有效尾帧后才标记完成；默认 Reader 及 wire v3 不在本轮改动。
++
++## 合成状态机
++
++助手侧顺序：来源可用 → 开始清理 → 清理确认 → 开始预验 → 预验完成 → 开始首帧写入 → 首帧写入返回 → `Done` 写入返回。接收端独立顺序：开始读取 → 首帧读取返回 → `Done` 已验证 → 尾帧已验证 → 可发布。两侧时钟只核对各自单调顺序，不对跨进程事件强行排序。取消、失败或清理未知从任意未发布状态进入终止态，不允许再发布。
++
++尾帧仅作为**合成格式模型**：固定 84 字节，版本、清理确认位、八个助手阶段微秒标记、帧数和字节数；不含文件、目录、快照、进程或机器标识。各时间需单调且在 13 分钟内；帧数最多 2,000,000，字节数最多 256 MiB，并与接收端已验证计数一致。这里没有实际发送新尾帧，也不声称完成了生产协议设计。
++
++反例覆盖：缺失、重复、截断、额外字节、错误版本或确认位、逆序时间、帧数／字节数不符、清理未确认、提前 `Done`、写到首帧时失败、读取或尾帧后取消。任何反例均不得产出完整报告。当前独立模型只证明阶段和格式合同；真实快照删除、管理员助手、跨进程时间戳、管道堵塞及主窗 GDI 启动问题仍未由此验证。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 511f131..837b857 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C89 合成断连与阶段合同、主窗异常可见性（2026-11-30）
++
++十万文件的测试专用紧凑 writer 在接收端读到帧前缀后断开时，按预期失败且不输出完成计时；正常快扫和协议仍未改。另以纯内存假时钟检查“来源清理确认→写入→接收验证→合成尾帧”发布门槛，**没有测到真实 VSS 删除耗时**。[边界说明](ntfs-compact-boundary-checks.md) · [阶段合同](ntfs-synthetic-delivery-contract.md)
++
++临时测试开关让 WinForms 启动异常直接抛出，主窗 GDI 异常即时暴露了原调用链；开关随后撤回，**不是绘制修复**。正式软件的布局、背景、动效和默认快扫均保持原样。C84 主窗口计时仍未通过，后续不能用合成通过替代。[定位记录](winforms-splitcontainer-gdi.md)
++
+ ## C88 紧凑候选的中途失败与资源检查通过（2026-11-30）
+ 
+ 测试 worker 在第一条 Node 帧正文送出一小段后分别注入 I/O 错误和取消，父端均拒绝残帧为完整结果；旧 C83/C87 入口复验通过。十万合成文件的独立子进程峰值工作集在两组换序样本中由约 135.5–135.9 MB 降到约 121.2 MB，但峰值包含启动与预建树，不能归因纯预验或宣称真实快扫省同样内存。默认软件仍旧路径，未测 VSS、真实卷或界面。[测试边界](ntfs-compact-boundary-checks.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 904b4c1..167fce9 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C89 合成接收端断开
++
++`DiskAtlas.Tests.exe --ntfs-synthetic-compact-boundary-tests` 现在还核对十万文件发送途中接收端读到前缀后断开：子进程须以预期写入失败退出，不能输出完成样本，父进程须释放私有管道和子进程。仍属于纯合成协议边界，不测真实 VSS、权限助手或磁盘。
++
+ ## C88 紧凑候选中途边界与资源
+ 
+ `DiskAtlas.Tests.exe --ntfs-synthetic-compact-boundary-tests` 在第一条 Node 帧正文写入 32 字节后，分别注入 I/O 错误和取消，父端必须拒绝完整结果；另核对截断、预取消、错误参数、容量和子进程清理。旧 C83/C87 入口应仍能运行。两档各四样本的独立 worker 峰值工作集和写入期间进程 GC 计数只供合成资源趋势参考，包含启动及夹具；系统无法提供峰值时 C88 资源门不通过，不伪造零或影响旧入口。[边界与结果](ntfs-compact-boundary-checks.md)
+diff --git a/docs/winforms-splitcontainer-gdi.md b/docs/winforms-splitcontainer-gdi.md
+index 850ba6d..e6ccf96 100644
+--- a/docs/winforms-splitcontainer-gdi.md
++++ b/docs/winforms-splitcontainer-gdi.md
+@@ -13,3 +13,9 @@
+ 下一步先在正常显示会话中对照测试入口和普通启动，记录是否只出现在测试初始化时；不循环运行会创建临时目录的检查来猜概率。若需要应用侧兼容处理，应先做隔离原型验证布局、DPI 和下次重绘能恢复；不能用全局吞异常、把测试标绿或顺带改现有布局背景。评估 .NET 运行时修复时核对实际打包的 WinForms 版本与可用的正式支持版本，框架升级另按项目大版本规则制定兼容和回退方案。
+ 
+ 本文件是独立问题记录，不改变 NTFS 快扫耗时结论，不授权新的磁盘操作，也不表示兼容修复已实施。
++
++## 默认主窗测试入口的复现补证（2026-11-30）
++
++本轮仅运行自有窗口与合成数据的 `--desktop-default-tests`。原入口在 90 秒内没有返回，只报 `CompositionMainFormTimeout`。随后**临时**让该测试进程的 WinForms 未处理异常直接抛出，再运行相同入口，立即得到 `ExternalException (0x80004005)`：`Graphics.FillRectangle` → `SplitContainer.RepaintSplitterRect` → `ResizeSplitContainer` → `Control.Scale` → `MainForm.PrepareInitialLayout`。这与此前完整主窗计时入口的失败栈一致，发生在 `Shown` 及扫描之前。因此 90 秒超时不能当成“性能慢”或 NTFS 故障；它至少掩盖了启动布局的同类异常。临时测试开关已撤回，未改变默认软件或测试入口。
++
++这次只核到了默认 C57/DIB 路径，**没有完成**旧绘制路径的同会话对照，不能归因于合成背景或 DIB；也没有证明此刻是否发生锁屏或显示会话切换。上游修复仍未成为本机 .NET 10 的验收结果。后续先用能捕获错误并干净退出的测试专用入口，把默认与 `--legacy-rendering`、96 DPI 与当前 DPI、构造／首次缩放／显示三个阶段分别记录；只记录阶段和异常类别，不把失败隐藏成通过。确认表面和阶段后，再设计保持 DPI、背景、布局的兼容修复。不要反复等待 90 秒超时或在正式程序里吞掉布局异常。
+diff --git a/iterations/2026-11-30-89-synthetic-delivery-boundaries/README.md b/iterations/2026-11-30-89-synthetic-delivery-boundaries/README.md
+new file mode 100644
+index 0000000..f96748b
+--- /dev/null
++++ b/iterations/2026-11-30-89-synthetic-delivery-boundaries/README.md
+@@ -0,0 +1,19 @@
++# C89 纯合成交付边界与主窗异常定位
++
++日期：2026-11-30。基线：`f4780ae`。本轮只扩展测试与排查记录。正式 AsukaLens 的扫描协议、默认 writer、界面和背景均未改；未读取个人卷、原始页，也未创建 VHD/VSS、提权、打包或发布。
++
++## 改动
++
++- 测试 apphost 的十万合成文件结果发送中，接收端读到首帧前缀后断开。紧凑候选必须以预期写入失败退出，不能输出完整计时；父端等待退出并释放资源。现有 `--ntfs-synthetic-compact-boundary-tests` 覆盖此反例。
++- 新增 `--ntfs-synthetic-delivery-contract-tests`：固定假时钟与内存 84 字节尾帧模型核对来源清理确认、写入和接收验证的状态门槛及 31 项负例。**没有**接入生产管道，也不测真实快照清理。
++- 临时测试开关使 `--desktop-default-tests` 的隐藏异常直接抛出，确认扫描前 `SplitContainer.RepaintSplitterRect → Graphics.FillRectangle` GDI 异常与 C84 同栈。开关随后撤回，只保留定位文档；绘制问题仍未修复。
++
++## 验证与限制
++
++Release 测试构建零警告；合成断连入口、阶段合同 31 项、原 wire 277 项通过。阶段模型不证明跨进程真实尾帧有效，也不产生 VSS 清理、纯传输或主窗口发布耗时。C80 真实隔离盘中普通扫描领先的结论不变，紧凑候选仍非默认。主窗口完整计时仍被 GDI 异常阻塞。
++
++关键文件：`tests/NtfsSyntheticStreamingTiming.cs`、`tests/NtfsSyntheticDeliveryContractTests.cs`、`tests/Program.cs`、`docs/ntfs-compact-boundary-checks.md`、`docs/ntfs-synthetic-delivery-contract.md`、`docs/winforms-splitcontainer-gdi.md`。
++
++## 隐私与清理
++
++合成节点只在内存，公开证据不包含个人路径、文件名、原始帧或进程身份。临时 GDI 测试代码已撤回，测试进程已退出；没有本轮镜像、快照或发布包。`changes.patch` 与 `patch-replay.json` 记录本轮可恢复差异。
+diff --git a/tests/NtfsSyntheticDeliveryContractTests.cs b/tests/NtfsSyntheticDeliveryContractTests.cs
+new file mode 100644
+index 0000000..22d50d2
+--- /dev/null
++++ b/tests/NtfsSyntheticDeliveryContractTests.cs
+@@ -0,0 +1,207 @@
++using System.Buffers.Binary;
++
++namespace DiskAtlas;
++
++// This is a test-only model. It does not alter the production wire reader or
++// claim to time a real VSS cleanup, worker process, or disk request.
++internal sealed class NtfsSyntheticDeliveryContract
++{
++    internal enum WorkerMark
++    {
++        SourceReady = 1, CleanupStarted, CleanupConfirmed, PreflightStarted,
++        PreflightCompleted, FirstFrameWriteStarted, FirstFrameWriteReturned, DoneFrameWriteReturned
++    }
++
++    internal enum ReaderMark { ReadStarted = 1, FirstFrameReadReturned, DoneValidated }
++
++    private const uint Magic = 0x3143544E; // NTC1, synthetic trailer only
++    private const ushort Version = 1;
++    private const long MaximumMicroseconds = 780_000_000; // 13 minutes
++    private const int MaximumFrames = 2_000_000;
++    private const long MaximumBytes = 256L * 1024 * 1024;
++    internal const int TailLength = 84;
++
++    private readonly long[] workerTimes = new long[8];
++    private int workerStep, readerStep;
++    private long lastReaderTime;
++    private int observedFrames;
++    private long observedBytes;
++    private bool terminal;
++
++    internal void Worker(WorkerMark mark, long elapsedMicroseconds)
++    {
++        Require(!terminal && (int)mark == workerStep + 1 && ValidTime(elapsedMicroseconds));
++        Require(workerStep == 0 || elapsedMicroseconds >= workerTimes[workerStep - 1]);
++        workerTimes[workerStep++] = elapsedMicroseconds;
++    }
++
++    internal void Reader(ReaderMark mark, long elapsedMicroseconds, int frames = 0, long bytes = 0)
++    {
++        Require(!terminal && (int)mark == readerStep + 1 && ValidTime(elapsedMicroseconds));
++        Require(readerStep == 0 || elapsedMicroseconds >= lastReaderTime);
++        if (mark == ReaderMark.DoneValidated)
++        {
++            Require(frames is > 0 and <= MaximumFrames && bytes is > 0 and <= MaximumBytes);
++            observedFrames = frames; observedBytes = bytes;
++        }
++        else Require(frames == 0 && bytes == 0);
++        lastReaderTime = elapsedMicroseconds; readerStep++;
++    }
++
++    internal void Abort() { Require(!terminal); terminal = true; }
++
++    internal byte[] EncodeTail(int frames, long bytes)
++    {
++        Require(!terminal && workerStep == workerTimes.Length && frames is > 0 and <= MaximumFrames && bytes is > 0 and <= MaximumBytes);
++        byte[] tail = new byte[TailLength]; Span<byte> value = tail;
++        BinaryPrimitives.WriteUInt32LittleEndian(value, Magic);
++        BinaryPrimitives.WriteUInt16LittleEndian(value[4..], Version);
++        value[6] = 1; // The source returned only after confirmed cleanup.
++        value[7] = 0;
++        for (int i = 0; i < workerTimes.Length; i++) BinaryPrimitives.WriteInt64LittleEndian(value.Slice(8 + i * 8, 8), workerTimes[i]);
++        BinaryPrimitives.WriteInt32LittleEndian(value[72..], frames);
++        BinaryPrimitives.WriteInt64LittleEndian(value[76..], bytes);
++        return tail;
++    }
++
++    internal void AcceptTail(ReadOnlySpan<byte> value)
++    {
++        Require(!terminal && readerStep == 3 && workerStep == workerTimes.Length && value.Length == TailLength);
++        Require(BinaryPrimitives.ReadUInt32LittleEndian(value) == Magic &&
++            BinaryPrimitives.ReadUInt16LittleEndian(value[4..]) == Version && value[6] == 1 && value[7] == 0);
++        long previous = -1;
++        for (int i = 0; i < workerTimes.Length; i++)
++        {
++            long current = BinaryPrimitives.ReadInt64LittleEndian(value.Slice(8 + i * 8, 8));
++            Require(ValidTime(current) && current >= previous && current == workerTimes[i]);
++            previous = current;
++        }
++        Require(BinaryPrimitives.ReadInt32LittleEndian(value[72..]) == observedFrames &&
++            BinaryPrimitives.ReadInt64LittleEndian(value[76..]) == observedBytes);
++        readerStep = 4;
++    }
++
++    internal void Publish()
++    {
++        Require(!terminal && workerStep == workerTimes.Length && readerStep == 4);
++        readerStep = 5; terminal = true;
++    }
++
++    private static bool ValidTime(long value) => value is >= 0 and <= MaximumMicroseconds;
++    private static void Require(bool condition)
++    { if (!condition) throw new InvalidDataException("SyntheticDeliveryContract"); }
++}
++
++internal static class NtfsSyntheticDeliveryContractTests
++{
++    private const int Frames = 9;
++    private const long Bytes = 2048;
++    private static int checks;
++
++    internal static int Run()
++    {
++        checks = 0;
++        var success = Ready();
++        byte[] tail = success.EncodeTail(Frames, Bytes);
++        Check(tail.Length == NtfsSyntheticDeliveryContract.TailLength);
++        success.AcceptTail(tail); success.Publish();
++        Reject(() => success.Publish());
++
++        Reject(() => Ready().Publish()); // Done without trailer is not complete.
++        Reject(() => Ready().AcceptTail(tail[..^1]));
++        Reject(() => Ready().AcceptTail([]));
++        Reject(() => Ready().AcceptTail([.. tail, 0]));
++        Corrupt(tail, 0, 0); // Wrong magic.
++        Corrupt(tail, 4, 2); // Wrong version.
++        Corrupt(tail, 6, 0); // Cleanup not confirmed.
++        Corrupt(tail, 7, 1); // Unknown reserved flag.
++        Corrupt(tail, 16, 0); // Inverted worker timestamps.
++        Corrupt(tail, 72, 0); // Wrong frame count.
++        Corrupt(tail, 76, 1); // Wrong byte count.
++
++        var duplicate = Ready(); duplicate.AcceptTail(tail);
++        Reject(() => duplicate.AcceptTail(tail));
++        duplicate.Publish();
++
++        var missingCleanup = new NtfsSyntheticDeliveryContract();
++        Reject(() => missingCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.PreflightStarted, 1));
++        missingCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.SourceReady, 1);
++        missingCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.CleanupStarted, 2);
++        missingCleanup.Abort();
++        Reject(() => missingCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.CleanupConfirmed, 3));
++        Reject(() => missingCleanup.EncodeTail(Frames, Bytes));
++
++        var duplicateCleanup = new NtfsSyntheticDeliveryContract();
++        duplicateCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.SourceReady, 1);
++        duplicateCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.CleanupStarted, 2);
++        Reject(() => duplicateCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.CleanupStarted, 3));
++        Reject(() => duplicateCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.CleanupConfirmed, 1));
++        Reject(() => duplicateCleanup.Worker(NtfsSyntheticDeliveryContract.WorkerMark.CleanupConfirmed, 780_000_001));
++
++        var earlyDone = new NtfsSyntheticDeliveryContract();
++        Reject(() => earlyDone.Reader(NtfsSyntheticDeliveryContract.ReaderMark.DoneValidated, 10, Frames, Bytes));
++        earlyDone.Reader(NtfsSyntheticDeliveryContract.ReaderMark.ReadStarted, 1);
++        Reject(() => earlyDone.Reader(NtfsSyntheticDeliveryContract.ReaderMark.DoneValidated, 10, Frames, Bytes));
++        Reject(() => earlyDone.AcceptTail(tail));
++
++        var invalidCounts = Ready();
++        Reject(() => invalidCounts.EncodeTail(0, Bytes));
++        Reject(() => invalidCounts.EncodeTail(Frames, 0));
++        Reject(() => invalidCounts.EncodeTail(Frames, 256L * 1024 * 1024 + 1));
++        var wrongCount = Ready(); wrongCount.AcceptTail(tail);
++        wrongCount.Publish();
++        var wrongFrames = Ready(Frames + 1, Bytes);
++        Reject(() => wrongFrames.AcceptTail(tail));
++        var wrongBytes = Ready(Frames, Bytes + 1);
++        Reject(() => wrongBytes.AcceptTail(tail));
++
++        var midWriteFailure = new NtfsSyntheticDeliveryContract();
++        var clock = new ManualClock();
++        for (int i = 1; i <= (int)NtfsSyntheticDeliveryContract.WorkerMark.FirstFrameWriteStarted; i++)
++            midWriteFailure.Worker((NtfsSyntheticDeliveryContract.WorkerMark)i, clock.Advance(10));
++        midWriteFailure.Abort();
++        Reject(() => midWriteFailure.EncodeTail(Frames, Bytes));
++
++        var cancelledBeforeDone = Ready(); cancelledBeforeDone.Abort();
++        Reject(() => cancelledBeforeDone.AcceptTail(tail));
++        var cancelledAfterTail = Ready(); cancelledAfterTail.AcceptTail(tail); cancelledAfterTail.Abort();
++        Reject(() => cancelledAfterTail.Publish());
++
++        return checks;
++    }
++
++    private static NtfsSyntheticDeliveryContract Ready(int frames = Frames, long bytes = Bytes)
++    {
++        var value = new NtfsSyntheticDeliveryContract();
++        var workerClock = new ManualClock();
++        for (int i = 1; i <= (int)NtfsSyntheticDeliveryContract.WorkerMark.DoneFrameWriteReturned; i++)
++            value.Worker((NtfsSyntheticDeliveryContract.WorkerMark)i, workerClock.Advance(10));
++        var readerClock = new ManualClock();
++        value.Reader(NtfsSyntheticDeliveryContract.ReaderMark.ReadStarted, readerClock.Advance(5));
++        value.Reader(NtfsSyntheticDeliveryContract.ReaderMark.FirstFrameReadReturned, readerClock.Advance(55));
++        value.Reader(NtfsSyntheticDeliveryContract.ReaderMark.DoneValidated, readerClock.Advance(15), frames, bytes);
++        return value;
++    }
++
++    private static void Corrupt(byte[] original, int offset, byte replacement)
++    {
++        byte[] bytes = (byte[])original.Clone(); bytes[offset] = replacement;
++        Reject(() => Ready().AcceptTail(bytes));
++    }
++
++    private static void Check(bool condition)
++    { checks++; if (!condition) throw new InvalidDataException("SyntheticDeliveryTest"); }
++
++    private static void Reject(Action action)
++    {
++        try { action(); }
++        catch (InvalidDataException) { checks++; return; }
++        throw new InvalidDataException("SyntheticDeliveryTest");
++    }
++
++    private sealed class ManualClock
++    {
++        private long now;
++        internal long Advance(long elapsedMicroseconds) => now += elapsedMicroseconds;
++    }
++}
+diff --git a/tests/NtfsSyntheticStreamingTiming.cs b/tests/NtfsSyntheticStreamingTiming.cs
+index 5812f6b..d4466a2 100644
+--- a/tests/NtfsSyntheticStreamingTiming.cs
++++ b/tests/NtfsSyntheticStreamingTiming.cs
+@@ -26,6 +26,7 @@ internal static class NtfsSyntheticStreamingTiming
+     private const string TruncatedCompact = "truncated-compact";
+     private const string NodeWriteFaultCompact = "node-write-fault-compact";
+     private const string NodeWriteCancelCompact = "node-write-cancel-compact";
++    private const string ParentDisconnectCompact = "parent-disconnect-compact";
+     private const string FailedCleanup = "failed-cleanup";
+     private const string Cancelled = "cancelled";
+     private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
+@@ -187,6 +188,7 @@ internal static class NtfsSyntheticStreamingTiming
+         }
+         RunOne(10_000, NodeWriteFaultCompact, deadline.Token);
+         RunOne(10_000, NodeWriteCancelCompact, deadline.Token);
++        RunOne(100_000, ParentDisconnectCompact, deadline.Token);
+         RunOne(10_000, TruncatedCompact, deadline.Token);
+         using var preCancelled = new CancellationTokenSource(); preCancelled.Cancel();
+         bool cancelled = false;
+@@ -195,7 +197,7 @@ internal static class NtfsSyntheticStreamingTiming
+         Require(cancelled, "pre-cancel before child");
+         CheckWorkerArguments(); CheckOutputLimit();
+         foreach (var row in rows) Console.WriteLine(JsonSerializer.Serialize(row));
+-        Console.WriteLine("PASS synthetic compact boundaries: mid-node I/O/cancel, truncation, child cleanup; resources exploratory");
++        Console.WriteLine("PASS synthetic compact boundaries: mid-node I/O/cancel, receiver disconnect, truncation, child cleanup; resources exploratory");
+         return 0;
+     }
+ 
+@@ -221,7 +223,7 @@ internal static class NtfsSyntheticStreamingTiming
+             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0 ||
+             !int.TryParse(args[4], out int files) || files is not (10_000 or 100_000) ||
+             args[5] is not (Success or SuccessCompact or FailedCleanup or Cancelled or Truncated or TruncatedCompact or
+-                NodeWriteFaultCompact or NodeWriteCancelCompact)) return 2;
++                NodeWriteFaultCompact or NodeWriteCancelCompact or ParentDisconnectCompact)) return 2;
+         try
+         {
+             using var parent = Process.GetProcessById(parentId);
+@@ -232,7 +234,7 @@ internal static class NtfsSyntheticStreamingTiming
+             // Build the fixture before connecting. Otherwise the parent's
+             // measured reader interval includes this unrelated setup time.
+             DiskEntry? tree = args[5] is Success or SuccessCompact or Truncated or TruncatedCompact or
+-                NodeWriteFaultCompact or NodeWriteCancelCompact
++                NodeWriteFaultCompact or NodeWriteCancelCompact or ParentDisconnectCompact
+                 ? NtfsSyntheticPipelineTiming.BuildTree(files + Directories + 1, timeout.Token)
+                 : null;
+             timeout.Token.ThrowIfCancellationRequested();
+@@ -264,6 +266,12 @@ internal static class NtfsSyntheticStreamingTiming
+                     interrupted.PartialBodyBytes == 32, "mid-node interruption before Done");
+                 return 0;
+             }
++            if (args[5] == ParentDisconnectCompact)
++            {
++                try { FastScanWire.WriteResultCompactCandidate(pipe, tree, TimeSpan.Zero, Captured, timeout.Token); }
++                catch (FastScanWireException) { return 1; }
++                throw new InvalidOperationException("receiver did not interrupt a large transfer");
++            }
+             if (args[5] is Truncated or TruncatedCompact)
+             {
+                 using var encoded = new MemoryStream();
+@@ -344,6 +352,19 @@ internal static class NtfsSyntheticStreamingTiming
+             Require(FastScanBridge.GetNamedPipeClientProcessId(server.SafePipeHandle, out uint pid) && pid == child.Id,
+                 "synthetic child identity");
+ 
++            if (mode == ParentDisconnectCompact)
++            {
++                // Only the test receiver closes. A large tree cannot fit in the
++                // pipe buffer, so the sender must observe a broken delivery.
++                int first = server.ReadByte();
++                Require(first >= 0, "receiver saw a frame prefix before disconnect");
++                server.Dispose();
++                child.WaitForExitAsync(token).GetAwaiter().GetResult();
++                Require(child.ExitCode == 1 && output.GetAwaiter().GetResult().Length == 0,
++                    "disconnected receiver produced no completed report");
++                return new(null, 0, 0, 0, 0);
++            }
++
+             using var meter = new ReadMeter(server);
+             long readerStart = Stopwatch.GetTimestamp();
+             FastScanWireEvent? message = null;
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 8962761..595c025 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -259,6 +259,12 @@ if (args.Length > 0 && args[0] == "--ntfs-synthetic-pipeline-timing")
+     try { return NtfsSyntheticPipelineTiming.Run(); }
+     catch { Console.Error.WriteLine("FAIL synthetic pipeline; no private details emitted"); return 1; }
+ }
++if (args.Length > 0 && args[0] == "--ntfs-synthetic-delivery-contract-tests")
++{
++    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic delivery arguments"); return 1; }
++    try { int n = NtfsSyntheticDeliveryContractTests.Run(); Console.WriteLine($"PASS synthetic delivery contract checks={n}; synthetic_only=True"); return 0; }
++    catch { Console.Error.WriteLine("FAIL synthetic delivery contract; no private details emitted"); return 1; }
++}
+ if (NtfsSyntheticStreamingTiming.IsWorkerRequest(args))
+     return NtfsSyntheticStreamingTiming.RunWorker(args);
+ if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.ParentArgument)

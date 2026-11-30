@@ -26,6 +26,7 @@ internal static class NtfsSyntheticStreamingTiming
     private const string TruncatedCompact = "truncated-compact";
     private const string NodeWriteFaultCompact = "node-write-fault-compact";
     private const string NodeWriteCancelCompact = "node-write-cancel-compact";
+    private const string ParentDisconnectCompact = "parent-disconnect-compact";
     private const string FailedCleanup = "failed-cleanup";
     private const string Cancelled = "cancelled";
     private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
@@ -187,6 +188,7 @@ internal static class NtfsSyntheticStreamingTiming
         }
         RunOne(10_000, NodeWriteFaultCompact, deadline.Token);
         RunOne(10_000, NodeWriteCancelCompact, deadline.Token);
+        RunOne(100_000, ParentDisconnectCompact, deadline.Token);
         RunOne(10_000, TruncatedCompact, deadline.Token);
         using var preCancelled = new CancellationTokenSource(); preCancelled.Cancel();
         bool cancelled = false;
@@ -195,7 +197,7 @@ internal static class NtfsSyntheticStreamingTiming
         Require(cancelled, "pre-cancel before child");
         CheckWorkerArguments(); CheckOutputLimit();
         foreach (var row in rows) Console.WriteLine(JsonSerializer.Serialize(row));
-        Console.WriteLine("PASS synthetic compact boundaries: mid-node I/O/cancel, truncation, child cleanup; resources exploratory");
+        Console.WriteLine("PASS synthetic compact boundaries: mid-node I/O/cancel, receiver disconnect, truncation, child cleanup; resources exploratory");
         return 0;
     }
 
@@ -221,7 +223,7 @@ internal static class NtfsSyntheticStreamingTiming
             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0 ||
             !int.TryParse(args[4], out int files) || files is not (10_000 or 100_000) ||
             args[5] is not (Success or SuccessCompact or FailedCleanup or Cancelled or Truncated or TruncatedCompact or
-                NodeWriteFaultCompact or NodeWriteCancelCompact)) return 2;
+                NodeWriteFaultCompact or NodeWriteCancelCompact or ParentDisconnectCompact)) return 2;
         try
         {
             using var parent = Process.GetProcessById(parentId);
@@ -232,7 +234,7 @@ internal static class NtfsSyntheticStreamingTiming
             // Build the fixture before connecting. Otherwise the parent's
             // measured reader interval includes this unrelated setup time.
             DiskEntry? tree = args[5] is Success or SuccessCompact or Truncated or TruncatedCompact or
-                NodeWriteFaultCompact or NodeWriteCancelCompact
+                NodeWriteFaultCompact or NodeWriteCancelCompact or ParentDisconnectCompact
                 ? NtfsSyntheticPipelineTiming.BuildTree(files + Directories + 1, timeout.Token)
                 : null;
             timeout.Token.ThrowIfCancellationRequested();
@@ -263,6 +265,12 @@ internal static class NtfsSyntheticStreamingTiming
                 Require(expected && interrupted.Triggered && interrupted.WriteCalls == 4 &&
                     interrupted.PartialBodyBytes == 32, "mid-node interruption before Done");
                 return 0;
+            }
+            if (args[5] == ParentDisconnectCompact)
+            {
+                try { FastScanWire.WriteResultCompactCandidate(pipe, tree, TimeSpan.Zero, Captured, timeout.Token); }
+                catch (FastScanWireException) { return 1; }
+                throw new InvalidOperationException("receiver did not interrupt a large transfer");
             }
             if (args[5] is Truncated or TruncatedCompact)
             {
@@ -343,6 +351,19 @@ internal static class NtfsSyntheticStreamingTiming
             connected.GetAwaiter().GetResult();
             Require(FastScanBridge.GetNamedPipeClientProcessId(server.SafePipeHandle, out uint pid) && pid == child.Id,
                 "synthetic child identity");
+
+            if (mode == ParentDisconnectCompact)
+            {
+                // Only the test receiver closes. A large tree cannot fit in the
+                // pipe buffer, so the sender must observe a broken delivery.
+                int first = server.ReadByte();
+                Require(first >= 0, "receiver saw a frame prefix before disconnect");
+                server.Dispose();
+                child.WaitForExitAsync(token).GetAwaiter().GetResult();
+                Require(child.ExitCode == 1 && output.GetAwaiter().GetResult().Length == 0,
+                    "disconnected receiver produced no completed report");
+                return new(null, 0, 0, 0, 0);
+            }
 
             using var meter = new ReadMeter(server);
             long readerStart = Stopwatch.GetTimestamp();
