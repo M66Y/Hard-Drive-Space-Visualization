@@ -13,13 +13,16 @@ namespace DiskAtlas;
 internal static class NtfsSyntheticStreamingTiming
 {
     internal const string ParentArgument = "--ntfs-synthetic-streaming-timing";
+    internal const string CompactParentArgument = "--ntfs-synthetic-compact-streaming-timing";
     internal const string WorkerArgument = "--ntfs-synthetic-streaming-worker";
     private const string RootPath = @"B:\AsukaLens-Synthetic";
     private const int Directories = 100;
     private const int Samples = 3;
     private const int MaximumWireBytes = 16 * 1024 * 1024;
     private const string Success = "success";
+    private const string SuccessCompact = "success-compact";
     private const string Truncated = "truncated";
+    private const string TruncatedCompact = "truncated-compact";
     private const string FailedCleanup = "failed-cleanup";
     private const string Cancelled = "cancelled";
     private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
@@ -87,6 +90,73 @@ internal static class NtfsSyntheticStreamingTiming
         return 0;
     }
 
+    internal static int RunCompactComparison()
+    {
+        Require(FastScanBridge.IsTimingHost(Environment.ProcessPath, Assembly.GetEntryAssembly()?.GetName().Name), "test apphost");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        var rows = new List<object>();
+        foreach (int files in new[] { 10_000, 100_000 })
+        {
+            // Four samples per arm with order reversal. The tree is constructed
+            // in each worker before connection, outside the delivery interval.
+            string[] order = [Success, SuccessCompact, SuccessCompact, Success,
+                SuccessCompact, Success, Success, SuccessCompact];
+            var old = new List<Probe>(); var compact = new List<Probe>();
+            long wireBytes = -1;
+            foreach (string mode in order)
+            {
+                Probe probe = RunOne(files, mode, deadline.Token);
+                Require(probe.Writer != null && (wireBytes < 0 || probe.Writer.Bytes == wireBytes), "matching wire length");
+                wireBytes = probe.Writer.Bytes;
+                (mode == Success ? old : compact).Add(probe);
+            }
+            Require(old.Count == 4 && compact.Count == 4, "balanced modes");
+            rows.Add(new
+            {
+                kind = "ntfs_synthetic_compact_streaming_v1", files, directories = Directories,
+                samples_each = 4, order = "ABBA-BAAB", wire_bytes = wireBytes,
+                legacy = CompactStats(old), compact = CompactStats(compact),
+                same_user_child = true, private_pipe = true, concurrent_decode = true,
+                default_writer_changed = false, timing_is_exploratory = true,
+                vss_cleanup_measured = false, elevation_measured = false,
+                personal_volume_accessed = false
+            });
+        }
+        RunOne(10_000, FailedCleanup, deadline.Token);
+        RunOne(10_000, Cancelled, deadline.Token);
+        RunOne(10_000, Truncated, deadline.Token);
+        RunOne(10_000, TruncatedCompact, deadline.Token);
+        using var preCancelled = new CancellationTokenSource(); preCancelled.Cancel();
+        bool stopped = false;
+        try { RunOne(10_000, SuccessCompact, preCancelled.Token); }
+        catch (OperationCanceledException) { stopped = true; }
+        Require(stopped, "compact pre-cancel before pipe or child");
+        CheckWorkerArguments(); CheckOutputLimit();
+        foreach (var row in rows) Console.WriteLine(JsonSerializer.Serialize(row));
+        Console.WriteLine("PASS synthetic compact streaming: balanced completion, failure/cancel/truncation; no volume or VSS");
+        return 0;
+    }
+
+    private static object CompactStats(List<Probe> values)
+    {
+        Require(values.Count == 4 && values.All(v => v.Writer != null && v.FirstRead >= v.ReaderStart), "complete samples");
+        return new
+        {
+            writer_ms = FourStats(values.Select(v => Ms(v.Writer!.WriterEnd - v.Writer.WriterStart))),
+            pre_first_write_ms = FourStats(values.Select(v => Ms(v.Writer!.FirstWrite - v.Writer.WriterStart))),
+            delivery_ms = FourStats(values.Select(v => Ms(v.ReaderEnd - v.Writer!.WriterStart))),
+            first_read_return_from_writer_ms = FourStats(values.Select(v => Ms(v.FirstRead - v.Writer!.WriterStart))),
+            reader_ms = FourStats(values.Select(v => Ms(v.ReaderEnd - v.ReaderStart))),
+            writer_thread_allocated_bytes = FourStats(values.Select(v => (double)v.Writer!.AllocatedBytes)),
+            pipe_write_calls = FourStats(values.Select(v => (double)v.Writer!.WriteCalls))
+        };
+    }
+    private static object FourStats(IEnumerable<double> values)
+    {
+        double[] sorted = values.Order().ToArray(); Require(sorted.Length == 4, "four samples");
+        return new { median = (sorted[1] + sorted[2]) / 2, min = sorted[0], max = sorted[3] };
+    }
+
     internal static int RunWorker(string[] args)
     {
         if (args.Length != 6 || args[0] != WorkerArgument || !FastScanBridge.IsTimingHost(Environment.ProcessPath,
@@ -94,7 +164,7 @@ internal static class NtfsSyntheticStreamingTiming
             !int.TryParse(args[2], out int parentId) || parentId <= 0 ||
             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0 ||
             !int.TryParse(args[4], out int files) || files is not (10_000 or 100_000) ||
-            args[5] is not (Success or FailedCleanup or Cancelled or Truncated)) return 2;
+            args[5] is not (Success or SuccessCompact or FailedCleanup or Cancelled or Truncated or TruncatedCompact)) return 2;
         try
         {
             using var parent = Process.GetProcessById(parentId);
@@ -104,7 +174,7 @@ internal static class NtfsSyntheticStreamingTiming
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             // Build the fixture before connecting. Otherwise the parent's
             // measured reader interval includes this unrelated setup time.
-            DiskEntry? tree = args[5] is Success or Truncated
+            DiskEntry? tree = args[5] is Success or SuccessCompact or Truncated or TruncatedCompact
                 ? NtfsSyntheticPipelineTiming.BuildTree(files + Directories + 1, timeout.Token)
                 : null;
             timeout.Token.ThrowIfCancellationRequested();
@@ -124,10 +194,12 @@ internal static class NtfsSyntheticStreamingTiming
                     return 0;
             }
             Require(tree != null, "synthetic tree prepared");
-            if (args[5] == Truncated)
+            if (args[5] is Truncated or TruncatedCompact)
             {
                 using var encoded = new MemoryStream();
-                FastScanWire.WriteResult(encoded, tree, TimeSpan.Zero, Captured, timeout.Token);
+                if (args[5] == TruncatedCompact)
+                    FastScanWire.WriteResultCompactCandidate(encoded, tree, TimeSpan.Zero, Captured, timeout.Token);
+                else FastScanWire.WriteResult(encoded, tree, TimeSpan.Zero, Captured, timeout.Token);
                 byte[] bytes = encoded.ToArray();
                 Require(bytes.Length is > 1 and <= MaximumWireBytes, "truncated fixture budget");
                 pipe.Write(bytes.AsSpan(0, bytes.Length - 1));
@@ -136,14 +208,18 @@ internal static class NtfsSyntheticStreamingTiming
             }
             using var meter = new WriteMeter(pipe);
             long start = Stopwatch.GetTimestamp();
-            FastScanWire.WriteResult(meter, tree, TimeSpan.Zero, Captured, timeout.Token);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            if (args[5] == SuccessCompact)
+                FastScanWire.WriteResultCompactCandidate(meter, tree, TimeSpan.Zero, Captured, timeout.Token);
+            else FastScanWire.WriteResult(meter, tree, TimeSpan.Zero, Captured, timeout.Token);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             long end = Stopwatch.GetTimestamp();
             Require(meter.Bytes is > 0 and <= MaximumWireBytes && meter.WriteCalls > 0 &&
                 meter.FlushCalls > 0 && meter.FirstWrite >= start && meter.LastWrite <= end &&
                 meter.WriteTicks + meter.FlushTicks <= end - start, "writer measurement");
-            Console.WriteLine(JsonSerializer.Serialize(new WorkerReport("ntfs_synthetic_stream_worker_v1", files,
+            Console.WriteLine(JsonSerializer.Serialize(new WorkerReport("ntfs_synthetic_stream_worker_v1", files, args[5],
                 Stopwatch.Frequency, start, end, meter.FirstWrite, meter.LastWrite,
-                meter.WriteTicks, meter.FlushTicks, meter.Bytes, meter.WriteCalls, meter.FlushCalls)));
+                meter.WriteTicks, meter.FlushTicks, meter.Bytes, meter.WriteCalls, meter.FlushCalls, allocated)));
             return 0;
         }
         catch
@@ -191,10 +267,10 @@ internal static class NtfsSyntheticStreamingTiming
             FastScanWireEvent? message = null;
             bool malformed = false;
             try { message = new FastScanWireReader(meter, RootPath).Read(token); }
-            catch (FastScanWireException) when (mode == Truncated) { malformed = true; }
+            catch (FastScanWireException) when (mode is Truncated or TruncatedCompact) { malformed = true; }
             long readerEnd = Stopwatch.GetTimestamp();
             token.ThrowIfCancellationRequested();
-            if (mode == Success)
+            if (mode is Success or SuccessCompact)
             {
                 Require(message is { Kind: FastScanWireEventKind.Completed, CleanupConfirmed: true } &&
                     message.Result?.Root is { } root && root.FileCount == files && root.FolderCount == Directories &&
@@ -213,23 +289,25 @@ internal static class NtfsSyntheticStreamingTiming
             child.WaitForExitAsync(token).GetAwaiter().GetResult();
             string stdout = output.GetAwaiter().GetResult();
             Require(child.ExitCode == 0, "synthetic child exited");
-            if (mode != Success)
+            if (mode is not (Success or SuccessCompact))
             {
                 Require(stdout.Length == 0, "failure emitted no timing");
-                return new(null, readerStart, readerEnd, meter.ReadTicks);
+                return new(null, readerStart, readerEnd, meter.ReadTicks, meter.FirstRead);
             }
             Require(Encoding.UTF8.GetByteCount(stdout) is > 0 and <= 2048, "bounded worker report");
             var worker = JsonSerializer.Deserialize<WorkerReport>(stdout.Trim());
             Require(worker is { Kind: "ntfs_synthetic_stream_worker_v1" } && worker.Files == files &&
+                worker.Mode == mode && worker.AllocatedBytes >= 0 &&
                 worker.Frequency == Stopwatch.Frequency && worker.WriterStart > 0 &&
                 worker.FirstWrite >= worker.WriterStart && worker.LastWrite <= worker.WriterEnd &&
                 worker.WriterEnd >= worker.WriterStart && worker.Bytes == meter.Bytes &&
                 worker.Bytes is > 0 and <= MaximumWireBytes && worker.WriteCalls > 0 &&
                 worker.FlushCalls > 0 && worker.WriteTicks >= 0 && worker.FlushTicks >= 0 &&
                 worker.WriteTicks + worker.FlushTicks <= worker.WriterEnd - worker.WriterStart &&
-                meter.ReadTicks >= 0 && meter.ReadTicks <= readerEnd - readerStart,
+                meter.ReadTicks >= 0 && meter.ReadTicks <= readerEnd - readerStart &&
+                meter.FirstRead >= readerStart && meter.FirstRead <= readerEnd,
                 "cross-process report contract");
-            return new(worker, readerStart, readerEnd, meter.ReadTicks);
+            return new(worker, readerStart, readerEnd, meter.ReadTicks, meter.FirstRead);
         }
         finally
         {
@@ -290,14 +368,16 @@ internal static class NtfsSyntheticStreamingTiming
     private static void Require([DoesNotReturnIf(false)] bool condition, string reason)
     { if (!condition) throw new InvalidOperationException("Synthetic stream check failed: " + reason); }
 
-    private sealed record WorkerReport(string Kind, int Files, long Frequency, long WriterStart, long WriterEnd,
-        long FirstWrite, long LastWrite, long WriteTicks, long FlushTicks, long Bytes, int WriteCalls, int FlushCalls);
-    private sealed record Probe(WorkerReport? Writer, long ReaderStart, long ReaderEnd, long ReadTicks);
+    private sealed record WorkerReport(string Kind, int Files, string Mode, long Frequency, long WriterStart, long WriterEnd,
+        long FirstWrite, long LastWrite, long WriteTicks, long FlushTicks, long Bytes, int WriteCalls, int FlushCalls,
+        long AllocatedBytes);
+    private sealed record Probe(WorkerReport? Writer, long ReaderStart, long ReaderEnd, long ReadTicks, long FirstRead);
 
     private sealed class ReadMeter(Stream inner) : Stream
     {
         internal long Bytes { get; private set; }
         internal long ReadTicks { get; private set; }
+        internal long FirstRead { get; private set; }
         public override bool CanRead => true;
         public override bool CanSeek => false;
         public override bool CanWrite => false;
@@ -311,6 +391,7 @@ internal static class NtfsSyntheticStreamingTiming
             try { read = inner.Read(buffer); }
             finally { ReadTicks += Stopwatch.GetTimestamp() - start; }
             Require(read >= 0 && Bytes <= MaximumWireBytes - read, "pipe read byte budget");
+            if (read > 0 && FirstRead == 0) FirstRead = Stopwatch.GetTimestamp();
             Bytes += read;
             return read;
         }

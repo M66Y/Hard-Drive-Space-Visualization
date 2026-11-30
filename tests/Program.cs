@@ -267,6 +267,12 @@ if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.ParentArgument)
     try { return NtfsSyntheticStreamingTiming.Run(); }
     catch { Console.Error.WriteLine("FAIL synthetic streaming; no private details emitted"); return 1; }
 }
+if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.CompactParentArgument)
+{
+    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic compact streaming arguments"); return 1; }
+    try { return NtfsSyntheticStreamingTiming.RunCompactComparison(); }
+    catch { Console.Error.WriteLine("FAIL synthetic compact streaming; no private details emitted"); return 1; }
+}
 if (NtfsSyntheticBatchedPipeTiming.IsWorkerRequest(args))
     return NtfsSyntheticBatchedPipeTiming.RunWorker(args);
 if (args.Length > 0 && args[0] == NtfsSyntheticBatchedPipeTiming.ParentArgument)

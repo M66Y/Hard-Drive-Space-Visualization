@@ -1,4 +1,8 @@
 # AsukaLens 开发检查点
+## 当前 C87：同管道紧凑预验合成对照（2026-11-30）
+
+基线 `4c938f4`。旧 writer 与 C85 测试专用候选按 ABBA／BAAB 在同用户私有管道并发读写，一万／十万各四样本、两次独立运行；十万完整交付中位约 466→425、505→478 毫秒，一万一次改善、一次近持平。完整树、两种大小、协议字节、清理未确认/取消终态/候选预取消/两种截断、入口参数与输出上限通过；旧 C83 入口仍通过。无写入中途取消、峰值、VSS/提权/真实卷。默认产品不变，C86 合并写入已否决。GitHub 连接不通，本地 C84–C86 已提交但未推送，继续非强推重试。见 docs/ntfs-compact-streaming-comparison.md 与 iterations/2026-11-30-87-ntfs-compact-streaming/。
+
 ## 当前 C86：合成写入候选换序对照（2026-11-30）
 
 基线 `cc68da6`。测试 apphost 增加 64 KiB 有界管道写入合并入口及紧凑预验的首帧／内存写入换序入口，均不进正常软件。前者十万文件底层 Write 3134→134，但两次完整交付中位方向相反，一万文件均退化，**不采纳**。后者十万文件两组首帧/整体内存写入缩短，约 17 MiB 分配量下降，一万文件方向不稳；仍待同管道端到端与真实来源，不能默认。未访问卷、VHD/VSS 或提权，未打包。详见 docs/ntfs-bounded-pipe-candidate-plan.md、docs/ntfs-compact-preflight-plan.md 和 iterations/2026-11-30-86-ntfs-writer-candidates/。C84/C85 本地提交尚待 GitHub 连接恢复后补推，远端状态以实际 fetch/push 为准。

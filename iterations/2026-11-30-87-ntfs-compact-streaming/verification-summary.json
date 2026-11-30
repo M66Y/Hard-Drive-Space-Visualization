@@ -1,0 +1,32 @@
+{
+  "kind": "asukalens_iteration_verification_v1",
+  "iteration": "C87",
+  "date": "2026-11-30",
+  "baseline": "4c938f4",
+  "synthetic_only": true,
+  "product_default_changed": false,
+  "volume_accessed": false,
+  "vhd_or_vss_created": false,
+  "release_created": false,
+  "build": "Release tests, zero warnings",
+  "checks": {
+    "compact_pipe_balanced_samples": "4 per mode per size, two independent runs",
+    "complete_tree_and_two_sizes": "pass",
+    "legacy_and_compact_truncated_wire": "rejected",
+    "failure_cancel_precancel_arguments_output_bounds": "pass",
+    "legacy_C83_entry": "pass"
+  },
+  "ten_thousand_file_delivery_median_ms": {
+    "legacy_runs_approx": [81.5, 81.9],
+    "candidate_runs_approx": [70.6, 81.5]
+  },
+  "hundred_thousand_file_delivery_median_ms": {
+    "legacy_runs_approx": [465.8, 505.0],
+    "candidate_runs_approx": [425.2, 478.1]
+  },
+  "remaining": [
+    "mid-write cancellation and reader disconnect",
+    "peak memory and GC attribution",
+    "separately scoped isolated-volume full-chain comparison before product adoption"
+  ]
+}

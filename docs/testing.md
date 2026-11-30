@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C87 紧凑预验跨进程合成对照
+
+`DiskAtlas.Tests.exe --ntfs-synthetic-compact-streaming-timing` 在同程序子进程里显式选择旧 writer 与测试专用紧凑预验，按 ABBA／BAAB 一万／十万文件各四样本；父端共用原私有管道接收器。运行测试 `.exe`，另跑旧 `--ntfs-synthetic-streaming-timing` 核对入口不退化。成功样本核两种大小与完整树，负例覆盖清理未确认、取消终态、预取消、两种 writer 的截断、参数错误及输出容量；**没有**模拟写入中途取消。全部通过后才输出时间，首次成功 `Read` 返回不等于内核字节抵达。[范围与结果](ntfs-compact-streaming-comparison.md)
+
 ## C86 写入候选合成对照
 
 `DiskAtlas.Tests.exe --ntfs-synthetic-batched-pipe-timing` 对旧直接写和测试专用 64 KiB 合并写做一万／十万文件各四样本换序比较，核对协议逐字节等价、跨进程完成、首字节、底层写次数、取消和断写截断。使用测试 `.exe`，不能用 DLL 代替同程序身份核验。该候选已因完整交付收益不稳定及小样本退化而不采纳。[设计和结果](ntfs-bounded-pipe-candidate-plan.md)
