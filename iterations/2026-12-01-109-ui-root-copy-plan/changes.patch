@@ -1,0 +1,89 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 4b12930..0232d96 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C109：144 DPI 根背景修复方案已细化，正式代码未改（2026-12-01）
++
++基线 `b053453`。只读核对 C99：测试开关让 MainForm 根原生复制提前回退到现有托管绘制，144 DPI 主窗 83 项通过；子控件、DIB 根帧、C57 发布和 C55 回退可保持原路。已写明确正式改动与两档 DPI、资源、真实视觉验收边界，待用户确认后实施；本轮无代码、卷或界面操作。[记录](../../../../iterations/2026-12-01-109-ui-root-copy-plan/README.md)。
++
+ ## 当前 C108：不把高速目录内并行直接扩到自动（2026-12-01）
+ 
+ 基线 `5815c8c`。只读复核确认自动/高速在 SSD 上都最多八路目录任务，高速完整扫描在大目录且目录额度空闲时另借共享八路文件读取；历史固定夹具混合形态高速比自动略慢，真实目录收益不稳。结合 C107 重叠计时，不调整正式并发、阈值或统计合同，也未做卷操作。下一步普通性能需要具体候选和同条件产品验收；C99 绘制正式修复继续等待用户决定。[记录](../../../../iterations/2026-12-01-108-ordinary-concurrency-review/README.md)。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 0ebd6e8..9666677 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C109 之后：144 DPI 根背景最小正式修复待确认（2026-12-01）
++
++[C109 可审查方案](ui-root-copy-production-plan.md)将 C99 测试通过的根目标托管回退限定在 MainForm，不扩大子控件或失败阈值；实施后必须完成两档 DPI、DIB/C57、完整 UI、背景像素、尺寸/资源与真实窗口验收。当前未实施，普通“继续”不等于所有绘制方案已获批准；收到用户选择后按其优先级推进。Windows 10 和跨屏仍单列未验范围。
++
+ ## C108 之后：普通扫描先停在可证明的边界（2026-12-01）
+ 
+ [C108 并发复核](ordinary-concurrency-review.md)确认高速模式已经具备有界的大目录内并行，直接扩到自动会重碰混合目录略慢与资源争用问题。C106/C107 也尚无可安全省去逐文件打开的方案。暂不以“继续优化”启动新的并发参数试错；若用户指定代表性场景或提出新候选，再按同夹具完整结果、取消、资源和体验验收。优先转向已明确的正确性/使用缺口，C99 当前 DPI 绘制正式修复方案待用户答复；无快照 NTFS 的纯合成门禁与真实卷路径另列，不因本次复核自动实施。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 88ec346..3926f8a 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C109 144 DPI 根背景正式修复边界已核对（2026-12-01）
++
++C99 的测试开关可通过只对 MainForm 根窗口跳过原生复制，使用现有托管绘制回退，使当前 DPI 主窗测试通过。C109 已核对正式最小改动位置、子控件/DIB/C57/C55 边界及验收办法，**正式代码仍未改**；需按项目较大改动规则由用户确定后实施。[具体方案](ui-root-copy-production-plan.md) · [C109 记录](../iterations/2026-12-01-109-ui-root-copy-plan/README.md)
++
+ ## C108 普通扫描并发调度只读复核（2026-12-01）
+ 
+ 当前高速完整扫描已在大目录且目录任务不足时使用共享八路补充读取；SSD 自动模式已有八路目录并行。历史同夹具对照中，高速对平坦目录受益、混合目录略慢，真实目录未证明稳定提速。C107 打开代理时间不能直接转为可省时间；本轮未改正式扫描、阈值或界面。后续必须先有保留核验合同的单一产品候选及完整同条件回归。[复核](ordinary-concurrency-review.md) · [C108 记录](../iterations/2026-12-01-108-ordinary-concurrency-review/README.md)
+diff --git a/docs/ui-root-copy-production-plan.md b/docs/ui-root-copy-production-plan.md
+new file mode 100644
+index 0000000..484e14f
+--- /dev/null
++++ b/docs/ui-root-copy-production-plan.md
+@@ -0,0 +1,22 @@
++# 144 DPI 根背景复制的正式修复边界（C109）
++
++日期：2026-12-01。基线：`b053453`。本页把 [C99 故障定位](../iterations/2026-12-01-99-dib-dpi-diagnostic/README.md)细化成可实施、可回退的最小方案；目前**仅只读审查，尚未修改正式绘制**。
++
++## 已知原因链
++
++在当前 144 DPI 主窗，根背景对窗口 DC 的三次 `BitBlt` 返回错误 6，消耗共用渲染会话的失败额度；随后 DIB 根帧不可用，C57 背景发布停在 `Waiting`。测试专用 `--desktop-default-tests --root-native-off` 让根窗口走现有托管绘制，主窗 83 项通过；这只证明修复方向，不能当正式版和真实画面验收。
++
++## 建议改动
++
++在 `PixelSurface.TryCopy` 的目标控件判定处，只让 **MainForm 根窗口**不尝试原生复制，直接返回 `false`；由 `Wallpaper.Paint` 和 `DibWindowCoverage.CoverRoot` 已有的像素映射托管路径绘制。该返回发生在失败计数前，不把有意回退记为新的原生错误。
++
++子控件保持原生复制与原先回退；DIB 根帧的创建、C57 来源发布、C55 故障回退、128 MiB 会话预算、布局、背景、字体与动效均沿用现有逻辑。不要扩大原生失败阈值，也不要把测试开关当作正式配置。
++
++## 验收与停止条件
++
++1. 两档 DPI 的 `--desktop-default-tests`、`--composition-mainform-tests`、`--dib-integration-tests`、`--root-composite-tests` 通过，根复制失败不再触发会话熔断；原生子控件输入、缩放和资源释放保持有效。
++2. 跑受影响完整 UI、背景像素与连续尺寸检查；比较缩放阶段耗时及渲染会话峰值，确认托管根回退没有明显卡顿或资源回归。
++3. 打开**正常功能候选**给用户看背景构图、窗口缩放、最大化还原和最小化恢复；用户反馈后再决定是否采纳。Windows 10 虚拟机专项和真实跨屏仍是单独的未验范围，不用旧包结果冒充本次验收。
++4. 若子控件原生复制仍连续失败导致熔断，或托管根回退明显变慢，停止扩大改动并保留 C55 可用回退，另给针对性方案。
++
++本项属于正式背景绘制流程改变，按 `AGENTS.md` 的较大改动规则，在用户确认这个实施范围前不执行。无个人卷、VHD/VSS/raw 或发行操作。
+diff --git a/iterations/2026-12-01-109-ui-root-copy-plan/README.md b/iterations/2026-12-01-109-ui-root-copy-plan/README.md
+new file mode 100644
+index 0000000..47492d9
+--- /dev/null
++++ b/iterations/2026-12-01-109-ui-root-copy-plan/README.md
+@@ -0,0 +1,13 @@
++# C109 根背景复制修复的实施前只读核对
++
++日期：2026-12-01。基线：`b053453`。本轮只把 C99 已定位的 144 DPI 主窗根 `BitBlt` 故障压缩成最小正式修复边界，不改产品或测试。[可审查方案](../../docs/ui-root-copy-production-plan.md)
++
++## 关键判断
++
++测试开关位于 `PixelSurface.TryCopy`：根窗口返回失败即走现有托管绘制，且不计入原生失败次数；子控件、DIB 根帧、C57 发布和 C55 回退仍可保持原路径。C99 的 83 项通过仅是测试路径证据，正式构建和实际画面尚未验收。改动需要用户确认后再实施。
++
++## 文件、检查与收尾
++
++- 只读核对 `src/UI/Rendering/RenderSession.cs`、`Wallpaper.cs`、`src/UI/Rendering/DibWindowCoverage.cs`、`tests/CompositionMainFormTests.cs`、C99 记录和界面专项规则；新增方案并同步现状、计划、检查点。
++- 检查失败计数、根与子控件目标区分、DIB/C57/C55 生命周期、资源预算及两档 DPI 所需回归；不把测试开关写成已在正式版生效。
++- 文档任务，不重复构建或打开窗口；未生成夹具、临时文件、个人数据或发行包。正式绘制尚未修改；用户确认及实际视觉验收仍待完成。
