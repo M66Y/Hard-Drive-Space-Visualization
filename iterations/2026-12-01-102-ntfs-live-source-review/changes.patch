@@ -1,0 +1,111 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 7078ee0..50bfd18 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C102：无快照 NTFS 来源尚无同源证明（2026-12-01）
++
++基线 `f8b3905`。只读对照代码及微软 API：普通 USN 仅用于完整结果间的增量刷新；live 枚举不带两种大小，同一打开周期重复写入可不产生新 USN，故首尾空区间不足以证明目录/MFT/Native 同时点。长期 VSS 只代表旧时点。正式快扫未改，无盘操作。下一步先给纯合成一致性门禁方案；即使模型通过也不代表真实卷可取代快照。C99 根背景正式修复待用户决定。[记录](../../../../iterations/2026-12-01-102-ntfs-live-source-review/README.md)。
++
+ ## 当前 C101：发布复核不是十万文件夹具主瓶颈（2026-12-01）
+ 
+ 基线 `3984817`。测试专用纯合成入口对预建一万／十万树预热并换序，两次各测四样本；十万发布复核中位约 32–34 ms，整次调用分配中位约 28.7 MB。取消、坏树、声明排除项通过，个人计时旧专项71项通过；正式扫描未改，无 VHD/VSS/raw。下一步停止对这一段的猜测性微优化，先只读评审快扫来源与一致性整体方案；C99 根背景产品修复仍待用户决定。见[记录](../../../../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index ff204ea..fc402e7 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C102：不能仅凭 USN 空区间替代同一 VSS。微软说明一次打开周期内，同类重复写入可能不新增 USN；USN 枚举记录也没有两种大小。现有快扫的目录、MFT、位图、Native 补查必须共享可信来源，因此不将 live MFT＋双水位直接接入产品。下一步若继续，只先做纯合成的拒绝／重试／回退门禁，不能把它当作真实卷一致性或速度证据。详见 [C102 审查](../../../../docs/ntfs-live-source-review.md)。
++
+ - 2026-12-01 C101：测试程序集的预建十万文件树中，`PublicationValidation` 两次四样本换序运行中位约 32–34 ms；整次 `MeasureFast` 调用分配中位约 28.7 MB，并非该函数独占。坏树、取消与声明的链接排除仍守原合同。保留发布复核，不为这段削弱跨进程/发布边界；数据不含 VSS/raw/UI，不能外推到整盘。后续若要明显提速，先评审来源/快照整体方案与本轮授权。见 iterations/2026-12-01-101-ntfs-publication-synthetic/。
+ 
+ - 2026-12-01 C100：公开十万文件对照不足以把快扫剩余最大耗时归给单一阶段；C81 已排除 MFT 重复逐文件读页和重复删除快照，C87 写入/传输合成收益有限。先只在测试程序计量接收后的 `PublicationValidation` 一万／十万合成成本，守坏树、取消及统计合同；小则停止这条微优化，显著才讨论不弱化安全边界的合并。没有新卷/VSS/raw 或产品修改授权。见 iterations/2026-12-01-100-ntfs-publication-audit/。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index c7cb461..3c1a574 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C102 之后：无快照路线先证明一致性边界（2026-12-01）
++
++[C102 只读审查](ntfs-live-source-review.md)表明，USN 空区间也不能证明 live MFT、目录和 Native 大小同一时点；长期复用快照不是当前刷新。暂不改正式快扫或以“省掉 VSS”承诺提速。下一项可先设计测试专用纯合成一致性门禁，覆盖重复写入无新记录、日志失效、跨界移动、链接、权限、大小变化和取消；只有明确可验证的接受条件才讨论隔离盘，否则停止替代路线。该模型不授权新建卷、快照、读取个人页或切产品默认。C99 当前 DPI 背景修复方案仍单独等待用户决定。
++
+ ## C101 之后：停止无证据的单点快扫微优化（2026-12-01）
+ 
+ [C101 纯合成计量](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)显示十万文件发布复核两次运行约 32–34 ms，不足以解释 C80/C92 的端到端差距，保持最终结果核验。下一步若仍追求整盘快扫速度，先只读评审权限助手、VSS 来源和正确性合同的整体替代路径及失败回退，再给用户明确取舍与验证计划；不因普通“继续”自动建盘、读个人卷或改默认。C99 背景修复方案独立等待用户决定。
+diff --git a/docs/ntfs-live-source-review.md b/docs/ntfs-live-source-review.md
+new file mode 100644
+index 0000000..51b795f
+--- /dev/null
++++ b/docs/ntfs-live-source-review.md
+@@ -0,0 +1,28 @@
++# NTFS 无快照来源只读审查
++
++2026-12-01，基线 `f8b3905`。本轮只核对现有代码和微软 API 合同；未提权、创建快照或测试盘，未读任何个人卷、目录或原始页，也未改正式快扫。
++
++## 先回答能否省掉每次 VSS
++
++**目前不能在保持现有正确性合同的前提下直接移除 VSS。** 当前快扫在同一份短时快照上核验所选目录、目录清单、MFT／分配位图、必要的 Native 大小和两种大小；清理确认后才发布。若改读 live 卷，这些步骤会在不同时间看到不同状态，结果可能混合，单靠扫描前后两个 USN 水位无法证明它们一致。
++
++| 候选来源 | 能提供什么 | 本项目还缺什么 |
++| --- | --- | --- |
++| `FSCTL_ENUM_USN_DATA`＋live MFT | 批量枚举记录的身份、父身份、名称及属性；可考虑减少逐目录遍历 | `USN_RECORD_V2` 没有逻辑／分配大小；还需 MFT 或句柄补查，重解析边界、ACL、硬链接名称和跨阶段一致性仍需证明。不能把它当成快照。 |
++| live 目录枚举／元信息句柄 | 可以沿用普通扫描的权限和失败处理，部分目录信息包含大小 | 多个目录没有共同的时点；微软说明 NTFS 枚举返回的属性偶尔可能不是最新。现有普通扫描仍是可用的可靠回退。 |
++| 长期复用一份 VSS | 减少重复创建快照的次数 | 只能代表创建时刻，不能作为用户下一次刷新时的当前数据；快照存续期间另有差异空间和失效风险。 |
++
++微软说明，[USN 记录](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ns-winioctl-usn_record_v2)包含身份、父身份、名称等字段，但无两种大小；[同一打开周期里的同类重复写入](https://learn.microsoft.com/en-us/windows/win32/fileio/change-journal-records)可能不再新增日志记录。因此“扫描期间读到的 USN 区间为空”**不等于**“期间没有文件大小变化”。日志裁剪和重建还会使游标失效，必须核对[日志标识](https://learn.microsoft.com/en-us/windows/win32/fileio/using-the-change-journal-identifier)与有效范围。[目录枚举属性时效](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-findfirstfileexw)及[VSS 的固定时点](https://learn.microsoft.com/en-us/windows/win32/vss/shadow-copies-and-shadow-copy-sets)也不能相互替代。
++
++## 与当前实现的边界
++
++- `ChangeJournal.cs` 的 `Capture/Read` 已核日志 ID、卷序列、游标和有效范围，`ScanCoordinator.cs` 用它判定**上次完整结果到本次扫描之间**哪些目录需刷新。它没有给一次 live MFT 扫描提供同源视图。
++- `src/Scanning/Ntfs/NtfsPersonalSnapshotSource.cs` 和 `NtfsPersonalScan.cs` 把 live 所选根与短时快照绑定，然后在同一来源完成目录、MFT／位图和 Native 补查。`NtfsSnapshotSizeIndex.cs` 以已核验清单为成员集合，按对象身份去重并逐项核两种大小、类型和链接数。
++- 若在 live 枚举后才发生移入／移出、删除后槽位复用、新硬链接别名、压缩／稀疏大小变化或祖先成为重解析点，后续原始页与叶句柄可能对应另一时点。仅将日志里的 `Id/Parent/Reason` 对应到现有树，不足以证明跨边界移动或全部名称都被覆盖。
++- 现有发布规则只允许**明确声明的重解析点排除**成为部分结果。来源不一致、未知大小、日志缺口或取消不能转成“部分快扫成功”；清理不明仍保留旧结果并停止。
++
++## 下一步及门槛
++
++建议先做**测试专用、纯合成的一致性门禁原型**，不接真实扫描：输入起止日志检查点、卷和根身份、目录／位图／MFT／Native 阶段的来源代际、日志读取结果、正在写入状态、取消与超限；输出只区分 `AcceptCandidate`、有限重试、普通回退和停止。固定反例至少包括重复写入但无新 USN、日志裁剪／重建、跨边界移动、槽位复用、新硬链接、权限变化、祖先重解析、压缩／稀疏大小变化和取消。任何证明缺口都拒绝候选，不伪造同一时点。
++
++该模型最多验证失败处理；它**不能证明** live 原始读取在真实卷上原子、一致或更快。若合成边界仍无法给出可验证的接受条件，应终止无快照快扫替代路线，保留 VSS 快扫和普通扫描。只有门禁、隔离盘正确性及完整产品耗时均有证据，再单独评审个人卷和产品入口。新 VHD、VSS、raw 或权限范围另需当轮明确确认。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 5e3204e..3a2fd75 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C102 NTFS 无快照来源只读审查（2026-12-01）
++
++现有普通刷新的 USN 日志不能证明一次 live 快扫中的目录、MFT 和大小来自同一时点。微软的 USN 记录不含两种大小，同一打开周期的同类重复写入可能不产生新记录；因此目前不能仅靠首尾水位移除 VSS。正式快扫与界面未改，本项未访问卷或提权。建议下一步先评审纯合成一致性门禁，明确拒绝与回退，不能据其通过宣称真实速度或正确性。[C102 记录](../iterations/2026-12-01-102-ntfs-live-source-review/README.md) · [来源审查](ntfs-live-source-review.md)
++
+ ## C101 发布复核纯合成计量（2026-12-01）
+ 
+ 测试程序集新增独立入口，用预建一万／十万文件内存树测 `FastScanCoordinator` 接收后的发布复核；十万文件两次运行的四样本中位约 34.0／31.7 ms，整次 `MeasureFast` 调用分配中位约 28.7 MB。预取消、坏树拒绝及明确排除项接受检查通过，原个人计时专项 71 项通过。该结果不含 VSS、读盘、传输或界面呈现，不能解释 C80/C92 固定夹具的主要完整耗时差距；正式扫描不变，继续保留发布复核。[C101 记录](../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)
+diff --git a/iterations/2026-12-01-102-ntfs-live-source-review/README.md b/iterations/2026-12-01-102-ntfs-live-source-review/README.md
+new file mode 100644
+index 0000000..3725219
+--- /dev/null
++++ b/iterations/2026-12-01-102-ntfs-live-source-review/README.md
+@@ -0,0 +1,17 @@
++# C102 NTFS 无快照来源只读审查
++
++日期：2026-12-01。基线：`f8b3905`。用户要求持续执行后续任务并逐项记录；本项承接 C101 的“先审整体来源”，仅阅读代码及微软官方合同，不改产品、界面或计时工具，不进行卷读取、VHD、VSS、提权或发布。
++
++## 结论与决策
++
++当前不能仅用 live MFT／USN 取代每次短时 VSS。USN 枚举不提供两种大小；扫描前后日志空区间也不能排除一次打开周期内的同类重复写入。目录、MFT、Native 补查若来自不同时点，会破坏目前的成员集合、硬链接及大小核验合同。长期保留快照又只代表旧时点。完整证据和官方链接见[来源审查](../../docs/ntfs-live-source-review.md)。
++
++**决定：不调整正式快扫，不声称省快照即可提速。** 下一项只建议纯合成的一致性门禁，先把拒绝、有限重试和回退条件写清楚；这不是接入产品的授权。不能证明真实卷一致性的模型即使通过也不算快扫实测。
++
++## 关键文件与核查
++
++阅读 `ChangeJournal.cs`、`ScanCoordinator.cs`、`src/Scanning/Ntfs/NtfsPersonalScan.cs`、`NtfsPersonalSnapshotSource.cs`、`NtfsSnapshotSizeIndex.cs` 及 C80／C92／C101 记录。对照微软的 USN 记录、变更记录时机、目录枚举和 VSS 时点说明。只读任务未运行构建或扫描；检查文档与当前代码合同一致，链接指向官方原文，公开记录不含用户目录、文件名、卷序列或原始页。
++
++## 健壮性、限制与清理
++
++保留取消、快照清理确认、未知大小拒绝、明确排除项部分结果与普通回退边界。尚无 live 来源的正确性证明或实测收益；任何测试盘及个人卷操作需新一轮范围。未生成夹具、二进制或日志，无本轮临时文件需要清理；未打包发布。
