@@ -19,6 +19,10 @@ function Reject([scriptblock]$Operation, [string]$Code, [string]$Name) {
 function Join-Rows([object[]]$Rows) {
     return (($Rows | ForEach-Object { ConvertTo-Json -InputObject $_ -Depth 16 -Compress }) -join "`n") + "`n"
 }
+function New-DeliveryTiming {
+    return [ordered]@{snapshot_cleanup_ms=1.25;writer_preflight_ms=0.5;writer_write_ms=2.5
+        receiver_frame_read_ms=3.0;receiver_decode_ms=0.75}
+}
 function New-FastRows([string]$Mode) {
     $stages = @('Bridge_LaunchStarting','Bridge_LaunchReturned','Bridge_Connected','Fast_Snapshot',
         'Fast_Reading','Fast_Discovering','Fast_Reading','Fast_Supplementing','Fast_Building',
@@ -47,7 +51,8 @@ function New-FastRows([string]$Mode) {
         phases_observed_at_client=$true;cleanup_transfer_decode_combined=$true
         ui_drawing_included=$true;synchronous_final_paint_included=$true;dwm_presentation_measured=$false
         initialization_excluded=$true;audit_added=$false;cleanup_confirmed=$true;fallback=$false;physical_io_measured=$false
-        resource_sample_interval_ms=250;gc_between_runs=$true;compact_diagnostics_retained_between_runs=$true})
+        resource_sample_interval_ms=250;gc_between_runs=$true;compact_diagnostics_retained_between_runs=$true
+        delivery_timing=(New-DeliveryTiming)})
     return ,$rows.ToArray()
 }
 function New-Comparison([string]$Left, [string]$Right, [switch]$Different) {
@@ -77,6 +82,7 @@ function New-Group([string]$Order='FCOOCF', [int]$DifferenceAt=-1) {
     for ($index=0; $index -lt $Order.Length; $index++) {
         $mode = [string]$Order[$index]
         $run = if ($mode -ceq 'O') { New-CompactTimingOrdinaryAnchor } else { New-FastRows $mode }
+        if ($mode -ceq 'O') { $run[-1]['delivery_timing'] = $null }
         $rows.AddRange([object[]]$run)
         if ($index -eq 0) { continue }
         $different = $index -eq $DifferenceAt
@@ -119,6 +125,12 @@ foreach ($order in @('FCOOCF','CFOOFC')) {
         $safe.completed_comparisons -eq 5) ($order + ' full group accepted')
     Check ((@($safe.samples | ForEach-Object { $_.mode }) -join '') -ceq $order -and
         $safe.old_fast_ms -eq 26 -and $safe.compact_ms -eq 26 -and $safe.ordinary_ms -eq 12) ($order + ' mode and timings retained')
+    Check ($safe.samples[0].sample.delivery_timing.snapshot_cleanup_ms -eq 1.25 -and
+        $safe.samples[0].sample.delivery_timing.writer_preflight_ms -eq 0.5 -and
+        $safe.samples[0].sample.delivery_timing.writer_write_ms -eq 2.5 -and
+        $safe.samples[0].sample.delivery_timing.receiver_frame_read_ms -eq 3.0 -and
+        $safe.samples[0].sample.delivery_timing.receiver_decode_ms -eq 0.75 -and
+        $null -eq $safe.samples[2].sample.delivery_timing) ($order + ' bounded delivery phases retained; ordinary null')
     $summary = New-OwnerSummary $report -Order $order
     $summaryJson = ConvertTo-Json -InputObject $summary -Depth 16 -Compress
     Check ((ConvertTo-CompactProductTimingFixtureSummary $summaryJson $report 0 0 $order).status -ceq
@@ -159,9 +171,49 @@ $samples[1].fallback=$false
 $samples[1].unexpected='synthetic'
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'unexpected sample field rejected'
 $samples[1].Remove('unexpected')
+$samples[1].delivery_timing.writer_write_ms = -0.1
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'negative delivery duration rejected'
+$samples[1].delivery_timing.writer_write_ms = 27.1
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'delivery duration beyond sample rejected'
+$samples[1].delivery_timing.writer_write_ms = '2.5'
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'string delivery duration rejected'
+$samples[1].delivery_timing.writer_write_ms = $true
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'boolean delivery duration rejected'
+$samples[1].delivery_timing.writer_write_ms = 2.5
+$samples[1].delivery_timing.private_path = 'synthetic'
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'private delivery field rejected'
+$samples[1].delivery_timing.Remove('private_path')
+$samples[1].delivery_timing.Remove('receiver_decode_ms')
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'missing delivery phase rejected'
+$samples[1].delivery_timing.receiver_decode_ms = 0.75
+$samples[1].delivery_timing = $null
+Check ((ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0).samples[1].sample.delivery_timing -eq $null) 'synthetic fast sample may omit phase measurements with null'
+$samples[1].delivery_timing = New-DeliveryTiming
+$samples[2].delivery_timing = New-DeliveryTiming
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'ordinary sample cannot carry delivery measurements'
+$samples[2].delivery_timing = $null
+$samples[1].Remove('delivery_timing')
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'mixed old and new sample schemas rejected'
+$samples[1]['delivery_timing'] = New-DeliveryTiming
 $rows[$firstComparisonIndex],$rows[$secondSampleIndex] = $rows[$secondSampleIndex],$rows[$firstComparisonIndex]
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'comparison cannot precede second sample'
 $rows[$firstComparisonIndex],$rows[$secondSampleIndex] = $rows[$secondSampleIndex],$rows[$firstComparisonIndex]
+
+$oldRows = New-Group
+foreach ($oldSample in @($oldRows | Where-Object { $_.kind -ceq 'sample' })) { $oldSample.Remove('delivery_timing') }
+$oldEvidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $oldRows) 0
+Check ($oldEvidence.comparable -and -not (@($oldEvidence.samples[0].sample.Keys) -ccontains 'delivery_timing')) 'previous six-run sample schema remains readable'
+
+$legacyPair = [Collections.Generic.List[object]]::new()
+$legacyPair.AddRange([object[]](New-FastRows F))
+$legacyPair.AddRange([object[]](New-CompactTimingOrdinaryAnchor))
+$legacyPair.Add((New-CompactTimingEqualComparison))
+$legacyComplete = New-Complete FO
+$legacyComplete.diagnostic_pair_only = $true
+$legacyPair.Add($legacyComplete)
+Reject { ConvertTo-NtfsProductTimingFixtureEvidence (Join-Rows $legacyPair.ToArray()) 0 FO } 'PRODUCT_TIMING_FIXTURE_EVIDENCE_INVALID' 'old FO parser rejects delivery extension on its sample'
+$legacyPair[12].Remove('delivery_timing')
+Check ((ConvertTo-NtfsProductTimingFixtureEvidence (Join-Rows $legacyPair.ToArray()) 0 FO).comparable) 'old FO parser accepts its unchanged sample schema'
 
 $different = New-Group -DifferenceAt 1
 $differentReport = Join-Rows $different
@@ -199,6 +251,8 @@ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ((' ' * 786433)+$repo
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ((' ' * 65536)+$report) 0 } $evidenceError 'individual report line remains capped at 64 KiB'
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"kind":"stage"','"kind":"stage","Kind":"stage"')) 0 } $evidenceError 'case-alias duplicate JSON key rejected'
 Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"kind":"stage"','"kind":"stage","private_path":"synthetic"')) 0 } $evidenceError 'private field rejected before output'
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"snapshot_cleanup_ms":1.25','"snapshot_cleanup_ms":1.25,"Snapshot_Cleanup_Ms":1.25')) 0 } $evidenceError 'nested delivery case-alias duplicate rejected'
+Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"snapshot_cleanup_ms":1.25','"snapshot_cleanup_ms":1e309')) 0 } $evidenceError 'nonfinite delivery duration rejected'
 $ready = [ordered]@{revision='compact-product-timing-fixture-v1';scope='synthetic';volume='synthetic';order='FCOOCF';files=100000}
 $readyJson = ConvertTo-Json -InputObject $ready -Compress
 Reject { ConvertTo-CompactProductTimingFixtureEnvelope ($readyJson.Replace('"files":100000','"files":"100000"')) Ready FCOOCF } $envelopeError 'ready count must be integer'
@@ -215,6 +269,9 @@ $summary.Remove('private')
 $summary.product_timing.samples[1].mode='F'
 Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'owner summary cannot relabel candidate'
 $summary.product_timing.samples[1].mode='C'
+$summary.product_timing.samples[1].sample.delivery_timing.writer_write_ms = 9.5
+Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'owner summary cannot change validated delivery duration'
+$summary.product_timing.samples[1].sample.delivery_timing.writer_write_ms = 2.5
 $summary.detached=$false
 Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'successful owner must attest detach'
 Write-Output ('RESULT: PASS (' + $checks + ' checks)')

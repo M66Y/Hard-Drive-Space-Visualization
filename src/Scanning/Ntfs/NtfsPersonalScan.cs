@@ -15,7 +15,11 @@ internal static class NtfsPersonalScan
     // use worker tasks; no COM owner crosses an await boundary.
     internal static NtfsPersonalScanResult Run(string path, Action<FastScanWireStage> stage, CancellationToken token,
         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation = null,
-        NtfsScanDiagnostics? diagnostics = null)
+        NtfsScanDiagnostics? diagnostics = null
+#if ASUKALENS_TEST_HOST
+        , Action<double>? observeSnapshotCleanup = null
+#endif
+        )
     {
         var watch = Stopwatch.StartNew();
         NtfsPersonalSnapshotSource? source = null;
@@ -138,8 +142,18 @@ internal static class NtfsPersonalScan
             if (source != null)
             {
                 try { Stage(FastScanWireStage.Cleanup); } catch { }
+#if ASUKALENS_TEST_HOST
+                long cleanupStarted = observeSnapshotCleanup == null ? 0 : Stopwatch.GetTimestamp();
+#endif
                 try { cleaned = source.Cleanup(); } catch { cleaned = false; }
                 try { source.Dispose(); } catch { cleaned = false; }
+#if ASUKALENS_TEST_HOST
+                if (observeSnapshotCleanup != null)
+                {
+                    try { observeSnapshotCleanup(Stopwatch.GetElapsedTime(cleanupStarted).TotalMilliseconds); }
+                    catch { } // Test observation must not replace the source cleanup result.
+                }
+#endif
             }
         }
         var context = rawFailure ?? new FastScanFailureContext(failedStage, ClassifyDetail(failure), failure switch

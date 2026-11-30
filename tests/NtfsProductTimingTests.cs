@@ -46,7 +46,7 @@ internal static class NtfsProductTimingTests
             for (int pass = 0; pass < 2; pass++)
             {
                 using var output = new StringWriter(); Console.SetOut(output);
-                var value = NtfsPersonalTimingDriver.RunVisibleOne(directory, 'O', default, _ => { });
+                var value = NtfsPersonalTimingDriver.RunVisibleOne(directory, 'O', default, _ => { }, includeDelivery: pass == 1);
                 Console.SetOut(original);
                 string text = output.ToString();
                 Check(!text.Contains(directory) && !text.Contains("synthetic-"), "PublicOutputContainsNoScopeOrFileName");
@@ -55,6 +55,9 @@ internal static class NtfsProductTimingTests
                 var sampleRoot = sample.RootElement;
                 Check(sampleRoot.GetProperty("ui_drawing_included").GetBoolean() && sampleRoot.GetProperty("synchronous_final_paint_included").GetBoolean(), "RealMainFormPublicationIncluded");
                 Check(!sampleRoot.GetProperty("dwm_presentation_measured").GetBoolean() && !sampleRoot.GetProperty("human_wait_separately_measurable").GetBoolean(), "MeasurementLimitsExplicit");
+                Check(pass == 0 ? !sampleRoot.TryGetProperty("delivery_timing", out _) :
+                    sampleRoot.GetProperty("delivery_timing").ValueKind == JsonValueKind.Null,
+                    "OrdinarySplitTimingOptInIsNullAndLegacySampleUnchanged");
                 double total = sampleRoot.GetProperty("total_ms").GetDouble();
                 double intervals = sampleRoot.GetProperty("intervals").EnumerateObject().Sum(x => x.Value.GetDouble());
                 Check(Math.Abs(intervals - total) < 1, "ActualUiIntervalsAccountForMeasuredWindow");
@@ -84,13 +87,15 @@ internal static class NtfsProductTimingTests
                     }
                     StorageMetrics.Calculate(root, token);
                     return new(root, TimeSpan.Zero, 0, []) { Source = new(DateTimeOffset.UtcNow, 0) };
-                });
+                }, includeDelivery: true);
                 Console.SetOut(original);
                 Check(fastCalls == 1, "test-only fast mode performs one selected scan without fallback");
                 string text = output.ToString();
                 Check(!text.Contains(directory) && !text.Contains("synthetic-"), "both fast modes keep names and scope out of public timing output");
                 var sampleLine = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Single(x => x.Contains("\"kind\":\"sample\""));
                 using var sample = JsonDocument.Parse(sampleLine);
+                Check(sample.RootElement.GetProperty("delivery_timing").ValueKind == JsonValueKind.Null,
+                    "InjectedFastWithoutWorkerNeverInventsDeliveryDurations");
                 Check(sample.RootElement.GetProperty("mode").GetString() == mode.ToString() &&
                     sample.RootElement.GetProperty("launch_wait_includes_consent_and_startup").GetBoolean() &&
                     sample.RootElement.GetProperty("cleanup_transfer_decode_combined").GetBoolean() &&

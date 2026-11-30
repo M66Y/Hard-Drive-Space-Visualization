@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using DiskAtlas.NtfsPrototype;
@@ -20,6 +21,10 @@ internal sealed record FastScanWireEvent(FastScanWireEventKind Kind, FastScanWir
     ScanProgress? Progress = null, FastScanWireResult? Result = null,
     FastScanWireError? Error = null, bool CleanupConfirmed = false, FastScanFailureContext? Context = null,
     NtfsScanDiagnosticReport? Diagnostics = null);
+#if ASUKALENS_TEST_HOST
+internal sealed record FastScanDeliveryTiming(double SnapshotCleanupMs, double WriterPreflightMs,
+    double WriterWriteMs, double ReceiverFrameReadMs, double ReceiverDecodeMs);
+#endif
 internal sealed class FastScanWireException : IOException
 {
     internal FastScanWireException() : base("NTFS 快速扫描通信数据无效。") { }
@@ -36,7 +41,27 @@ internal static partial class FastScanWire
     private const uint Magic = 0x314C5341;
     private const ushort Version = 3;
     private static readonly UnicodeEncoding TextEncoding = new(false, false, true);
-    internal enum Frame : ushort { Request = 1, Status, Progress, TreeBegin, Node, Done, Failure, Exclusion, Diagnostics }
+    internal enum Frame : ushort { Request = 1, Status, Progress, TreeBegin, Node, Done, Failure, Exclusion, Diagnostics
+#if ASUKALENS_TEST_HOST
+        , DeliveryTiming
+#endif
+    }
+#if ASUKALENS_TEST_HOST
+    internal static void WriteDeliveryTiming(Stream stream, double cleanup, double preflight, double write, CancellationToken token)
+    {
+        ValidateDuration(cleanup); ValidateDuration(preflight); ValidateDuration(write);
+        Write(stream, Frame.DeliveryTiming, writer =>
+        { writer.Write(cleanup); writer.Write(preflight); writer.Write(write); }, token);
+    }
+    internal static (double Cleanup, double Preflight, double Write) ReadDeliveryTiming(byte[] payload) =>
+        Parse(payload, reader =>
+        {
+            double cleanup = reader.ReadDouble(), preflight = reader.ReadDouble(), write = reader.ReadDouble();
+            ValidateDuration(cleanup); ValidateDuration(preflight); ValidateDuration(write);
+            return (cleanup, preflight, write);
+        });
+    private static void ValidateDuration(double value) => Require(double.IsFinite(value) && value >= 0 && value <= TimeSpan.FromMinutes(12).TotalMilliseconds);
+#endif
     internal static void WriteDiagnostics(Stream stream, NtfsScanDiagnosticReport report, CancellationToken token) =>
         Write(stream, Frame.Diagnostics, writer => NtfsScanDiagnosticReport.Write(writer, report), token);
     internal sealed record Node(int Index, int Parent, bool Directory, string Name, FileStorageInfo Storage, DateTime Modified, bool Incomplete = false);
@@ -167,14 +192,26 @@ internal static partial class FastScanWire
         }, token);
     }
     internal static void WriteResult(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token = default,
-        long excludedCount = 0, IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
+        long excludedCount = 0, IReadOnlyList<NtfsReparseBoundary>? boundaries = null
+#if ASUKALENS_TEST_HOST
+        , Action? beforeFirstFrame = null
+#endif
+        )
     {
-        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, false); }
+        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, false
+#if ASUKALENS_TEST_HOST
+            , beforeFirstFrame
+#endif
+            ); }
         catch (FastScanWireException) { token.ThrowIfCancellationRequested(); throw; }
         catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
     }
     private static void WriteResultCore(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token,
-        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries, bool compactPreflight)
+        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries, bool compactPreflight
+#if ASUKALENS_TEST_HOST
+        , Action? beforeFirstFrame = null
+#endif
+        )
     {
         token.ThrowIfCancellationRequested(); Require(root != null && root.IsDirectory && root.Parent == null && root.UnknownAllocationFiles == 0);
         int exclusionDetails = boundaries?.Count ?? 0;
@@ -207,7 +244,14 @@ internal static partial class FastScanWire
         long bytes = 12 + 4 + 6 * 8 + 8 + 4;
         foreach (var node in nodes) bytes = checked(bytes + 12 + 4 + 4 + 1 + 4 + node.Name.Length * 2L + 24 + 16 + 4 + 8);
         foreach (var boundary in exclusions) bytes = checked(bytes + 12 + 4 + 24 + 4 + boundary.Name.Length * 2L + 1);
-        Require(bytes + 17 <= MaximumWireBytes);
+        Require(bytes + 17
+#if ASUKALENS_TEST_HOST
+            + (beforeFirstFrame == null ? 0 : 36)
+#endif
+            <= MaximumWireBytes);
+#if ASUKALENS_TEST_HOST
+        beforeFirstFrame?.Invoke();
+#endif
         Write(stream, Frame.TreeBegin, writer =>
         {
             writer.Write(expected.Nodes); writer.Write(expected.Files); writer.Write(expected.Directories); writer.Write(expected.Logical);
@@ -491,13 +535,52 @@ internal sealed class FastScanWireReader
     private readonly Stream stream; private readonly string root; private long bytes; private bool terminal;
     private readonly bool acceptDiagnostics;
     private bool diagnosticsReceived;
+#if ASUKALENS_TEST_HOST
+    private readonly bool measureDelivery;
+    private long resultStarted, frameReadTicks;
+    private double receiverReadMs, receiverDecodeMs;
+    private bool resultCompleted, timingReceived;
+    internal FastScanWireReader(Stream stream, string expectedRoot, bool acceptDiagnostics = false, bool measureDelivery = false)
+#else
     internal FastScanWireReader(Stream stream, string expectedRoot, bool acceptDiagnostics = false)
-    { this.stream = stream; root = FastScanWire.NormalizeRoot(expectedRoot); this.acceptDiagnostics = acceptDiagnostics; }
+#endif
+    {
+        this.stream = stream; root = FastScanWire.NormalizeRoot(expectedRoot); this.acceptDiagnostics = acceptDiagnostics;
+#if ASUKALENS_TEST_HOST
+        this.measureDelivery = measureDelivery;
+#endif
+    }
+#if ASUKALENS_TEST_HOST
+    private (FastScanWire.Frame Kind, byte[] Payload) ReadResultFrame(CancellationToken token)
+    {
+        long started = Stopwatch.GetTimestamp();
+        var frame = FastScanWire.Read(stream, ref bytes, token);
+        frameReadTicks += Stopwatch.GetTimestamp() - started;
+        return frame;
+    }
+    internal FastScanDeliveryTiming ReadDeliveryTiming(CancellationToken token)
+    {
+        FastScanWire.Require(measureDelivery && terminal && resultCompleted && !timingReceived);
+        var frame = FastScanWire.Read(stream, ref bytes, token);
+        FastScanWire.Require(frame.Kind == FastScanWire.Frame.DeliveryTiming);
+        var worker = FastScanWire.ReadDeliveryTiming(frame.Payload);
+        // The test trailer is the final frame. A second trailer or any other
+        // trailing byte would make this run unsuitable as timing evidence.
+        var extra = new byte[1];
+        int read = stream.ReadAsync(extra, token).AsTask().GetAwaiter().GetResult();
+        FastScanWire.Require(read == 0);
+        timingReceived = true;
+        return new(worker.Cleanup, worker.Preflight, worker.Write, receiverReadMs, receiverDecodeMs);
+    }
+#endif
     internal FastScanWireEvent Read(CancellationToken token = default)
     {
         FastScanWire.Require(!terminal);
         try
         {
+#if ASUKALENS_TEST_HOST
+            long initialReadStarted = measureDelivery ? Stopwatch.GetTimestamp() : 0;
+#endif
             var frame = FastScanWire.Read(stream, ref bytes, token);
             if (frame.Kind == FastScanWire.Frame.Diagnostics)
             {
@@ -534,10 +617,23 @@ internal sealed class FastScanWireReader
             }
             FastScanWire.Require(frame.Kind == FastScanWire.Frame.TreeBegin);
             FastScanWire.Require(!acceptDiagnostics || diagnosticsReceived);
+#if ASUKALENS_TEST_HOST
+            if (measureDelivery)
+            {
+                resultStarted = initialReadStarted;
+                frameReadTicks = Stopwatch.GetTimestamp() - initialReadStarted;
+            }
+#endif
             var header = FastScanWire.Parse(frame.Payload, FastScanWire.ReadHeader); var builder = new FastScanWire.TreeBuilder(root, header);
             for (int i = 0; i < header.Nodes;)
             {
-                token.ThrowIfCancellationRequested(); frame = FastScanWire.Read(stream, ref bytes, token); FastScanWire.Require(frame.Kind == FastScanWire.Frame.Node);
+                token.ThrowIfCancellationRequested();
+#if ASUKALENS_TEST_HOST
+                frame = measureDelivery ? ReadResultFrame(token) : FastScanWire.Read(stream, ref bytes, token);
+#else
+                frame = FastScanWire.Read(stream, ref bytes, token);
+#endif
+                FastScanWire.Require(frame.Kind == FastScanWire.Frame.Node);
                 int count = FastScanWire.Parse(frame.Payload, reader =>
                 {
                     int count = reader.ReadInt32(); FastScanWire.Require(count is >= 1 and <= 64 && count <= header.Nodes - i);
@@ -547,7 +643,13 @@ internal sealed class FastScanWireReader
             }
             for (int i = 0; i < header.ExclusionDetails;)
             {
-                token.ThrowIfCancellationRequested(); frame = FastScanWire.Read(stream, ref bytes, token); FastScanWire.Require(frame.Kind == FastScanWire.Frame.Exclusion);
+                token.ThrowIfCancellationRequested();
+#if ASUKALENS_TEST_HOST
+                frame = measureDelivery ? ReadResultFrame(token) : FastScanWire.Read(stream, ref bytes, token);
+#else
+                frame = FastScanWire.Read(stream, ref bytes, token);
+#endif
+                FastScanWire.Require(frame.Kind == FastScanWire.Frame.Exclusion);
                 int count = FastScanWire.Parse(frame.Payload, reader =>
                 {
                     int count = reader.ReadInt32(); FastScanWire.Require(count is >= 1 and <= 64 && count <= header.ExclusionDetails - i);
@@ -555,8 +657,23 @@ internal sealed class FastScanWireReader
                     return count;
                 }); i += count;
             }
-            frame = FastScanWire.Read(stream, ref bytes, token); FastScanWire.Require(frame.Kind == FastScanWire.Frame.Done);
+            #if ASUKALENS_TEST_HOST
+            frame = measureDelivery ? ReadResultFrame(token) : FastScanWire.Read(stream, ref bytes, token);
+            #else
+            frame = FastScanWire.Read(stream, ref bytes, token);
+            #endif
+            FastScanWire.Require(frame.Kind == FastScanWire.Frame.Done);
             var completed = FastScanWire.Parse(frame.Payload, reader => builder.Complete(reader.ReadInt32(), FastScanWire.Boolean(reader), token));
+#if ASUKALENS_TEST_HOST
+            if (measureDelivery)
+            {
+                long elapsed = Stopwatch.GetTimestamp() - resultStarted;
+                FastScanWire.Require(elapsed >= frameReadTicks && frameReadTicks >= 0);
+                receiverReadMs = TimeSpan.FromSeconds((double)frameReadTicks / Stopwatch.Frequency).TotalMilliseconds;
+                receiverDecodeMs = TimeSpan.FromSeconds((double)(elapsed - frameReadTicks) / Stopwatch.Frequency).TotalMilliseconds;
+                resultCompleted = true;
+            }
+#endif
             terminal = true; return new(FastScanWireEventKind.Completed, Result: completed, CleanupConfirmed: true);
         }
         catch (FastScanWireException) { terminal = true; token.ThrowIfCancellationRequested(); throw; }

@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C93 测试专用交付分段计时
+
+改动分段计时、测试尾帧或六轮安全摘要时，构建应用和测试项目，运行 `--fast-scan-delivery-timing-tests`、`--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及新旧六轮 PowerShell 报告测试。合成测试需拒绝缺失、重复、损坏或越界尾帧，不得把无助手的注入样本写成真实清理耗时。正式软件与旧 FO/FOOF 入口不启用新尾帧；任何 VHD/VSS/raw 实测另定当轮范围。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)
+
 ## C91 紧凑候选完整计时工具
 
 更改测试专用 F/C 路由或六轮包装器时，构建应用及测试项目，运行 `--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及 `tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1`、`tests/NtfsCompactProductTimingProgress.Tests.ps1` 和旧 `tests/NtfsProductTimingFixtureEvidence.Tests.ps1`。合成和自建小目录不创建 VHD/VSS；真实测试盘、快照、raw 与提权须另按当轮批准范围运行。验证正式程序不含紧凑候选入口，结果指纹一致且错误/清理未知不追加轮次。详见[计时工具](ntfs-product-timing.md)。

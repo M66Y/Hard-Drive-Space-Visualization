@@ -12,6 +12,28 @@ function Assert-CompactTimingFlag($Value, [bool]$Expected) {
     if ($Value -isnot [bool] -or $Value -ne $Expected) { throw 'invalid' }
 }
 
+# Test-only delivery measurements are checked before the sample is projected
+# into the unchanged FO/FOOF evidence parser. The five phases are not summed:
+# receiving a frame can overlap the helper's write of that same frame.
+function ConvertTo-CompactTimingDelivery($Value, [string]$Mode, $Total) {
+    if ($null -eq $Value) { return $null }
+    if ($Mode -ceq 'O' -or ($Total -isnot [int] -and $Total -isnot [long] -and
+        $Total -isnot [double]) -or -not [double]::IsFinite([double]$Total) -or
+        $Total -lt 0 -or $Total -gt 780000) { throw 'invalid' }
+    $fields = @('snapshot_cleanup_ms','writer_preflight_ms','writer_write_ms',
+        'receiver_frame_read_ms','receiver_decode_ms')
+    Assert-CompactTimingFields $Value $fields
+    $safe = [ordered]@{}
+    foreach ($field in $fields) {
+        $duration = $Value[$field]
+        if (($duration -isnot [int] -and $duration -isnot [long] -and $duration -isnot [double]) -or
+            -not [double]::IsFinite([double]$duration) -or $duration -lt 0 -or
+            $duration -gt $Total + 1) { throw 'invalid' }
+        $safe[$field] = [double]$duration
+    }
+    return $safe
+}
+
 function Assert-CompactTimingNextStage([string]$Stage, [string]$Mode, $Stages) {
     $bridge = @('Bridge_LaunchStarting','Bridge_LaunchReturned','Bridge_Connected','Bridge_ResultDecoded')
     $fast = @('Fast_Preparing','Fast_Snapshot','Fast_Discovering','Fast_Reading','Fast_Supplementing',
@@ -105,7 +127,10 @@ function ConvertTo-CompactTimingLegacyRun([object[]]$Rows) {
     $copy = [Collections.Generic.List[object]]::new()
     foreach ($row in $Rows) {
         $clone = [ordered]@{}
-        foreach ($key in $row.Keys) { $clone[$key] = $row[$key] }
+        foreach ($key in $row.Keys) {
+            if ($row.kind -ceq 'sample' -and $key -ceq 'delivery_timing') { continue }
+            $clone[$key] = $row[$key]
+        }
         if ($clone.mode -ceq 'C') { $clone.mode = 'F' }
         $copy.Add($clone)
     }
@@ -159,6 +184,7 @@ function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int
         $pending = [Collections.Generic.List[object]]::new()
         $pendingStages = [Collections.Generic.List[string]]::new()
         $samples = [Collections.Generic.List[object]]::new()
+        $deliveryFormat = $null
         $comparisonCount = 0
         $lastEqual = $true
         $terminal = $null
@@ -192,8 +218,15 @@ function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int
                 'sample' {
                     if ($row.revision -cne 'personal-ntfs-product-timing-v1' -or $null -eq $nextMode -or
                         $awaitingComparison -or $row.mode -isnot [string] -or $row.mode -cne $nextMode) { throw 'invalid' }
+                    $hasDelivery = @($row.Keys) -ccontains 'delivery_timing'
+                    if ($null -eq $deliveryFormat) { $deliveryFormat = $hasDelivery }
+                    elseif ($deliveryFormat -ne $hasDelivery) { throw 'invalid' }
+                    $delivery = if ($hasDelivery) {
+                        ConvertTo-CompactTimingDelivery $row.delivery_timing $nextMode $row.total_ms
+                    } else { $null }
                     $pending.Add($row)
                     $run = Assert-CompactTimingRun $pending.ToArray() $nextMode $firstFastRows $ordinaryAnchor
+                    if ($hasDelivery) { $run.sample['delivery_timing'] = $delivery }
                     $samples.Add([ordered]@{mode=$nextMode;sample=$run.sample})
                     if ($null -eq $firstFastRows) { $firstFastRows = $run.normalized }
                     $pending.Clear()

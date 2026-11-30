@@ -20,6 +20,8 @@ internal static class FastScanBridge
     internal const string DetailedTimingWorkerArgument = "--ntfs-detailed-timing-worker";
 #if ASUKALENS_TEST_HOST
     internal const string CompactTimingWorkerArgument = "--ntfs-compact-timing-worker";
+    internal const string SplitTimingWorkerArgument = "--ntfs-split-timing-worker";
+    internal const string CompactSplitTimingWorkerArgument = "--ntfs-compact-split-timing-worker";
 #endif
     private const string PipePrefix = "AsukaLens.Ntfs.";
     private const byte CancelCommand = 0x43;
@@ -30,25 +32,34 @@ internal static class FastScanBridge
 
     internal static ScanResult ScanForTiming(string path, IProgress<ScanProgress>? progress, CancellationToken token,
         Action<FastScanWireStage>? observeStage = null, Action<FastScanTimingPoint, Process?>? observeTiming = null,
-        Action<NtfsScanDiagnosticReport>? observeDetails = null)
+        Action<NtfsScanDiagnosticReport>? observeDetails = null
+#if ASUKALENS_TEST_HOST
+        , Action<FastScanDeliveryTiming>? observeDelivery = null
+#endif
+        )
     {
         if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
             throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
-        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails);
+        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails
+#if ASUKALENS_TEST_HOST
+            , observeDelivery: observeDelivery
+#endif
+            );
     }
 
 #if ASUKALENS_TEST_HOST
     internal static ScanResult ScanCompactForTiming(string path, IProgress<ScanProgress>? progress, CancellationToken token,
         Action<FastScanWireStage>? observeStage = null, Action<FastScanTimingPoint, Process?>? observeTiming = null,
-        Action<NtfsScanDiagnosticReport>? observeDetails = null)
+        Action<NtfsScanDiagnosticReport>? observeDetails = null, Action<FastScanDeliveryTiming>? observeDelivery = null)
     {
         if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
             throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
-        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails, compactCandidate: true);
+        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails,
+            compactCandidate: true, observeDelivery: observeDelivery);
     }
 #endif
 
@@ -57,9 +68,17 @@ internal static class FastScanBridge
 
     private static ScanResult ScanCore(string path, IProgress<ScanProgress>? progress, CancellationToken token, bool timing,
         Action<FastScanWireStage>? observeStage, Action<FastScanTimingPoint, Process?>? observeTiming,
-        Action<NtfsScanDiagnosticReport>? observeDetails, bool compactCandidate = false)
+        Action<NtfsScanDiagnosticReport>? observeDetails, bool compactCandidate = false
+#if ASUKALENS_TEST_HOST
+        , Action<FastScanDeliveryTiming>? observeDelivery = null
+#endif
+        )
     {
         token.ThrowIfCancellationRequested();
+#if ASUKALENS_TEST_HOST
+        if (observeDetails != null && observeDelivery != null)
+            throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
+#endif
         if (Volatile.Read(ref cleanupUnconfirmed) != 0)
             throw new FastScanUnavailableException(FastScanWireError.CleanupUnconfirmed, false);
         try { path = FastScanWire.NormalizeRoot(path); }
@@ -86,7 +105,8 @@ internal static class FastScanBridge
             progress?.Report(new(0, 0, 0, "等待管理员授权", ScanPhase.Preparing, Message: "仅本次快扫使用短时管理员助手。"));
             var start = new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
 #if ASUKALENS_TEST_HOST
-            start.ArgumentList.Add(TimingWorkerVerb(timing, observeDetails != null, compactCandidate));
+            start.ArgumentList.Add(TimingWorkerVerb(timing, observeDetails != null, compactCandidate,
+                observeDelivery != null));
 #else
             start.ArgumentList.Add(observeDetails != null ? DetailedTimingWorkerArgument : timing ? TimingWorkerArgument : WorkerArgument);
 #endif
@@ -140,7 +160,11 @@ internal static class FastScanBridge
             {
                 ThreadPool.QueueUserWorkItem(_ => { try { server.WriteByte(CancelCommand); server.Flush(); } catch { } });
             });
-            var reader = new FastScanWireReader(server, path, acceptDiagnostics: observeDetails != null);
+            var reader = new FastScanWireReader(server, path, acceptDiagnostics: observeDetails != null
+#if ASUKALENS_TEST_HOST
+                , measureDelivery: observeDelivery != null
+#endif
+                );
             NtfsScanDiagnosticReport? details = null;
             while (true)
             {
@@ -162,6 +186,15 @@ internal static class FastScanBridge
                 {
                     terminalCleanupConfirmed = true;
                     token.ThrowIfCancellationRequested();
+#if ASUKALENS_TEST_HOST
+                    if (observeDelivery != null)
+                    {
+                        using var trailerDeadline = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+                        trailerDeadline.CancelAfter(TimeSpan.FromSeconds(30));
+                        var delivery = reader.ReadDeliveryTiming(trailerDeadline.Token);
+                        observeDelivery?.Invoke(delivery);
+                    }
+#endif
                     if (timing) observeTiming?.Invoke(FastScanTimingPoint.ResultDecoded, child);
                     if (details != null) observeDetails?.Invoke(details);
                     return FromWireResult(result, timer.Elapsed);
@@ -226,9 +259,21 @@ internal static class FastScanBridge
     internal static bool IsDetailedTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == DetailedTimingWorkerArgument;
 
 #if ASUKALENS_TEST_HOST
-    internal static string TimingWorkerVerb(bool timing, bool details, bool compactCandidate) =>
+    internal static string TimingWorkerVerb(bool timing, bool details, bool compactCandidate, bool splitDelivery = false) =>
+        splitDelivery ? compactCandidate ? CompactSplitTimingWorkerArgument : SplitTimingWorkerArgument :
         compactCandidate ? CompactTimingWorkerArgument : details ? DetailedTimingWorkerArgument :
         timing ? TimingWorkerArgument : WorkerArgument;
+
+    internal static bool IsSplitTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == SplitTimingWorkerArgument;
+    internal static bool IsCompactSplitTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == CompactSplitTimingWorkerArgument;
+    internal static int RunSplitTimingWorker(string[] args, bool compactCandidate)
+    {
+        string expected = compactCandidate ? CompactSplitTimingWorkerArgument : SplitTimingWorkerArgument;
+        if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name) ||
+            args.Length != 4 || args[0] != expected) return 2;
+        string[] invocation = args.ToArray(); invocation[0] = WorkerArgument;
+        return RunWorker(invocation, compactCandidate: compactCandidate, collectDeliveryTiming: true);
+    }
 
     internal static bool IsCompactTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == CompactTimingWorkerArgument;
 
@@ -259,21 +304,23 @@ internal static class FastScanBridge
 
     internal static int RunWorker(string[] args,
         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation = null,
-        bool collectDiagnostics = false, bool compactCandidate = false)
+        bool collectDiagnostics = false, bool compactCandidate = false, bool collectDeliveryTiming = false)
     {
         if (args.Length != 4 || args[0] != WorkerArgument || !ValidPipeName(args[1]) || !int.TryParse(args[2], out int parentId) || parentId <= 0 ||
             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0) return 2;
         int exit = 2;
         if (collectDiagnostics && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
         if (compactCandidate && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
-        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics, compactCandidate));
+        if (collectDeliveryTiming && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
+        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics,
+            compactCandidate, collectDeliveryTiming));
         thread.SetApartmentState(ApartmentState.MTA); thread.Start(); thread.Join();
         return exit;
     }
 
     private static int WorkerCore(string pipeName, int parentId, long parentTicks,
         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation, bool collectDiagnostics,
-        bool compactCandidate)
+        bool compactCandidate, bool collectDeliveryTiming)
     {
         try
         {
@@ -299,19 +346,46 @@ internal static class FastScanBridge
             try
             {
                 var diagnostics = collectDiagnostics ? new NtfsScanDiagnostics() : null;
+#if ASUKALENS_TEST_HOST
+                double? cleanupMs = null;
+                var result = NtfsPersonalScan.Run(root, stage => FastScanWire.WriteStatus(pipe, stage, linked.Token), linked.Token,
+                    beforeCleanupValidation, diagnostics, collectDeliveryTiming ? ms => cleanupMs = ms : null);
+#else
                 var result = NtfsPersonalScan.Run(root, stage => FastScanWire.WriteStatus(pipe, stage, linked.Token), linked.Token, beforeCleanupValidation, diagnostics);
+#endif
                 sourceClosed = true;
                 // The scan method returns only after confirmed source cleanup.
                 if (diagnostics != null) FastScanWire.WriteDiagnostics(pipe, diagnostics.Snapshot(), CancellationToken.None);
 #if ASUKALENS_TEST_HOST
+                long writerStarted = collectDeliveryTiming ? Stopwatch.GetTimestamp() : 0;
+                double? preflightMs = null;
+                Action? markFirstFrame = collectDeliveryTiming ? () => preflightMs = Stopwatch.GetElapsedTime(writerStarted).TotalMilliseconds : null;
+#endif
+#if ASUKALENS_TEST_HOST
                 if (compactCandidate)
                     FastScanWire.WriteResultCompactCandidate(pipe, result.Root, result.Elapsed, result.CapturedAt,
-                        CancellationToken.None, result.ExcludedReparseEntries, result.Exclusions);
+                        CancellationToken.None, result.ExcludedReparseEntries, result.Exclusions, markFirstFrame);
                 else
 #endif
                     FastScanWire.WriteResult(pipe, result.Root, result.Elapsed, result.CapturedAt, CancellationToken.None,
-                        result.ExcludedReparseEntries, result.Exclusions);
-                pipe.Flush(); return 0;
+                        result.ExcludedReparseEntries, result.Exclusions
+#if ASUKALENS_TEST_HOST
+                        , markFirstFrame
+#endif
+                        );
+                pipe.Flush();
+#if ASUKALENS_TEST_HOST
+                if (collectDeliveryTiming)
+                {
+                    FastScanWire.Require(cleanupMs.HasValue && preflightMs.HasValue);
+                    double totalWriterMs = Stopwatch.GetElapsedTime(writerStarted).TotalMilliseconds;
+                    FastScanWire.Require(totalWriterMs >= preflightMs.Value);
+                    FastScanWire.WriteDeliveryTiming(pipe, cleanupMs.Value, preflightMs.Value,
+                        totalWriterMs - preflightMs.Value, CancellationToken.None);
+                    pipe.Flush();
+                }
+#endif
+                return 0;
             }
             catch (FastScanUnavailableException ex)
             {

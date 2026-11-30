@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DiskAtlas.NtfsPrototype;
 
 namespace DiskAtlas;
@@ -18,7 +19,7 @@ internal static partial class NtfsPersonalTimingDriver
     internal static bool ValidCompactUiInvocation(string[] args) => args.Length == 1 && args[0] == CompactUiArgument;
     internal static NtfsTimingFingerprint RunVisibleOne(string scope, char mode, CancellationToken cancellation, Action<string> observed,
         Func<string, IProgress<ScanProgress>, CancellationToken, LiveScanSession, ScanResult>? ordinary = null, bool includeDetails = false,
-        Func<string, IProgress<ScanProgress>?, CancellationToken, ScanResult>? testFast = null)
+        Func<string, IProgress<ScanProgress>?, CancellationToken, ScanResult>? testFast = null, bool includeDelivery = false)
     {
         if (mode is not ('F' or 'C' or 'O')) throw new InvalidDataException("TimingMode");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -40,6 +41,7 @@ internal static partial class NtfsPersonalTimingDriver
                 var clock = new Stopwatch(); var timeline = new NtfsTimingTimeline(() => clock.Elapsed.TotalMilliseconds);
                 object? helper = null;
                 FastMeasurement? fast = null; double? coordinatorDone = null, firstPreview = null;
+                FastScanDeliveryTiming? delivery = null;
                 void Stage(string value)
                 {
                     bool changed = timeline.Mark(value); observed(value);
@@ -62,7 +64,8 @@ internal static partial class NtfsPersonalTimingDriver
                                 try
                                 {
                                 Func<string, IProgress<ScanProgress>?, CancellationToken, Action<FastScanWireStage>?,
-                                    Action<FastScanTimingPoint, Process?>?, Action<NtfsScanDiagnosticReport>?, ScanResult> scanMethod =
+                                    Action<FastScanTimingPoint, Process?>?, Action<NtfsScanDiagnosticReport>?,
+                                    Action<FastScanDeliveryTiming>?, ScanResult> scanMethod =
                                     mode == 'C' ? FastScanBridge.ScanCompactForTiming : FastScanBridge.ScanForTiming;
                                 fast = MeasureFast(path, linked.Token, (selected, _, cancel) => testFast != null
                                     ? testFast(selected, progress, cancel)
@@ -73,12 +76,15 @@ internal static partial class NtfsPersonalTimingDriver
                                         { helperProbe = new NtfsTimingResources(process); helperProbe.Start(); }
                                         if (point == FastScanTimingPoint.ResultDecoded && helperProbe != null)
                                         { helperProbe.Stop(); helper = helperProbe.Result; }
-                                    }, includeDetails ? report => diagnosticReport = report : null));
+                                    }, includeDetails ? report => diagnosticReport = report : null,
+                                    includeDelivery ? report => delivery = report : null));
                                 }
                                 finally { helperProbe?.Dispose(); }
                                 result = fast.Result;
                                 if (result.Source == null || result.FastScanFallback != null || result.Checkpoint != null)
                                     throw new InvalidDataException("TimingFastContract");
+                                if (includeDelivery && testFast == null && delivery == null)
+                                    throw new InvalidDataException("TimingDeliveryMissing");
                             }
                             else
                             {
@@ -148,6 +154,19 @@ internal static partial class NtfsPersonalTimingDriver
                             physical_io_measured = false, resource_sample_interval_ms = 250, gc_between_runs = true,
                             compact_diagnostics_retained_between_runs = true
                         };
+                        if (includeDelivery)
+                        {
+                            var diagnosticSample = JsonSerializer.SerializeToNode(sample)!.AsObject();
+                            diagnosticSample["delivery_timing"] = delivery == null ? null : JsonSerializer.SerializeToNode(new
+                            {
+                                snapshot_cleanup_ms = delivery.SnapshotCleanupMs,
+                                writer_preflight_ms = delivery.WriterPreflightMs,
+                                writer_write_ms = delivery.WriterWriteMs,
+                                receiver_frame_read_ms = delivery.ReceiverFrameReadMs,
+                                receiver_decode_ms = delivery.ReceiverDecodeMs
+                            });
+                            sample = diagnosticSample;
+                        }
                     }
                     catch (Exception error) { failure ??= ExceptionDispatchInfo.Capture(error); }
                     finally { done = true; form.Close(); }

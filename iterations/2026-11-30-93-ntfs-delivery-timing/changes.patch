@@ -1,0 +1,1090 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 250baa2..db6daf3 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C93：交付阶段独立计时仅测试可选（2026-11-30）
++
++基线 `cf6ffae`，用户已确认本轮只开发测试专用分段计时并先做合成验证；未授权新的 VHD/VSS、个人卷或原始页实测。六轮 F/C/O 主窗工具可选独立助手动词，在原结果校验后要求固定数字尾帧及流结束；助手测来源清理、写入前预验、写帧，接收端测帧读取与解码。旧 FO/FOOF、正式软件与默认 writer 不变。合成协议 92 项（含本机合成管道关闭时序）、六轮报告 60 项、旧报告 174 项、个人计时 71 项、主窗自建目录 46 项及相关构建/桥接/协调/协议检查通过；最终提交推送以 Git 实查为准。没有新的真实分段数值，不能改变 C92 不采纳 C 的结论。下一步先审是否值得新的隔离盘复测；建盘、快照和 raw 范围须另行确认。C57/DIB 当前 DPI 专项仍单列。
++
+ ## 当前 C92：隔离盘 F/C/O 六轮可比，候选暂不采纳（2026-11-30）
+ 
+ 基线 `752b552`。用户仅批准本轮一枚新建并格式化的 1 GiB VHD、十万合成文件、`FCOOCF` 六轮、最多四次短时 VSS 和约定的逐次 raw/目录上限。六轮完成、五次相邻指纹一致、四次快照清理确认，镜像已卸载删除；未读个人卷。C 两次总时长短于相邻 F，但权限等待、首次快照及混合清理/传输阶段波动，无法归因稳定收益；O 两次均快于所有 F/C。正式软件仍旧 writer，未打包。逐轮脱敏数字只在忽略的本机摘要，公开布尔与哈希见 `iterations/2026-11-30-92-ntfs-compact-live-comparison/`。本轮文档归档的提交推送状态以 Git 实查为准。下一步先审测试专用写入分段计时方案，新一轮卷/VSS许可不继承；C57/DIB专项仍单列。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index f64fe73..ec6318c 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C93 分段计时工具之后（2026-11-30）
++
++[C93 工具](../iterations/2026-11-30-93-ntfs-delivery-timing/README.md)已在测试程序集拆开清理、预验、写入、接收和解码，并通过合成合同；它没有生成新的真实 VSS 耗时。先审这五段在 C92 相同十万文件规模上能回答什么，再决定是否另建隔离盘复测。若复测，需明确新的 VHD/VSS/raw 读取和清理范围；比较仍以 F/C/O 完整主窗总时长、相邻结果指纹和快照清理确认作门槛，分段时间不可相加或替代端到端结论。正式快扫保留旧 writer，紧凑候选仅测试可选；C57/DIB 当前 DPI 专项单独处理，不随本轮计时改变。
++
+ ## C92 可比实测后的下一步（2026-11-30）
+ 
+ [六轮隔离盘对照](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)已验证测试专用 C worker、主窗口 F/C/O 结果和四次快照清理。当前不切换产品默认：本组 C 的表面总耗时优势无法与权限、VSS 和缓存波动分离，普通扫描仍更快。建议下一项先做**测试专用的阶段拆分方案**，单独计量来源清理完成后的 writer 预验、实际写入和接收端解码，并审查额外计时帧的开销和隐私；先纯合成验证，再由用户决定是否值得另建隔离盘复测。驻留文件逐对象补查和权限启动的较大成本也应作为独立优化候选评审，不能由本轮小幅交付改善推断整盘快扫会领先。C57/DIB 当前 DPI 专项继续单列。新一轮 VHD/VSS/个人卷权限不继承。
+diff --git a/docs/ntfs-product-timing.md b/docs/ntfs-product-timing.md
+index 3b63366..ff6ed16 100644
+--- a/docs/ntfs-product-timing.md
++++ b/docs/ntfs-product-timing.md
+@@ -1,5 +1,21 @@
+ # NTFS 完整主窗计时工具
+ 
++## C93 测试专用交付阶段分段计时
++
++`DiskAtlas.Tests.exe --ntfs-compact-product-timing-ui` 的六轮 F/C/O 入口使用独立的测试助手动词；正式软件、旧 FO/FOOF 入口和默认快扫不发送分段计时帧。F/C 完整结果通过原校验后，测试接收器再要求一条固定长度、只含数字的计时帧及流结束，才将该轮交给主窗。缺失、重复、截断、非法数值或结果失败均不能生成成功计时。O 的 `delivery_timing` 为 `null`；测试注入的 F/C 若没有真实助手也为 `null`，不得冒充已测。
++
++| `delivery_timing` 字段 | 测量边界 |
++| --- | --- |
++| `snapshot_cleanup_ms` | 助手发出 `Cleanup` 后，执行来源 `Cleanup()` 和 `Dispose()` 的墙钟时间，包含本次 VSS 快照清理；并非只测系统删除快照调用。来源打开前失败无成功样本。 |
++| `writer_preflight_ms` | 清理确认及可选旧诊断发送后，到结果首个 `TreeBegin` 帧之前；包含树扁平化、F/C 各自预验和发送预算核对。 |
++| `writer_write_ms` | 从首帧前到 `Done` 写完及助手端 `Flush` 返回；包含编码、逐帧写入和管道背压，不能称为纯序列化。 |
++| `receiver_frame_read_ms` | 主进程读取 `TreeBegin`、`Node`、`Exclusion` 和 `Done` 帧所花墙钟时间之和，包含等助手写入的时间。 |
++| `receiver_decode_ms` | 同一结果读取窗口扣除上述帧读取调用后的解析、建树及校验墙钟时间；不是独立 CPU 时间。 |
++
++这些是不同进程的观察，其中写入与读取会重叠，**不能把五段相加**来解释总扫描时间。原客户端 `Fast_Cleanup` 仍是清理到解码完成的混合区间，`cleanup_transfer_decode_combined=true` 继续成立；新字段只帮助定位。结果计时帧与流结束检查的极小开销位于测试总时长内，不计入五个细项。报告仍不含路径、文件名、对象身份、原始页或异常文本，严格六轮解析器验证字段和数值上限，旧报告解析器不接受新字段。
++
++本轮只做纯合成协议及报告回归、自建小目录主窗检查。没有新建 VHD/VSS 或执行真实原始页扫描，因此没有真实的分段数值，也没有新的提速判断。[C93 归档](../iterations/2026-11-30-93-ntfs-delivery-timing/README.md)
++
+ ## C92 首次 F/C/O 隔离盘对照
+ 
+ 在一枚新建的 1 GiB 自有 NTFS 镜像内，十万合成文件按 `FCOOCF` 跑完六轮。五次相邻指纹比较通过，四次快照清理与镜像卸载删除确认。旧 F 和候选 C 都是真实 VSS/NTFS/主窗链路；本次 `C` 不再只是合成 writer 测试。两次 C 的端到端总时长均短于紧邻 F，但首次快照明显比后续慢，权限启动也有波动；当前没有独立的 writer 耗时，因此不把这组差额认定为候选的稳定收益。普通扫描两次均明显更快，产品默认不变。具体数值与资源样本只在忽略的本机摘要中保留；公开可比和清理结论见[C92 记录](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 00b7dae..591f04d 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C93 测试专用交付阶段计时已补齐，真实耗时待测（2026-11-30）
++
++六轮 F/C/O 主窗测试入口现可选用独立的分段计时助手，分别报告来源清理、结果发送前预验、逐帧写入、接收帧读取和结果解码。计时报告只包含五个有界数字；旧 FO/FOOF 报告格式和正式软件的快扫入口、界面、默认 writer 均不变。纯合成协议、严格报告、自建小目录和产品构建已通过，未创建 VHD/VSS，未读取个人卷。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时) · [C93 归档](../iterations/2026-11-30-93-ntfs-delivery-timing/README.md)
++
++这轮还没有取得新的真实快照清理或大目录分段耗时，因此不能重新解释 C92 的快慢差异，也不采纳紧凑候选为默认。下一步由用户决定是否值得再做一轮隔离盘实测；新的建盘、快照和原始页读取范围需要另行确认。
++
+ ## C92 隔离盘六轮真实计时可比，紧凑候选暂不采纳（2026-11-30）
+ 
+ 经本轮明确许可，新建一枚 1 GiB NTFS 隔离 VHD，在其中生成十万合成文件，按 `FCOOCF` 完成六轮真实主窗口计时：F 为旧快扫，C 为测试专用紧凑预验，O 为普通强制完整扫描。五次相邻指纹比较全部一致，覆盖范围、身份、文件大小、实际占用及排除项；四次短时快照清理确认，测试盘已卸载删除。无快扫回退，也未访问个人卷。[C92 归档](../iterations/2026-11-30-92-ntfs-compact-live-comparison/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 670a382..3d8eba4 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C93 测试专用交付分段计时
++
++改动分段计时、测试尾帧或六轮安全摘要时，构建应用和测试项目，运行 `--fast-scan-delivery-timing-tests`、`--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及新旧六轮 PowerShell 报告测试。合成测试需拒绝缺失、重复、损坏或越界尾帧，不得把无助手的注入样本写成真实清理耗时。正式软件与旧 FO/FOOF 入口不启用新尾帧；任何 VHD/VSS/raw 实测另定当轮范围。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)
++
+ ## C91 紧凑候选完整计时工具
+ 
+ 更改测试专用 F/C 路由或六轮包装器时，构建应用及测试项目，运行 `--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及 `tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1`、`tests/NtfsCompactProductTimingProgress.Tests.ps1` 和旧 `tests/NtfsProductTimingFixtureEvidence.Tests.ps1`。合成和自建小目录不创建 VHD/VSS；真实测试盘、快照、raw 与提权须另按当轮批准范围运行。验证正式程序不含紧凑候选入口，结果指纹一致且错误/清理未知不追加轮次。详见[计时工具](ntfs-product-timing.md)。
+diff --git a/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1 b/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
+index 0eb0c5a..f237bfc 100644
+--- a/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
++++ b/scripts/ntfs-prototype/CompactProductTimingFixtureEvidence.ps1
+@@ -12,6 +12,28 @@ function Assert-CompactTimingFlag($Value, [bool]$Expected) {
+     if ($Value -isnot [bool] -or $Value -ne $Expected) { throw 'invalid' }
+ }
+ 
++# Test-only delivery measurements are checked before the sample is projected
++# into the unchanged FO/FOOF evidence parser. The five phases are not summed:
++# receiving a frame can overlap the helper's write of that same frame.
++function ConvertTo-CompactTimingDelivery($Value, [string]$Mode, $Total) {
++    if ($null -eq $Value) { return $null }
++    if ($Mode -ceq 'O' -or ($Total -isnot [int] -and $Total -isnot [long] -and
++        $Total -isnot [double]) -or -not [double]::IsFinite([double]$Total) -or
++        $Total -lt 0 -or $Total -gt 780000) { throw 'invalid' }
++    $fields = @('snapshot_cleanup_ms','writer_preflight_ms','writer_write_ms',
++        'receiver_frame_read_ms','receiver_decode_ms')
++    Assert-CompactTimingFields $Value $fields
++    $safe = [ordered]@{}
++    foreach ($field in $fields) {
++        $duration = $Value[$field]
++        if (($duration -isnot [int] -and $duration -isnot [long] -and $duration -isnot [double]) -or
++            -not [double]::IsFinite([double]$duration) -or $duration -lt 0 -or
++            $duration -gt $Total + 1) { throw 'invalid' }
++        $safe[$field] = [double]$duration
++    }
++    return $safe
++}
++
+ function Assert-CompactTimingNextStage([string]$Stage, [string]$Mode, $Stages) {
+     $bridge = @('Bridge_LaunchStarting','Bridge_LaunchReturned','Bridge_Connected','Bridge_ResultDecoded')
+     $fast = @('Fast_Preparing','Fast_Snapshot','Fast_Discovering','Fast_Reading','Fast_Supplementing',
+@@ -105,7 +127,10 @@ function ConvertTo-CompactTimingLegacyRun([object[]]$Rows) {
+     $copy = [Collections.Generic.List[object]]::new()
+     foreach ($row in $Rows) {
+         $clone = [ordered]@{}
+-        foreach ($key in $row.Keys) { $clone[$key] = $row[$key] }
++        foreach ($key in $row.Keys) {
++            if ($row.kind -ceq 'sample' -and $key -ceq 'delivery_timing') { continue }
++            $clone[$key] = $row[$key]
++        }
+         if ($clone.mode -ceq 'C') { $clone.mode = 'F' }
+         $copy.Add($clone)
+     }
+@@ -159,6 +184,7 @@ function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int
+         $pending = [Collections.Generic.List[object]]::new()
+         $pendingStages = [Collections.Generic.List[string]]::new()
+         $samples = [Collections.Generic.List[object]]::new()
++        $deliveryFormat = $null
+         $comparisonCount = 0
+         $lastEqual = $true
+         $terminal = $null
+@@ -192,8 +218,15 @@ function ConvertTo-NtfsCompactProductTimingFixtureEvidence([string]$Report, [int
+                 'sample' {
+                     if ($row.revision -cne 'personal-ntfs-product-timing-v1' -or $null -eq $nextMode -or
+                         $awaitingComparison -or $row.mode -isnot [string] -or $row.mode -cne $nextMode) { throw 'invalid' }
++                    $hasDelivery = @($row.Keys) -ccontains 'delivery_timing'
++                    if ($null -eq $deliveryFormat) { $deliveryFormat = $hasDelivery }
++                    elseif ($deliveryFormat -ne $hasDelivery) { throw 'invalid' }
++                    $delivery = if ($hasDelivery) {
++                        ConvertTo-CompactTimingDelivery $row.delivery_timing $nextMode $row.total_ms
++                    } else { $null }
+                     $pending.Add($row)
+                     $run = Assert-CompactTimingRun $pending.ToArray() $nextMode $firstFastRows $ordinaryAnchor
++                    if ($hasDelivery) { $run.sample['delivery_timing'] = $delivery }
+                     $samples.Add([ordered]@{mode=$nextMode;sample=$run.sample})
+                     if ($null -eq $firstFastRows) { $firstFastRows = $run.normalized }
+                     $pending.Clear()
+diff --git a/src/Scanning/Ntfs/FastScanBridge.cs b/src/Scanning/Ntfs/FastScanBridge.cs
+index 0e4eaf4..a3b6e18 100644
+--- a/src/Scanning/Ntfs/FastScanBridge.cs
++++ b/src/Scanning/Ntfs/FastScanBridge.cs
+@@ -20,6 +20,8 @@ internal static class FastScanBridge
+     internal const string DetailedTimingWorkerArgument = "--ntfs-detailed-timing-worker";
+ #if ASUKALENS_TEST_HOST
+     internal const string CompactTimingWorkerArgument = "--ntfs-compact-timing-worker";
++    internal const string SplitTimingWorkerArgument = "--ntfs-split-timing-worker";
++    internal const string CompactSplitTimingWorkerArgument = "--ntfs-compact-split-timing-worker";
+ #endif
+     private const string PipePrefix = "AsukaLens.Ntfs.";
+     private const byte CancelCommand = 0x43;
+@@ -30,25 +32,34 @@ internal static class FastScanBridge
+ 
+     internal static ScanResult ScanForTiming(string path, IProgress<ScanProgress>? progress, CancellationToken token,
+         Action<FastScanWireStage>? observeStage = null, Action<FastScanTimingPoint, Process?>? observeTiming = null,
+-        Action<NtfsScanDiagnosticReport>? observeDetails = null)
++        Action<NtfsScanDiagnosticReport>? observeDetails = null
++#if ASUKALENS_TEST_HOST
++        , Action<FastScanDeliveryTiming>? observeDelivery = null
++#endif
++        )
+     {
+         if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
+             throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
+         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+         timeout.CancelAfter(TimeSpan.FromMinutes(10));
+-        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails);
++        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails
++#if ASUKALENS_TEST_HOST
++            , observeDelivery: observeDelivery
++#endif
++            );
+     }
+ 
+ #if ASUKALENS_TEST_HOST
+     internal static ScanResult ScanCompactForTiming(string path, IProgress<ScanProgress>? progress, CancellationToken token,
+         Action<FastScanWireStage>? observeStage = null, Action<FastScanTimingPoint, Process?>? observeTiming = null,
+-        Action<NtfsScanDiagnosticReport>? observeDetails = null)
++        Action<NtfsScanDiagnosticReport>? observeDetails = null, Action<FastScanDeliveryTiming>? observeDelivery = null)
+     {
+         if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name))
+             throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
+         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+         timeout.CancelAfter(TimeSpan.FromMinutes(10));
+-        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails, compactCandidate: true);
++        return ScanCore(path, progress, timeout.Token, true, observeStage, observeTiming, observeDetails,
++            compactCandidate: true, observeDelivery: observeDelivery);
+     }
+ #endif
+ 
+@@ -57,9 +68,17 @@ internal static class FastScanBridge
+ 
+     private static ScanResult ScanCore(string path, IProgress<ScanProgress>? progress, CancellationToken token, bool timing,
+         Action<FastScanWireStage>? observeStage, Action<FastScanTimingPoint, Process?>? observeTiming,
+-        Action<NtfsScanDiagnosticReport>? observeDetails, bool compactCandidate = false)
++        Action<NtfsScanDiagnosticReport>? observeDetails, bool compactCandidate = false
++#if ASUKALENS_TEST_HOST
++        , Action<FastScanDeliveryTiming>? observeDelivery = null
++#endif
++        )
+     {
+         token.ThrowIfCancellationRequested();
++#if ASUKALENS_TEST_HOST
++        if (observeDetails != null && observeDelivery != null)
++            throw new FastScanUnavailableException(FastScanWireError.Unsupported, true);
++#endif
+         if (Volatile.Read(ref cleanupUnconfirmed) != 0)
+             throw new FastScanUnavailableException(FastScanWireError.CleanupUnconfirmed, false);
+         try { path = FastScanWire.NormalizeRoot(path); }
+@@ -86,7 +105,8 @@ internal static class FastScanBridge
+             progress?.Report(new(0, 0, 0, "等待管理员授权", ScanPhase.Preparing, Message: "仅本次快扫使用短时管理员助手。"));
+             var start = new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+ #if ASUKALENS_TEST_HOST
+-            start.ArgumentList.Add(TimingWorkerVerb(timing, observeDetails != null, compactCandidate));
++            start.ArgumentList.Add(TimingWorkerVerb(timing, observeDetails != null, compactCandidate,
++                observeDelivery != null));
+ #else
+             start.ArgumentList.Add(observeDetails != null ? DetailedTimingWorkerArgument : timing ? TimingWorkerArgument : WorkerArgument);
+ #endif
+@@ -140,7 +160,11 @@ internal static class FastScanBridge
+             {
+                 ThreadPool.QueueUserWorkItem(_ => { try { server.WriteByte(CancelCommand); server.Flush(); } catch { } });
+             });
+-            var reader = new FastScanWireReader(server, path, acceptDiagnostics: observeDetails != null);
++            var reader = new FastScanWireReader(server, path, acceptDiagnostics: observeDetails != null
++#if ASUKALENS_TEST_HOST
++                , measureDelivery: observeDelivery != null
++#endif
++                );
+             NtfsScanDiagnosticReport? details = null;
+             while (true)
+             {
+@@ -162,6 +186,15 @@ internal static class FastScanBridge
+                 {
+                     terminalCleanupConfirmed = true;
+                     token.ThrowIfCancellationRequested();
++#if ASUKALENS_TEST_HOST
++                    if (observeDelivery != null)
++                    {
++                        using var trailerDeadline = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
++                        trailerDeadline.CancelAfter(TimeSpan.FromSeconds(30));
++                        var delivery = reader.ReadDeliveryTiming(trailerDeadline.Token);
++                        observeDelivery?.Invoke(delivery);
++                    }
++#endif
+                     if (timing) observeTiming?.Invoke(FastScanTimingPoint.ResultDecoded, child);
+                     if (details != null) observeDetails?.Invoke(details);
+                     return FromWireResult(result, timer.Elapsed);
+@@ -226,10 +259,22 @@ internal static class FastScanBridge
+     internal static bool IsDetailedTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == DetailedTimingWorkerArgument;
+ 
+ #if ASUKALENS_TEST_HOST
+-    internal static string TimingWorkerVerb(bool timing, bool details, bool compactCandidate) =>
++    internal static string TimingWorkerVerb(bool timing, bool details, bool compactCandidate, bool splitDelivery = false) =>
++        splitDelivery ? compactCandidate ? CompactSplitTimingWorkerArgument : SplitTimingWorkerArgument :
+         compactCandidate ? CompactTimingWorkerArgument : details ? DetailedTimingWorkerArgument :
+         timing ? TimingWorkerArgument : WorkerArgument;
+ 
++    internal static bool IsSplitTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == SplitTimingWorkerArgument;
++    internal static bool IsCompactSplitTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == CompactSplitTimingWorkerArgument;
++    internal static int RunSplitTimingWorker(string[] args, bool compactCandidate)
++    {
++        string expected = compactCandidate ? CompactSplitTimingWorkerArgument : SplitTimingWorkerArgument;
++        if (!IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name) ||
++            args.Length != 4 || args[0] != expected) return 2;
++        string[] invocation = args.ToArray(); invocation[0] = WorkerArgument;
++        return RunWorker(invocation, compactCandidate: compactCandidate, collectDeliveryTiming: true);
++    }
++
+     internal static bool IsCompactTimingWorkerRequest(string[] args) => args.Length > 0 && args[0] == CompactTimingWorkerArgument;
+ 
+     internal static int RunCompactTimingWorker(string[] args)
+@@ -259,21 +304,23 @@ internal static class FastScanBridge
+ 
+     internal static int RunWorker(string[] args,
+         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation = null,
+-        bool collectDiagnostics = false, bool compactCandidate = false)
++        bool collectDiagnostics = false, bool compactCandidate = false, bool collectDeliveryTiming = false)
+     {
+         if (args.Length != 4 || args[0] != WorkerArgument || !ValidPipeName(args[1]) || !int.TryParse(args[2], out int parentId) || parentId <= 0 ||
+             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0) return 2;
+         int exit = 2;
+         if (collectDiagnostics && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
+         if (compactCandidate && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
+-        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics, compactCandidate));
++        if (collectDeliveryTiming && !IsTimingHost(Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name)) return 2;
++        var thread = new Thread(() => exit = WorkerCore(args[1], parentId, parentTicks, beforeCleanupValidation, collectDiagnostics,
++            compactCandidate, collectDeliveryTiming));
+         thread.SetApartmentState(ApartmentState.MTA); thread.Start(); thread.Join();
+         return exit;
+     }
+ 
+     private static int WorkerCore(string pipeName, int parentId, long parentTicks,
+         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation, bool collectDiagnostics,
+-        bool compactCandidate)
++        bool compactCandidate, bool collectDeliveryTiming)
+     {
+         try
+         {
+@@ -299,19 +346,46 @@ internal static class FastScanBridge
+             try
+             {
+                 var diagnostics = collectDiagnostics ? new NtfsScanDiagnostics() : null;
++#if ASUKALENS_TEST_HOST
++                double? cleanupMs = null;
++                var result = NtfsPersonalScan.Run(root, stage => FastScanWire.WriteStatus(pipe, stage, linked.Token), linked.Token,
++                    beforeCleanupValidation, diagnostics, collectDeliveryTiming ? ms => cleanupMs = ms : null);
++#else
+                 var result = NtfsPersonalScan.Run(root, stage => FastScanWire.WriteStatus(pipe, stage, linked.Token), linked.Token, beforeCleanupValidation, diagnostics);
++#endif
+                 sourceClosed = true;
+                 // The scan method returns only after confirmed source cleanup.
+                 if (diagnostics != null) FastScanWire.WriteDiagnostics(pipe, diagnostics.Snapshot(), CancellationToken.None);
++#if ASUKALENS_TEST_HOST
++                long writerStarted = collectDeliveryTiming ? Stopwatch.GetTimestamp() : 0;
++                double? preflightMs = null;
++                Action? markFirstFrame = collectDeliveryTiming ? () => preflightMs = Stopwatch.GetElapsedTime(writerStarted).TotalMilliseconds : null;
++#endif
+ #if ASUKALENS_TEST_HOST
+                 if (compactCandidate)
+                     FastScanWire.WriteResultCompactCandidate(pipe, result.Root, result.Elapsed, result.CapturedAt,
+-                        CancellationToken.None, result.ExcludedReparseEntries, result.Exclusions);
++                        CancellationToken.None, result.ExcludedReparseEntries, result.Exclusions, markFirstFrame);
+                 else
+ #endif
+                     FastScanWire.WriteResult(pipe, result.Root, result.Elapsed, result.CapturedAt, CancellationToken.None,
+-                        result.ExcludedReparseEntries, result.Exclusions);
+-                pipe.Flush(); return 0;
++                        result.ExcludedReparseEntries, result.Exclusions
++#if ASUKALENS_TEST_HOST
++                        , markFirstFrame
++#endif
++                        );
++                pipe.Flush();
++#if ASUKALENS_TEST_HOST
++                if (collectDeliveryTiming)
++                {
++                    FastScanWire.Require(cleanupMs.HasValue && preflightMs.HasValue);
++                    double totalWriterMs = Stopwatch.GetElapsedTime(writerStarted).TotalMilliseconds;
++                    FastScanWire.Require(totalWriterMs >= preflightMs.Value);
++                    FastScanWire.WriteDeliveryTiming(pipe, cleanupMs.Value, preflightMs.Value,
++                        totalWriterMs - preflightMs.Value, CancellationToken.None);
++                    pipe.Flush();
++                }
++#endif
++                return 0;
+             }
+             catch (FastScanUnavailableException ex)
+             {
+diff --git a/src/Scanning/Ntfs/FastScanWire.cs b/src/Scanning/Ntfs/FastScanWire.cs
+index 25936d9..3655b42 100644
+--- a/src/Scanning/Ntfs/FastScanWire.cs
++++ b/src/Scanning/Ntfs/FastScanWire.cs
+@@ -1,4 +1,5 @@
+ using System.Buffers.Binary;
++using System.Diagnostics;
+ using System.Diagnostics.CodeAnalysis;
+ using System.Text;
+ using DiskAtlas.NtfsPrototype;
+@@ -20,6 +21,10 @@ internal sealed record FastScanWireEvent(FastScanWireEventKind Kind, FastScanWir
+     ScanProgress? Progress = null, FastScanWireResult? Result = null,
+     FastScanWireError? Error = null, bool CleanupConfirmed = false, FastScanFailureContext? Context = null,
+     NtfsScanDiagnosticReport? Diagnostics = null);
++#if ASUKALENS_TEST_HOST
++internal sealed record FastScanDeliveryTiming(double SnapshotCleanupMs, double WriterPreflightMs,
++    double WriterWriteMs, double ReceiverFrameReadMs, double ReceiverDecodeMs);
++#endif
+ internal sealed class FastScanWireException : IOException
+ {
+     internal FastScanWireException() : base("NTFS 快速扫描通信数据无效。") { }
+@@ -36,7 +41,27 @@ internal static partial class FastScanWire
+     private const uint Magic = 0x314C5341;
+     private const ushort Version = 3;
+     private static readonly UnicodeEncoding TextEncoding = new(false, false, true);
+-    internal enum Frame : ushort { Request = 1, Status, Progress, TreeBegin, Node, Done, Failure, Exclusion, Diagnostics }
++    internal enum Frame : ushort { Request = 1, Status, Progress, TreeBegin, Node, Done, Failure, Exclusion, Diagnostics
++#if ASUKALENS_TEST_HOST
++        , DeliveryTiming
++#endif
++    }
++#if ASUKALENS_TEST_HOST
++    internal static void WriteDeliveryTiming(Stream stream, double cleanup, double preflight, double write, CancellationToken token)
++    {
++        ValidateDuration(cleanup); ValidateDuration(preflight); ValidateDuration(write);
++        Write(stream, Frame.DeliveryTiming, writer =>
++        { writer.Write(cleanup); writer.Write(preflight); writer.Write(write); }, token);
++    }
++    internal static (double Cleanup, double Preflight, double Write) ReadDeliveryTiming(byte[] payload) =>
++        Parse(payload, reader =>
++        {
++            double cleanup = reader.ReadDouble(), preflight = reader.ReadDouble(), write = reader.ReadDouble();
++            ValidateDuration(cleanup); ValidateDuration(preflight); ValidateDuration(write);
++            return (cleanup, preflight, write);
++        });
++    private static void ValidateDuration(double value) => Require(double.IsFinite(value) && value >= 0 && value <= TimeSpan.FromMinutes(12).TotalMilliseconds);
++#endif
+     internal static void WriteDiagnostics(Stream stream, NtfsScanDiagnosticReport report, CancellationToken token) =>
+         Write(stream, Frame.Diagnostics, writer => NtfsScanDiagnosticReport.Write(writer, report), token);
+     internal sealed record Node(int Index, int Parent, bool Directory, string Name, FileStorageInfo Storage, DateTime Modified, bool Incomplete = false);
+@@ -167,14 +192,26 @@ internal static partial class FastScanWire
+         }, token);
+     }
+     internal static void WriteResult(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token = default,
+-        long excludedCount = 0, IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
++        long excludedCount = 0, IReadOnlyList<NtfsReparseBoundary>? boundaries = null
++#if ASUKALENS_TEST_HOST
++        , Action? beforeFirstFrame = null
++#endif
++        )
+     {
+-        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, false); }
++        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, false
++#if ASUKALENS_TEST_HOST
++            , beforeFirstFrame
++#endif
++            ); }
+         catch (FastScanWireException) { token.ThrowIfCancellationRequested(); throw; }
+         catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
+     }
+     private static void WriteResultCore(Stream stream, DiskEntry root, TimeSpan elapsed, DateTimeOffset capturedAt, CancellationToken token,
+-        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries, bool compactPreflight)
++        long excludedCount, IReadOnlyList<NtfsReparseBoundary>? boundaries, bool compactPreflight
++#if ASUKALENS_TEST_HOST
++        , Action? beforeFirstFrame = null
++#endif
++        )
+     {
+         token.ThrowIfCancellationRequested(); Require(root != null && root.IsDirectory && root.Parent == null && root.UnknownAllocationFiles == 0);
+         int exclusionDetails = boundaries?.Count ?? 0;
+@@ -207,7 +244,14 @@ internal static partial class FastScanWire
+         long bytes = 12 + 4 + 6 * 8 + 8 + 4;
+         foreach (var node in nodes) bytes = checked(bytes + 12 + 4 + 4 + 1 + 4 + node.Name.Length * 2L + 24 + 16 + 4 + 8);
+         foreach (var boundary in exclusions) bytes = checked(bytes + 12 + 4 + 24 + 4 + boundary.Name.Length * 2L + 1);
+-        Require(bytes + 17 <= MaximumWireBytes);
++        Require(bytes + 17
++#if ASUKALENS_TEST_HOST
++            + (beforeFirstFrame == null ? 0 : 36)
++#endif
++            <= MaximumWireBytes);
++#if ASUKALENS_TEST_HOST
++        beforeFirstFrame?.Invoke();
++#endif
+         Write(stream, Frame.TreeBegin, writer =>
+         {
+             writer.Write(expected.Nodes); writer.Write(expected.Files); writer.Write(expected.Directories); writer.Write(expected.Logical);
+@@ -491,13 +535,52 @@ internal sealed class FastScanWireReader
+     private readonly Stream stream; private readonly string root; private long bytes; private bool terminal;
+     private readonly bool acceptDiagnostics;
+     private bool diagnosticsReceived;
++#if ASUKALENS_TEST_HOST
++    private readonly bool measureDelivery;
++    private long resultStarted, frameReadTicks;
++    private double receiverReadMs, receiverDecodeMs;
++    private bool resultCompleted, timingReceived;
++    internal FastScanWireReader(Stream stream, string expectedRoot, bool acceptDiagnostics = false, bool measureDelivery = false)
++#else
+     internal FastScanWireReader(Stream stream, string expectedRoot, bool acceptDiagnostics = false)
+-    { this.stream = stream; root = FastScanWire.NormalizeRoot(expectedRoot); this.acceptDiagnostics = acceptDiagnostics; }
++#endif
++    {
++        this.stream = stream; root = FastScanWire.NormalizeRoot(expectedRoot); this.acceptDiagnostics = acceptDiagnostics;
++#if ASUKALENS_TEST_HOST
++        this.measureDelivery = measureDelivery;
++#endif
++    }
++#if ASUKALENS_TEST_HOST
++    private (FastScanWire.Frame Kind, byte[] Payload) ReadResultFrame(CancellationToken token)
++    {
++        long started = Stopwatch.GetTimestamp();
++        var frame = FastScanWire.Read(stream, ref bytes, token);
++        frameReadTicks += Stopwatch.GetTimestamp() - started;
++        return frame;
++    }
++    internal FastScanDeliveryTiming ReadDeliveryTiming(CancellationToken token)
++    {
++        FastScanWire.Require(measureDelivery && terminal && resultCompleted && !timingReceived);
++        var frame = FastScanWire.Read(stream, ref bytes, token);
++        FastScanWire.Require(frame.Kind == FastScanWire.Frame.DeliveryTiming);
++        var worker = FastScanWire.ReadDeliveryTiming(frame.Payload);
++        // The test trailer is the final frame. A second trailer or any other
++        // trailing byte would make this run unsuitable as timing evidence.
++        var extra = new byte[1];
++        int read = stream.ReadAsync(extra, token).AsTask().GetAwaiter().GetResult();
++        FastScanWire.Require(read == 0);
++        timingReceived = true;
++        return new(worker.Cleanup, worker.Preflight, worker.Write, receiverReadMs, receiverDecodeMs);
++    }
++#endif
+     internal FastScanWireEvent Read(CancellationToken token = default)
+     {
+         FastScanWire.Require(!terminal);
+         try
+         {
++#if ASUKALENS_TEST_HOST
++            long initialReadStarted = measureDelivery ? Stopwatch.GetTimestamp() : 0;
++#endif
+             var frame = FastScanWire.Read(stream, ref bytes, token);
+             if (frame.Kind == FastScanWire.Frame.Diagnostics)
+             {
+@@ -534,10 +617,23 @@ internal sealed class FastScanWireReader
+             }
+             FastScanWire.Require(frame.Kind == FastScanWire.Frame.TreeBegin);
+             FastScanWire.Require(!acceptDiagnostics || diagnosticsReceived);
++#if ASUKALENS_TEST_HOST
++            if (measureDelivery)
++            {
++                resultStarted = initialReadStarted;
++                frameReadTicks = Stopwatch.GetTimestamp() - initialReadStarted;
++            }
++#endif
+             var header = FastScanWire.Parse(frame.Payload, FastScanWire.ReadHeader); var builder = new FastScanWire.TreeBuilder(root, header);
+             for (int i = 0; i < header.Nodes;)
+             {
+-                token.ThrowIfCancellationRequested(); frame = FastScanWire.Read(stream, ref bytes, token); FastScanWire.Require(frame.Kind == FastScanWire.Frame.Node);
++                token.ThrowIfCancellationRequested();
++#if ASUKALENS_TEST_HOST
++                frame = measureDelivery ? ReadResultFrame(token) : FastScanWire.Read(stream, ref bytes, token);
++#else
++                frame = FastScanWire.Read(stream, ref bytes, token);
++#endif
++                FastScanWire.Require(frame.Kind == FastScanWire.Frame.Node);
+                 int count = FastScanWire.Parse(frame.Payload, reader =>
+                 {
+                     int count = reader.ReadInt32(); FastScanWire.Require(count is >= 1 and <= 64 && count <= header.Nodes - i);
+@@ -547,7 +643,13 @@ internal sealed class FastScanWireReader
+             }
+             for (int i = 0; i < header.ExclusionDetails;)
+             {
+-                token.ThrowIfCancellationRequested(); frame = FastScanWire.Read(stream, ref bytes, token); FastScanWire.Require(frame.Kind == FastScanWire.Frame.Exclusion);
++                token.ThrowIfCancellationRequested();
++#if ASUKALENS_TEST_HOST
++                frame = measureDelivery ? ReadResultFrame(token) : FastScanWire.Read(stream, ref bytes, token);
++#else
++                frame = FastScanWire.Read(stream, ref bytes, token);
++#endif
++                FastScanWire.Require(frame.Kind == FastScanWire.Frame.Exclusion);
+                 int count = FastScanWire.Parse(frame.Payload, reader =>
+                 {
+                     int count = reader.ReadInt32(); FastScanWire.Require(count is >= 1 and <= 64 && count <= header.ExclusionDetails - i);
+@@ -555,8 +657,23 @@ internal sealed class FastScanWireReader
+                     return count;
+                 }); i += count;
+             }
+-            frame = FastScanWire.Read(stream, ref bytes, token); FastScanWire.Require(frame.Kind == FastScanWire.Frame.Done);
++            #if ASUKALENS_TEST_HOST
++            frame = measureDelivery ? ReadResultFrame(token) : FastScanWire.Read(stream, ref bytes, token);
++            #else
++            frame = FastScanWire.Read(stream, ref bytes, token);
++            #endif
++            FastScanWire.Require(frame.Kind == FastScanWire.Frame.Done);
+             var completed = FastScanWire.Parse(frame.Payload, reader => builder.Complete(reader.ReadInt32(), FastScanWire.Boolean(reader), token));
++#if ASUKALENS_TEST_HOST
++            if (measureDelivery)
++            {
++                long elapsed = Stopwatch.GetTimestamp() - resultStarted;
++                FastScanWire.Require(elapsed >= frameReadTicks && frameReadTicks >= 0);
++                receiverReadMs = TimeSpan.FromSeconds((double)frameReadTicks / Stopwatch.Frequency).TotalMilliseconds;
++                receiverDecodeMs = TimeSpan.FromSeconds((double)(elapsed - frameReadTicks) / Stopwatch.Frequency).TotalMilliseconds;
++                resultCompleted = true;
++            }
++#endif
+             terminal = true; return new(FastScanWireEventKind.Completed, Result: completed, CleanupConfirmed: true);
+         }
+         catch (FastScanWireException) { terminal = true; token.ThrowIfCancellationRequested(); throw; }
+diff --git a/src/Scanning/Ntfs/NtfsPersonalScan.cs b/src/Scanning/Ntfs/NtfsPersonalScan.cs
+index 5af0ce8..043b0f8 100644
+--- a/src/Scanning/Ntfs/NtfsPersonalScan.cs
++++ b/src/Scanning/Ntfs/NtfsPersonalScan.cs
+@@ -15,7 +15,11 @@ internal static class NtfsPersonalScan
+     // use worker tasks; no COM owner crosses an await boundary.
+     internal static NtfsPersonalScanResult Run(string path, Action<FastScanWireStage> stage, CancellationToken token,
+         Action<NtfsPersonalSnapshotSource, DiskEntry, CancellationToken>? beforeCleanupValidation = null,
+-        NtfsScanDiagnostics? diagnostics = null)
++        NtfsScanDiagnostics? diagnostics = null
++#if ASUKALENS_TEST_HOST
++        , Action<double>? observeSnapshotCleanup = null
++#endif
++        )
+     {
+         var watch = Stopwatch.StartNew();
+         NtfsPersonalSnapshotSource? source = null;
+@@ -138,8 +142,18 @@ internal static class NtfsPersonalScan
+             if (source != null)
+             {
+                 try { Stage(FastScanWireStage.Cleanup); } catch { }
++#if ASUKALENS_TEST_HOST
++                long cleanupStarted = observeSnapshotCleanup == null ? 0 : Stopwatch.GetTimestamp();
++#endif
+                 try { cleaned = source.Cleanup(); } catch { cleaned = false; }
+                 try { source.Dispose(); } catch { cleaned = false; }
++#if ASUKALENS_TEST_HOST
++                if (observeSnapshotCleanup != null)
++                {
++                    try { observeSnapshotCleanup(Stopwatch.GetElapsedTime(cleanupStarted).TotalMilliseconds); }
++                    catch { } // Test observation must not replace the source cleanup result.
++                }
++#endif
+             }
+         }
+         var context = rawFailure ?? new FastScanFailureContext(failedStage, ClassifyDetail(failure), failure switch
+diff --git a/tests/FastScanCompactPreflightTests.cs b/tests/FastScanCompactPreflightTests.cs
+index 171eb9e..81445ac 100644
+--- a/tests/FastScanCompactPreflightTests.cs
++++ b/tests/FastScanCompactPreflightTests.cs
+@@ -222,9 +222,9 @@ internal static partial class FastScanWire
+ {
+     internal static void WriteResultCompactCandidate(Stream stream, DiskEntry root, TimeSpan elapsed,
+         DateTimeOffset capturedAt, CancellationToken token = default, long excludedCount = 0,
+-        IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
++        IReadOnlyList<NtfsReparseBoundary>? boundaries = null, Action? beforeFirstFrame = null)
+     {
+-        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, true); }
++        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, true, beforeFirstFrame); }
+         catch (FastScanWireException) { token.ThrowIfCancellationRequested(); throw; }
+         catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
+     }
+diff --git a/tests/FastScanDeliveryTimingTests.cs b/tests/FastScanDeliveryTimingTests.cs
+new file mode 100644
+index 0000000..c0cb8cf
+--- /dev/null
++++ b/tests/FastScanDeliveryTimingTests.cs
+@@ -0,0 +1,161 @@
++using System.Buffers.Binary;
++using System.IO.Pipes;
++
++namespace DiskAtlas;
++
++// Test-host protocol checks use synthetic metadata and memory streams only.
++// No volume, VSS snapshot, elevation, or selected directory is touched.
++internal static class FastScanDeliveryTimingTests
++{
++    private const string RootPath = @"B:\AsukaLens-Synthetic";
++    private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
++
++    internal static int Run()
++    {
++        int checks = 0;
++        void Check(bool condition, string reason)
++        {
++            if (!condition) throw new InvalidOperationException("Delivery timing check failed: " + reason);
++            checks++;
++        }
++        void Reject(Action action, string reason)
++        {
++            try { action(); }
++            catch (FastScanWireException) { checks++; return; }
++            throw new InvalidOperationException("Delivery timing accepted invalid case: " + reason);
++        }
++        static byte[] Result(bool compact)
++        {
++            using var output = new MemoryStream();
++            var root = NtfsSyntheticPipelineTiming.BuildTree(102, CancellationToken.None);
++            if (compact) FastScanWire.WriteResultCompactCandidate(output, root, TimeSpan.Zero, Captured);
++            else FastScanWire.WriteResult(output, root, TimeSpan.Zero, Captured);
++            return output.ToArray();
++        }
++        static byte[] Timing(double cleanup = 2.5, double preflight = 3.25, double write = 4.75)
++        {
++            using var output = new MemoryStream();
++            FastScanWire.WriteDeliveryTiming(output, cleanup, preflight, write, CancellationToken.None);
++            return output.ToArray();
++        }
++        static byte[] Join(params byte[][] parts)
++        {
++            using var output = new MemoryStream();
++            foreach (byte[] part in parts) output.Write(part);
++            return output.ToArray();
++        }
++        FastScanWireReader Reader(byte[] data, bool measured = true) =>
++            new(new MemoryStream(data, writable: false), RootPath, measureDelivery: measured);
++
++        var legacy = Result(false);
++        var compact = Result(true);
++        Check(legacy.AsSpan().SequenceEqual(compact), "both writers keep the same result bytes");
++        var timing = Timing();
++        Check(timing.Length == 36 && BinaryPrimitives.ReadUInt16LittleEndian(timing.AsSpan(6)) ==
++            (ushort)FastScanWire.Frame.DeliveryTiming, "fixed 24-byte metadata frame");
++        foreach (byte[] result in new[] { legacy, compact })
++        {
++            var reader = Reader(Join(result, timing));
++            var completed = reader.Read();
++            Check(completed.Kind == FastScanWireEventKind.Completed && completed.CleanupConfirmed &&
++                completed.Result?.Root.FileCount == 1 && completed.Result.Root.FolderCount == 100,
++                "result validates before timing can be read");
++            var measured = reader.ReadDeliveryTiming(CancellationToken.None);
++            Check(measured is { SnapshotCleanupMs: 2.5, WriterPreflightMs: 3.25, WriterWriteMs: 4.75 } &&
++                double.IsFinite(measured.ReceiverFrameReadMs) && measured.ReceiverFrameReadMs >= 0 &&
++                double.IsFinite(measured.ReceiverDecodeMs) && measured.ReceiverDecodeMs >= 0,
++                "five bounded numbers after complete result");
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "timing cannot be read twice");
++            Reject(() => reader.Read(), "terminal result cannot be replayed");
++        }
++
++        {
++            var reader = Reader(legacy);
++            Check(reader.Read().Kind == FastScanWireEventKind.Completed, "missing timing still has a decodable result frame");
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "missing timing blocks test completion");
++        }
++        {
++            var reader = Reader(Join(legacy, timing, timing));
++            Check(reader.Read().Kind == FastScanWireEventKind.Completed, "duplicate fixture has result");
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "duplicate trailing frame is rejected before test completion");
++        }
++        {
++            var reader = Reader(Join(legacy, timing), measured: false);
++            Check(reader.Read().Kind == FastScanWireEventKind.Completed, "ordinary reader preserves result format");
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "ordinary reader rejects timing access");
++            Reject(() => reader.Read(), "ordinary reader rejects read after terminal result");
++        }
++        {
++            var reader = Reader(timing);
++            Reject(() => reader.Read(), "timing cannot precede any result");
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "failed parse cannot expose timing");
++        }
++        {
++            using var output = new MemoryStream();
++            FastScanWire.WriteFailure(output, FastScanWireError.ReadFailed, true);
++            var reader = Reader(Join(output.ToArray(), timing));
++            Check(reader.Read().Kind == FastScanWireEventKind.Failure, "failure stays a failure");
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "failure cannot expose timing");
++        }
++        {
++            var reader = Reader(Join(legacy[..^1], timing));
++            Reject(() => reader.Read(), "truncated result cannot publish");
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "truncated result cannot expose timing");
++        }
++        foreach (double bad in new[] { -1d, double.NaN, double.PositiveInfinity, double.NegativeInfinity, 720_000.001 })
++            for (int field = 0; field < 3; field++)
++            {
++                using var output = new MemoryStream();
++                double[] values = [2.5, 3.25, 4.75]; values[field] = bad;
++                Reject(() => FastScanWire.WriteDeliveryTiming(output, values[0], values[1], values[2], CancellationToken.None),
++                    "writer rejects invalid duration");
++                Check(output.Length == 0, "invalid timing writes no partial frame");
++                byte[] changed = timing.ToArray();
++                BinaryPrimitives.WriteInt64LittleEndian(changed.AsSpan(12 + field * 8), BitConverter.DoubleToInt64Bits(bad));
++                var reader = Reader(Join(legacy, changed));
++                Check(reader.Read().Kind == FastScanWireEventKind.Completed, "corrupt timing cannot change result payload");
++                Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "reader rejects invalid duration");
++            }
++        {
++            byte[] changed = timing.ToArray(); changed[0] ^= 1;
++            var reader = Reader(Join(legacy, changed));
++            _ = reader.Read();
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "corrupt frame magic");
++        }
++        foreach (int length in new[] { 0, 1, 11, 12, 35 })
++        {
++            var reader = Reader(Join(legacy, timing[..length]));
++            _ = reader.Read();
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "truncated timing frame");
++        }
++        {
++            byte[] changed = timing.ToArray();
++            BinaryPrimitives.WriteInt32LittleEndian(changed.AsSpan(8), 25);
++            var reader = Reader(Join(legacy, changed, [0]));
++            _ = reader.Read();
++            Reject(() => reader.ReadDeliveryTiming(CancellationToken.None), "timing payload has no extra fields");
++        }
++        using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
++        {
++            string pipeName = "AsukaLens.DeliverySynthetic." + Guid.NewGuid().ToString("N");
++            using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
++                PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
++            var sender = Task.Run(() =>
++            {
++                using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
++                client.Connect(5000);
++                client.Write(legacy);
++                client.Write(timing);
++            }, deadline.Token);
++            server.WaitForConnectionAsync(deadline.Token).GetAwaiter().GetResult();
++            var reader = new FastScanWireReader(server, RootPath, measureDelivery: true);
++            Check(reader.Read(deadline.Token).Kind == FastScanWireEventKind.Completed,
++                "local pipe result decodes before timing trailer");
++            var measured = reader.ReadDeliveryTiming(deadline.Token);
++            Check(measured.SnapshotCleanupMs == 2.5 && measured.WriterWriteMs == 4.75,
++                "local pipe trailer and sender close finish without blocking");
++            sender.GetAwaiter().GetResult();
++        }
++        return checks;
++    }
++}
+diff --git a/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1 b/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
+index eed70fe..863d57f 100644
+--- a/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
++++ b/tests/NtfsCompactProductTimingFixtureEvidence.Tests.ps1
+@@ -19,6 +19,10 @@ function Reject([scriptblock]$Operation, [string]$Code, [string]$Name) {
+ function Join-Rows([object[]]$Rows) {
+     return (($Rows | ForEach-Object { ConvertTo-Json -InputObject $_ -Depth 16 -Compress }) -join "`n") + "`n"
+ }
++function New-DeliveryTiming {
++    return [ordered]@{snapshot_cleanup_ms=1.25;writer_preflight_ms=0.5;writer_write_ms=2.5
++        receiver_frame_read_ms=3.0;receiver_decode_ms=0.75}
++}
+ function New-FastRows([string]$Mode) {
+     $stages = @('Bridge_LaunchStarting','Bridge_LaunchReturned','Bridge_Connected','Fast_Snapshot',
+         'Fast_Reading','Fast_Discovering','Fast_Reading','Fast_Supplementing','Fast_Building',
+@@ -47,7 +51,8 @@ function New-FastRows([string]$Mode) {
+         phases_observed_at_client=$true;cleanup_transfer_decode_combined=$true
+         ui_drawing_included=$true;synchronous_final_paint_included=$true;dwm_presentation_measured=$false
+         initialization_excluded=$true;audit_added=$false;cleanup_confirmed=$true;fallback=$false;physical_io_measured=$false
+-        resource_sample_interval_ms=250;gc_between_runs=$true;compact_diagnostics_retained_between_runs=$true})
++        resource_sample_interval_ms=250;gc_between_runs=$true;compact_diagnostics_retained_between_runs=$true
++        delivery_timing=(New-DeliveryTiming)})
+     return ,$rows.ToArray()
+ }
+ function New-Comparison([string]$Left, [string]$Right, [switch]$Different) {
+@@ -77,6 +82,7 @@ function New-Group([string]$Order='FCOOCF', [int]$DifferenceAt=-1) {
+     for ($index=0; $index -lt $Order.Length; $index++) {
+         $mode = [string]$Order[$index]
+         $run = if ($mode -ceq 'O') { New-CompactTimingOrdinaryAnchor } else { New-FastRows $mode }
++        if ($mode -ceq 'O') { $run[-1]['delivery_timing'] = $null }
+         $rows.AddRange([object[]]$run)
+         if ($index -eq 0) { continue }
+         $different = $index -eq $DifferenceAt
+@@ -119,6 +125,12 @@ foreach ($order in @('FCOOCF','CFOOFC')) {
+         $safe.completed_comparisons -eq 5) ($order + ' full group accepted')
+     Check ((@($safe.samples | ForEach-Object { $_.mode }) -join '') -ceq $order -and
+         $safe.old_fast_ms -eq 26 -and $safe.compact_ms -eq 26 -and $safe.ordinary_ms -eq 12) ($order + ' mode and timings retained')
++    Check ($safe.samples[0].sample.delivery_timing.snapshot_cleanup_ms -eq 1.25 -and
++        $safe.samples[0].sample.delivery_timing.writer_preflight_ms -eq 0.5 -and
++        $safe.samples[0].sample.delivery_timing.writer_write_ms -eq 2.5 -and
++        $safe.samples[0].sample.delivery_timing.receiver_frame_read_ms -eq 3.0 -and
++        $safe.samples[0].sample.delivery_timing.receiver_decode_ms -eq 0.75 -and
++        $null -eq $safe.samples[2].sample.delivery_timing) ($order + ' bounded delivery phases retained; ordinary null')
+     $summary = New-OwnerSummary $report -Order $order
+     $summaryJson = ConvertTo-Json -InputObject $summary -Depth 16 -Compress
+     Check ((ConvertTo-CompactProductTimingFixtureSummary $summaryJson $report 0 0 $order).status -ceq
+@@ -159,10 +171,50 @@ $samples[1].fallback=$false
+ $samples[1].unexpected='synthetic'
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'unexpected sample field rejected'
+ $samples[1].Remove('unexpected')
++$samples[1].delivery_timing.writer_write_ms = -0.1
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'negative delivery duration rejected'
++$samples[1].delivery_timing.writer_write_ms = 27.1
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'delivery duration beyond sample rejected'
++$samples[1].delivery_timing.writer_write_ms = '2.5'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'string delivery duration rejected'
++$samples[1].delivery_timing.writer_write_ms = $true
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'boolean delivery duration rejected'
++$samples[1].delivery_timing.writer_write_ms = 2.5
++$samples[1].delivery_timing.private_path = 'synthetic'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'private delivery field rejected'
++$samples[1].delivery_timing.Remove('private_path')
++$samples[1].delivery_timing.Remove('receiver_decode_ms')
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'missing delivery phase rejected'
++$samples[1].delivery_timing.receiver_decode_ms = 0.75
++$samples[1].delivery_timing = $null
++Check ((ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0).samples[1].sample.delivery_timing -eq $null) 'synthetic fast sample may omit phase measurements with null'
++$samples[1].delivery_timing = New-DeliveryTiming
++$samples[2].delivery_timing = New-DeliveryTiming
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'ordinary sample cannot carry delivery measurements'
++$samples[2].delivery_timing = $null
++$samples[1].Remove('delivery_timing')
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'mixed old and new sample schemas rejected'
++$samples[1]['delivery_timing'] = New-DeliveryTiming
+ $rows[$firstComparisonIndex],$rows[$secondSampleIndex] = $rows[$secondSampleIndex],$rows[$firstComparisonIndex]
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $rows) 0 } $evidenceError 'comparison cannot precede second sample'
+ $rows[$firstComparisonIndex],$rows[$secondSampleIndex] = $rows[$secondSampleIndex],$rows[$firstComparisonIndex]
+ 
++$oldRows = New-Group
++foreach ($oldSample in @($oldRows | Where-Object { $_.kind -ceq 'sample' })) { $oldSample.Remove('delivery_timing') }
++$oldEvidence = ConvertTo-NtfsCompactProductTimingFixtureEvidence (Join-Rows $oldRows) 0
++Check ($oldEvidence.comparable -and -not (@($oldEvidence.samples[0].sample.Keys) -ccontains 'delivery_timing')) 'previous six-run sample schema remains readable'
++
++$legacyPair = [Collections.Generic.List[object]]::new()
++$legacyPair.AddRange([object[]](New-FastRows F))
++$legacyPair.AddRange([object[]](New-CompactTimingOrdinaryAnchor))
++$legacyPair.Add((New-CompactTimingEqualComparison))
++$legacyComplete = New-Complete FO
++$legacyComplete.diagnostic_pair_only = $true
++$legacyPair.Add($legacyComplete)
++Reject { ConvertTo-NtfsProductTimingFixtureEvidence (Join-Rows $legacyPair.ToArray()) 0 FO } 'PRODUCT_TIMING_FIXTURE_EVIDENCE_INVALID' 'old FO parser rejects delivery extension on its sample'
++$legacyPair[12].Remove('delivery_timing')
++Check ((ConvertTo-NtfsProductTimingFixtureEvidence (Join-Rows $legacyPair.ToArray()) 0 FO).comparable) 'old FO parser accepts its unchanged sample schema'
++
+ $different = New-Group -DifferenceAt 1
+ $differentReport = Join-Rows $different
+ $differentSafe = ConvertTo-NtfsCompactProductTimingFixtureEvidence $differentReport 3
+@@ -199,6 +251,8 @@ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ((' ' * 786433)+$repo
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ((' ' * 65536)+$report) 0 } $evidenceError 'individual report line remains capped at 64 KiB'
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"kind":"stage"','"kind":"stage","Kind":"stage"')) 0 } $evidenceError 'case-alias duplicate JSON key rejected'
+ Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"kind":"stage"','"kind":"stage","private_path":"synthetic"')) 0 } $evidenceError 'private field rejected before output'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"snapshot_cleanup_ms":1.25','"snapshot_cleanup_ms":1.25,"Snapshot_Cleanup_Ms":1.25')) 0 } $evidenceError 'nested delivery case-alias duplicate rejected'
++Reject { ConvertTo-NtfsCompactProductTimingFixtureEvidence ($report.Replace('"snapshot_cleanup_ms":1.25','"snapshot_cleanup_ms":1e309')) 0 } $evidenceError 'nonfinite delivery duration rejected'
+ $ready = [ordered]@{revision='compact-product-timing-fixture-v1';scope='synthetic';volume='synthetic';order='FCOOCF';files=100000}
+ $readyJson = ConvertTo-Json -InputObject $ready -Compress
+ Reject { ConvertTo-CompactProductTimingFixtureEnvelope ($readyJson.Replace('"files":100000','"files":"100000"')) Ready FCOOCF } $envelopeError 'ready count must be integer'
+@@ -215,6 +269,9 @@ $summary.Remove('private')
+ $summary.product_timing.samples[1].mode='F'
+ Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'owner summary cannot relabel candidate'
+ $summary.product_timing.samples[1].mode='C'
++$summary.product_timing.samples[1].sample.delivery_timing.writer_write_ms = 9.5
++Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'owner summary cannot change validated delivery duration'
++$summary.product_timing.samples[1].sample.delivery_timing.writer_write_ms = 2.5
+ $summary.detached=$false
+ Reject { ConvertTo-CompactProductTimingFixtureSummary (ConvertTo-Json -InputObject $summary -Depth 16 -Compress) $report 0 0 } $summaryError 'successful owner must attest detach'
+ Write-Output ('RESULT: PASS (' + $checks + ' checks)')
+diff --git a/tests/NtfsPersonalTimingDriver.cs b/tests/NtfsPersonalTimingDriver.cs
+index 6c5d679..6468d21 100644
+--- a/tests/NtfsPersonalTimingDriver.cs
++++ b/tests/NtfsPersonalTimingDriver.cs
+@@ -80,7 +80,8 @@ internal static partial class NtfsPersonalTimingDriver
+                     // Prior trees are no longer retained. Collection happens
+                     // outside the measured scan and before the next run.
+                     GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+-                    var current = (Mode: mode, Value: includeUi ? RunVisibleOne(input.Scope, mode, cancelled.Token, value => stage = value, includeDetails: includeDetails)
++                    var current = (Mode: mode, Value: includeUi ? RunVisibleOne(input.Scope, mode, cancelled.Token, value => stage = value,
++                        includeDetails: includeDetails, includeDelivery: compactComparison)
+                         : RunOne(input.Scope, mode, cancelled.Token, value => stage = value));
+                     completed++;
+                     if (previous is not { } left) { previous = current; continue; }
+diff --git a/tests/NtfsPersonalTimingDriverTests.cs b/tests/NtfsPersonalTimingDriverTests.cs
+index 91465ec..0dc824d 100644
+--- a/tests/NtfsPersonalTimingDriverTests.cs
++++ b/tests/NtfsPersonalTimingDriverTests.cs
+@@ -63,6 +63,14 @@ internal static class NtfsPersonalTimingDriverTests
+             FastScanBridge.RunCompactTimingWorker([]) == 2 &&
+             FastScanBridge.RunCompactTimingWorker([FastScanBridge.CompactTimingWorkerArgument, Root]) == 2,
+             "compact helper verb rejects old or malformed invocations before source work");
++        Check(FastScanBridge.TimingWorkerVerb(true, false, false, true) == FastScanBridge.SplitTimingWorkerArgument &&
++            FastScanBridge.TimingWorkerVerb(true, false, true, true) == FastScanBridge.CompactSplitTimingWorkerArgument &&
++            FastScanBridge.IsSplitTimingWorkerRequest([FastScanBridge.SplitTimingWorkerArgument]) &&
++            FastScanBridge.IsCompactSplitTimingWorkerRequest([FastScanBridge.CompactSplitTimingWorkerArgument]) &&
++            !FastScanBridge.IsWorkerRequest([FastScanBridge.SplitTimingWorkerArgument]) &&
++            FastScanBridge.RunSplitTimingWorker([], compactCandidate: false) == 2 &&
++            FastScanBridge.RunSplitTimingWorker([FastScanBridge.CompactSplitTimingWorkerArgument], compactCandidate: false) == 2,
++            "split delivery timing requires its explicit test-only worker verb");
+         Check(NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]) &&
+             !NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument, Root]) &&
+             !NtfsPersonalTimingDriver.ValidUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]),
+diff --git a/tests/NtfsProductTiming.cs b/tests/NtfsProductTiming.cs
+index d342207..017c744 100644
+--- a/tests/NtfsProductTiming.cs
++++ b/tests/NtfsProductTiming.cs
+@@ -3,6 +3,7 @@ using System.Reflection;
+ using System.Runtime.ExceptionServices;
+ using System.Runtime.InteropServices;
+ using System.Text.Json;
++using System.Text.Json.Nodes;
+ using DiskAtlas.NtfsPrototype;
+ 
+ namespace DiskAtlas;
+@@ -18,7 +19,7 @@ internal static partial class NtfsPersonalTimingDriver
+     internal static bool ValidCompactUiInvocation(string[] args) => args.Length == 1 && args[0] == CompactUiArgument;
+     internal static NtfsTimingFingerprint RunVisibleOne(string scope, char mode, CancellationToken cancellation, Action<string> observed,
+         Func<string, IProgress<ScanProgress>, CancellationToken, LiveScanSession, ScanResult>? ordinary = null, bool includeDetails = false,
+-        Func<string, IProgress<ScanProgress>?, CancellationToken, ScanResult>? testFast = null)
++        Func<string, IProgress<ScanProgress>?, CancellationToken, ScanResult>? testFast = null, bool includeDelivery = false)
+     {
+         if (mode is not ('F' or 'C' or 'O')) throw new InvalidDataException("TimingMode");
+         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+@@ -40,6 +41,7 @@ internal static partial class NtfsPersonalTimingDriver
+                 var clock = new Stopwatch(); var timeline = new NtfsTimingTimeline(() => clock.Elapsed.TotalMilliseconds);
+                 object? helper = null;
+                 FastMeasurement? fast = null; double? coordinatorDone = null, firstPreview = null;
++                FastScanDeliveryTiming? delivery = null;
+                 void Stage(string value)
+                 {
+                     bool changed = timeline.Mark(value); observed(value);
+@@ -62,7 +64,8 @@ internal static partial class NtfsPersonalTimingDriver
+                                 try
+                                 {
+                                 Func<string, IProgress<ScanProgress>?, CancellationToken, Action<FastScanWireStage>?,
+-                                    Action<FastScanTimingPoint, Process?>?, Action<NtfsScanDiagnosticReport>?, ScanResult> scanMethod =
++                                    Action<FastScanTimingPoint, Process?>?, Action<NtfsScanDiagnosticReport>?,
++                                    Action<FastScanDeliveryTiming>?, ScanResult> scanMethod =
+                                     mode == 'C' ? FastScanBridge.ScanCompactForTiming : FastScanBridge.ScanForTiming;
+                                 fast = MeasureFast(path, linked.Token, (selected, _, cancel) => testFast != null
+                                     ? testFast(selected, progress, cancel)
+@@ -73,12 +76,15 @@ internal static partial class NtfsPersonalTimingDriver
+                                         { helperProbe = new NtfsTimingResources(process); helperProbe.Start(); }
+                                         if (point == FastScanTimingPoint.ResultDecoded && helperProbe != null)
+                                         { helperProbe.Stop(); helper = helperProbe.Result; }
+-                                    }, includeDetails ? report => diagnosticReport = report : null));
++                                    }, includeDetails ? report => diagnosticReport = report : null,
++                                    includeDelivery ? report => delivery = report : null));
+                                 }
+                                 finally { helperProbe?.Dispose(); }
+                                 result = fast.Result;
+                                 if (result.Source == null || result.FastScanFallback != null || result.Checkpoint != null)
+                                     throw new InvalidDataException("TimingFastContract");
++                                if (includeDelivery && testFast == null && delivery == null)
++                                    throw new InvalidDataException("TimingDeliveryMissing");
+                             }
+                             else
+                             {
+@@ -148,6 +154,19 @@ internal static partial class NtfsPersonalTimingDriver
+                             physical_io_measured = false, resource_sample_interval_ms = 250, gc_between_runs = true,
+                             compact_diagnostics_retained_between_runs = true
+                         };
++                        if (includeDelivery)
++                        {
++                            var diagnosticSample = JsonSerializer.SerializeToNode(sample)!.AsObject();
++                            diagnosticSample["delivery_timing"] = delivery == null ? null : JsonSerializer.SerializeToNode(new
++                            {
++                                snapshot_cleanup_ms = delivery.SnapshotCleanupMs,
++                                writer_preflight_ms = delivery.WriterPreflightMs,
++                                writer_write_ms = delivery.WriterWriteMs,
++                                receiver_frame_read_ms = delivery.ReceiverFrameReadMs,
++                                receiver_decode_ms = delivery.ReceiverDecodeMs
++                            });
++                            sample = diagnosticSample;
++                        }
+                     }
+                     catch (Exception error) { failure ??= ExceptionDispatchInfo.Capture(error); }
+                     finally { done = true; form.Close(); }
+diff --git a/tests/NtfsProductTimingTests.cs b/tests/NtfsProductTimingTests.cs
+index d91f321..bd6e5e2 100644
+--- a/tests/NtfsProductTimingTests.cs
++++ b/tests/NtfsProductTimingTests.cs
+@@ -46,7 +46,7 @@ internal static class NtfsProductTimingTests
+             for (int pass = 0; pass < 2; pass++)
+             {
+                 using var output = new StringWriter(); Console.SetOut(output);
+-                var value = NtfsPersonalTimingDriver.RunVisibleOne(directory, 'O', default, _ => { });
++                var value = NtfsPersonalTimingDriver.RunVisibleOne(directory, 'O', default, _ => { }, includeDelivery: pass == 1);
+                 Console.SetOut(original);
+                 string text = output.ToString();
+                 Check(!text.Contains(directory) && !text.Contains("synthetic-"), "PublicOutputContainsNoScopeOrFileName");
+@@ -55,6 +55,9 @@ internal static class NtfsProductTimingTests
+                 var sampleRoot = sample.RootElement;
+                 Check(sampleRoot.GetProperty("ui_drawing_included").GetBoolean() && sampleRoot.GetProperty("synchronous_final_paint_included").GetBoolean(), "RealMainFormPublicationIncluded");
+                 Check(!sampleRoot.GetProperty("dwm_presentation_measured").GetBoolean() && !sampleRoot.GetProperty("human_wait_separately_measurable").GetBoolean(), "MeasurementLimitsExplicit");
++                Check(pass == 0 ? !sampleRoot.TryGetProperty("delivery_timing", out _) :
++                    sampleRoot.GetProperty("delivery_timing").ValueKind == JsonValueKind.Null,
++                    "OrdinarySplitTimingOptInIsNullAndLegacySampleUnchanged");
+                 double total = sampleRoot.GetProperty("total_ms").GetDouble();
+                 double intervals = sampleRoot.GetProperty("intervals").EnumerateObject().Sum(x => x.Value.GetDouble());
+                 Check(Math.Abs(intervals - total) < 1, "ActualUiIntervalsAccountForMeasuredWindow");
+@@ -84,13 +87,15 @@ internal static class NtfsProductTimingTests
+                     }
+                     StorageMetrics.Calculate(root, token);
+                     return new(root, TimeSpan.Zero, 0, []) { Source = new(DateTimeOffset.UtcNow, 0) };
+-                });
++                }, includeDelivery: true);
+                 Console.SetOut(original);
+                 Check(fastCalls == 1, "test-only fast mode performs one selected scan without fallback");
+                 string text = output.ToString();
+                 Check(!text.Contains(directory) && !text.Contains("synthetic-"), "both fast modes keep names and scope out of public timing output");
+                 var sampleLine = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Single(x => x.Contains("\"kind\":\"sample\""));
+                 using var sample = JsonDocument.Parse(sampleLine);
++                Check(sample.RootElement.GetProperty("delivery_timing").ValueKind == JsonValueKind.Null,
++                    "InjectedFastWithoutWorkerNeverInventsDeliveryDurations");
+                 Check(sample.RootElement.GetProperty("mode").GetString() == mode.ToString() &&
+                     sample.RootElement.GetProperty("launch_wait_includes_consent_and_startup").GetBoolean() &&
+                     sample.RootElement.GetProperty("cleanup_transfer_decode_combined").GetBoolean() &&
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 4ca54e4..bbca302 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -180,6 +180,10 @@ if (FastScanBridge.IsDetailedTimingWorkerRequest(args))
+     return FastScanBridge.RunDetailedTimingWorker(args);
+ if (FastScanBridge.IsCompactTimingWorkerRequest(args))
+     return FastScanBridge.RunCompactTimingWorker(args);
++if (FastScanBridge.IsSplitTimingWorkerRequest(args))
++    return FastScanBridge.RunSplitTimingWorker(args, compactCandidate: false);
++if (FastScanBridge.IsCompactSplitTimingWorkerRequest(args))
++    return FastScanBridge.RunSplitTimingWorker(args, compactCandidate: true);
+ if (args.Length > 0 && args[0] == NtfsPersonalTimingDriver.CompactUiArgument)
+ {
+     if (!NtfsPersonalTimingDriver.ValidCompactUiInvocation(args)) { Console.Error.WriteLine("FAIL compact timing arguments"); return 1; }
+@@ -252,6 +256,11 @@ if (args.Length == 1 && args[0] == "--fast-scan-wire-tests")
+     try { int n = FastScanWireTests.Run(); Console.WriteLine($"PASS fast scan wire: {n}; memory only"); return 0; }
+     catch { Console.Error.WriteLine("FAIL fast scan wire; no private details emitted"); return 1; }
+ }
++if (args.Length == 1 && args[0] == "--fast-scan-delivery-timing-tests")
++{
++    try { int n = FastScanDeliveryTimingTests.Run(); Console.WriteLine($"PASS fast scan delivery timing: {n}; synthetic only"); return 0; }
++    catch { Console.Error.WriteLine("FAIL fast scan delivery timing; no private details emitted"); return 1; }
++}
+ if (args.Length == 1 && args[0] == "--fast-scan-compact-preflight-tests")
+ {
+     try { _ = FastScanCompactPreflightTests.Run(); return 0; }

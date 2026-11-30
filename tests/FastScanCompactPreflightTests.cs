@@ -222,9 +222,9 @@ internal static partial class FastScanWire
 {
     internal static void WriteResultCompactCandidate(Stream stream, DiskEntry root, TimeSpan elapsed,
         DateTimeOffset capturedAt, CancellationToken token = default, long excludedCount = 0,
-        IReadOnlyList<NtfsReparseBoundary>? boundaries = null)
+        IReadOnlyList<NtfsReparseBoundary>? boundaries = null, Action? beforeFirstFrame = null)
     {
-        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, true); }
+        try { WriteResultCore(stream, root, elapsed, capturedAt, token, excludedCount, boundaries, true, beforeFirstFrame); }
         catch (FastScanWireException) { token.ThrowIfCancellationRequested(); throw; }
         catch { token.ThrowIfCancellationRequested(); throw new FastScanWireException(); }
     }

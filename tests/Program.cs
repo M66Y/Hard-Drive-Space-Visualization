@@ -180,6 +180,10 @@ if (FastScanBridge.IsDetailedTimingWorkerRequest(args))
     return FastScanBridge.RunDetailedTimingWorker(args);
 if (FastScanBridge.IsCompactTimingWorkerRequest(args))
     return FastScanBridge.RunCompactTimingWorker(args);
+if (FastScanBridge.IsSplitTimingWorkerRequest(args))
+    return FastScanBridge.RunSplitTimingWorker(args, compactCandidate: false);
+if (FastScanBridge.IsCompactSplitTimingWorkerRequest(args))
+    return FastScanBridge.RunSplitTimingWorker(args, compactCandidate: true);
 if (args.Length > 0 && args[0] == NtfsPersonalTimingDriver.CompactUiArgument)
 {
     if (!NtfsPersonalTimingDriver.ValidCompactUiInvocation(args)) { Console.Error.WriteLine("FAIL compact timing arguments"); return 1; }
@@ -251,6 +255,11 @@ if (args.Length == 1 && args[0] == "--fast-scan-wire-tests")
 {
     try { int n = FastScanWireTests.Run(); Console.WriteLine($"PASS fast scan wire: {n}; memory only"); return 0; }
     catch { Console.Error.WriteLine("FAIL fast scan wire; no private details emitted"); return 1; }
+}
+if (args.Length == 1 && args[0] == "--fast-scan-delivery-timing-tests")
+{
+    try { int n = FastScanDeliveryTimingTests.Run(); Console.WriteLine($"PASS fast scan delivery timing: {n}; synthetic only"); return 0; }
+    catch { Console.Error.WriteLine("FAIL fast scan delivery timing; no private details emitted"); return 1; }
 }
 if (args.Length == 1 && args[0] == "--fast-scan-compact-preflight-tests")
 {

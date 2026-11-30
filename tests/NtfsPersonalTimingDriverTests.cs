@@ -63,6 +63,14 @@ internal static class NtfsPersonalTimingDriverTests
             FastScanBridge.RunCompactTimingWorker([]) == 2 &&
             FastScanBridge.RunCompactTimingWorker([FastScanBridge.CompactTimingWorkerArgument, Root]) == 2,
             "compact helper verb rejects old or malformed invocations before source work");
+        Check(FastScanBridge.TimingWorkerVerb(true, false, false, true) == FastScanBridge.SplitTimingWorkerArgument &&
+            FastScanBridge.TimingWorkerVerb(true, false, true, true) == FastScanBridge.CompactSplitTimingWorkerArgument &&
+            FastScanBridge.IsSplitTimingWorkerRequest([FastScanBridge.SplitTimingWorkerArgument]) &&
+            FastScanBridge.IsCompactSplitTimingWorkerRequest([FastScanBridge.CompactSplitTimingWorkerArgument]) &&
+            !FastScanBridge.IsWorkerRequest([FastScanBridge.SplitTimingWorkerArgument]) &&
+            FastScanBridge.RunSplitTimingWorker([], compactCandidate: false) == 2 &&
+            FastScanBridge.RunSplitTimingWorker([FastScanBridge.CompactSplitTimingWorkerArgument], compactCandidate: false) == 2,
+            "split delivery timing requires its explicit test-only worker verb");
         Check(NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]) &&
             !NtfsPersonalTimingDriver.ValidCompactUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument, Root]) &&
             !NtfsPersonalTimingDriver.ValidUiInvocation([NtfsPersonalTimingDriver.CompactUiArgument]),

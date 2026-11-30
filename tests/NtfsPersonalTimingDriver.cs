@@ -80,7 +80,8 @@ internal static partial class NtfsPersonalTimingDriver
                     // Prior trees are no longer retained. Collection happens
                     // outside the measured scan and before the next run.
                     GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                    var current = (Mode: mode, Value: includeUi ? RunVisibleOne(input.Scope, mode, cancelled.Token, value => stage = value, includeDetails: includeDetails)
+                    var current = (Mode: mode, Value: includeUi ? RunVisibleOne(input.Scope, mode, cancelled.Token, value => stage = value,
+                        includeDetails: includeDetails, includeDelivery: compactComparison)
                         : RunOne(input.Scope, mode, cancelled.Token, value => stage = value));
                     completed++;
                     if (previous is not { } left) { previous = current; continue; }
