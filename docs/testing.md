@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C88 紧凑候选中途边界与资源
+
+`DiskAtlas.Tests.exe --ntfs-synthetic-compact-boundary-tests` 在第一条 Node 帧正文写入 32 字节后，分别注入 I/O 错误和取消，父端必须拒绝完整结果；另核对截断、预取消、错误参数、容量和子进程清理。旧 C83/C87 入口应仍能运行。两档各四样本的独立 worker 峰值工作集和写入期间进程 GC 计数只供合成资源趋势参考，包含启动及夹具；系统无法提供峰值时 C88 资源门不通过，不伪造零或影响旧入口。[边界与结果](ntfs-compact-boundary-checks.md)
+
 ## C87 紧凑预验跨进程合成对照
 
 `DiskAtlas.Tests.exe --ntfs-synthetic-compact-streaming-timing` 在同程序子进程里显式选择旧 writer 与测试专用紧凑预验，按 ABBA／BAAB 一万／十万文件各四样本；父端共用原私有管道接收器。运行测试 `.exe`，另跑旧 `--ntfs-synthetic-streaming-timing` 核对入口不退化。成功样本核两种大小与完整树，负例覆盖清理未确认、取消终态、预取消、两种 writer 的截断、参数错误及输出容量；**没有**模拟写入中途取消。全部通过后才输出时间，首次成功 `Read` 返回不等于内核字节抵达。[范围与结果](ntfs-compact-streaming-comparison.md)

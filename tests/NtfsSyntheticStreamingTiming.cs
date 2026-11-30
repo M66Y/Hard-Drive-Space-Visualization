@@ -14,6 +14,7 @@ internal static class NtfsSyntheticStreamingTiming
 {
     internal const string ParentArgument = "--ntfs-synthetic-streaming-timing";
     internal const string CompactParentArgument = "--ntfs-synthetic-compact-streaming-timing";
+    internal const string CompactBoundaryArgument = "--ntfs-synthetic-compact-boundary-tests";
     internal const string WorkerArgument = "--ntfs-synthetic-streaming-worker";
     private const string RootPath = @"B:\AsukaLens-Synthetic";
     private const int Directories = 100;
@@ -23,6 +24,8 @@ internal static class NtfsSyntheticStreamingTiming
     private const string SuccessCompact = "success-compact";
     private const string Truncated = "truncated";
     private const string TruncatedCompact = "truncated-compact";
+    private const string NodeWriteFaultCompact = "node-write-fault-compact";
+    private const string NodeWriteCancelCompact = "node-write-cancel-compact";
     private const string FailedCleanup = "failed-cleanup";
     private const string Cancelled = "cancelled";
     private static readonly DateTimeOffset Captured = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
@@ -157,6 +160,59 @@ internal static class NtfsSyntheticStreamingTiming
         return new { median = (sorted[1] + sorted[2]) / 2, min = sorted[0], max = sorted[3] };
     }
 
+    internal static int RunCompactBoundaries()
+    {
+        Require(FastScanBridge.IsTimingHost(Environment.ProcessPath, Assembly.GetEntryAssembly()?.GetName().Name), "test apphost");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        var rows = new List<object>();
+        foreach (int files in new[] { 10_000, 100_000 })
+        {
+            string[] order = [Success, SuccessCompact, SuccessCompact, Success,
+                SuccessCompact, Success, Success, SuccessCompact];
+            var legacy = new List<Probe>(); var compact = new List<Probe>();
+            foreach (string mode in order)
+            {
+                var sample = RunOne(files, mode, deadline.Token);
+                Require(sample.Writer != null, "resource worker report");
+                (mode == Success ? legacy : compact).Add(sample);
+            }
+            rows.Add(new
+            {
+                kind = "ntfs_synthetic_compact_resources_v1", files, samples_each = 4,
+                order = "ABBA-BAAB", legacy = ResourceStats(legacy), compact = ResourceStats(compact),
+                peak_is_entire_child_process = true, gc_is_process_count_during_write = true,
+                resource_measurement_is_exploratory = true, pure_preflight_cost_measured = false,
+                product_default_changed = false, volume_accessed = false, vss_created = false
+            });
+        }
+        RunOne(10_000, NodeWriteFaultCompact, deadline.Token);
+        RunOne(10_000, NodeWriteCancelCompact, deadline.Token);
+        RunOne(10_000, TruncatedCompact, deadline.Token);
+        using var preCancelled = new CancellationTokenSource(); preCancelled.Cancel();
+        bool cancelled = false;
+        try { RunOne(10_000, SuccessCompact, preCancelled.Token); }
+        catch (OperationCanceledException) { cancelled = true; }
+        Require(cancelled, "pre-cancel before child");
+        CheckWorkerArguments(); CheckOutputLimit();
+        foreach (var row in rows) Console.WriteLine(JsonSerializer.Serialize(row));
+        Console.WriteLine("PASS synthetic compact boundaries: mid-node I/O/cancel, truncation, child cleanup; resources exploratory");
+        return 0;
+    }
+
+    private static object ResourceStats(List<Probe> values)
+    {
+        Require(values.Count == 4 && values.All(v => v.Writer is
+            { PeakWorkingSetBytes: > 0, Gen0Collections: >= 0, Gen1Collections: >= 0, Gen2Collections: >= 0 }),
+            "bounded resource samples");
+        return new
+        {
+            child_peak_working_set_bytes = FourStats(values.Select(v => (double)v.Writer!.PeakWorkingSetBytes)),
+            gen0_during_write = FourStats(values.Select(v => (double)v.Writer!.Gen0Collections)),
+            gen1_during_write = FourStats(values.Select(v => (double)v.Writer!.Gen1Collections)),
+            gen2_during_write = FourStats(values.Select(v => (double)v.Writer!.Gen2Collections))
+        };
+    }
+
     internal static int RunWorker(string[] args)
     {
         if (args.Length != 6 || args[0] != WorkerArgument || !FastScanBridge.IsTimingHost(Environment.ProcessPath,
@@ -164,7 +220,8 @@ internal static class NtfsSyntheticStreamingTiming
             !int.TryParse(args[2], out int parentId) || parentId <= 0 ||
             !long.TryParse(args[3], out long parentTicks) || parentTicks <= 0 ||
             !int.TryParse(args[4], out int files) || files is not (10_000 or 100_000) ||
-            args[5] is not (Success or SuccessCompact or FailedCleanup or Cancelled or Truncated or TruncatedCompact)) return 2;
+            args[5] is not (Success or SuccessCompact or FailedCleanup or Cancelled or Truncated or TruncatedCompact or
+                NodeWriteFaultCompact or NodeWriteCancelCompact)) return 2;
         try
         {
             using var parent = Process.GetProcessById(parentId);
@@ -174,7 +231,8 @@ internal static class NtfsSyntheticStreamingTiming
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             // Build the fixture before connecting. Otherwise the parent's
             // measured reader interval includes this unrelated setup time.
-            DiskEntry? tree = args[5] is Success or SuccessCompact or Truncated or TruncatedCompact
+            DiskEntry? tree = args[5] is Success or SuccessCompact or Truncated or TruncatedCompact or
+                NodeWriteFaultCompact or NodeWriteCancelCompact
                 ? NtfsSyntheticPipelineTiming.BuildTree(files + Directories + 1, timeout.Token)
                 : null;
             timeout.Token.ThrowIfCancellationRequested();
@@ -194,6 +252,18 @@ internal static class NtfsSyntheticStreamingTiming
                     return 0;
             }
             Require(tree != null, "synthetic tree prepared");
+            if (args[5] is NodeWriteFaultCompact or NodeWriteCancelCompact)
+            {
+                using var interrupted = new NodeFrameInterruptStream(pipe, timeout,
+                    cancel: args[5] == NodeWriteCancelCompact);
+                bool expected = false;
+                try { FastScanWire.WriteResultCompactCandidate(interrupted, tree, TimeSpan.Zero, Captured, timeout.Token); }
+                catch (FastScanWireException) when (args[5] == NodeWriteFaultCompact) { expected = true; }
+                catch (OperationCanceledException) when (args[5] == NodeWriteCancelCompact) { expected = true; }
+                Require(expected && interrupted.Triggered && interrupted.WriteCalls == 4 &&
+                    interrupted.PartialBodyBytes == 32, "mid-node interruption before Done");
+                return 0;
+            }
             if (args[5] is Truncated or TruncatedCompact)
             {
                 using var encoded = new MemoryStream();
@@ -207,6 +277,7 @@ internal static class NtfsSyntheticStreamingTiming
                 return 0;
             }
             using var meter = new WriteMeter(pipe);
+            int beforeGen0 = GC.CollectionCount(0), beforeGen1 = GC.CollectionCount(1), beforeGen2 = GC.CollectionCount(2);
             long start = Stopwatch.GetTimestamp();
             long before = GC.GetAllocatedBytesForCurrentThread();
             if (args[5] == SuccessCompact)
@@ -214,12 +285,23 @@ internal static class NtfsSyntheticStreamingTiming
             else FastScanWire.WriteResult(meter, tree, TimeSpan.Zero, Captured, timeout.Token);
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             long end = Stopwatch.GetTimestamp();
+            long peakWorkingSet;
+            try
+            {
+                using var self = Process.GetCurrentProcess(); self.Refresh();
+                peakWorkingSet = self.PeakWorkingSet64;
+            }
+            catch { peakWorkingSet = -1; }
+            int gen0 = GC.CollectionCount(0) - beforeGen0;
+            int gen1 = GC.CollectionCount(1) - beforeGen1;
+            int gen2 = GC.CollectionCount(2) - beforeGen2;
             Require(meter.Bytes is > 0 and <= MaximumWireBytes && meter.WriteCalls > 0 &&
                 meter.FlushCalls > 0 && meter.FirstWrite >= start && meter.LastWrite <= end &&
                 meter.WriteTicks + meter.FlushTicks <= end - start, "writer measurement");
             Console.WriteLine(JsonSerializer.Serialize(new WorkerReport("ntfs_synthetic_stream_worker_v1", files, args[5],
                 Stopwatch.Frequency, start, end, meter.FirstWrite, meter.LastWrite,
-                meter.WriteTicks, meter.FlushTicks, meter.Bytes, meter.WriteCalls, meter.FlushCalls, allocated)));
+                meter.WriteTicks, meter.FlushTicks, meter.Bytes, meter.WriteCalls, meter.FlushCalls,
+                allocated, peakWorkingSet, gen0, gen1, gen2)));
             return 0;
         }
         catch
@@ -267,7 +349,8 @@ internal static class NtfsSyntheticStreamingTiming
             FastScanWireEvent? message = null;
             bool malformed = false;
             try { message = new FastScanWireReader(meter, RootPath).Read(token); }
-            catch (FastScanWireException) when (mode is Truncated or TruncatedCompact) { malformed = true; }
+            catch (FastScanWireException) when (mode is Truncated or TruncatedCompact or
+                NodeWriteFaultCompact or NodeWriteCancelCompact) { malformed = true; }
             long readerEnd = Stopwatch.GetTimestamp();
             token.ThrowIfCancellationRequested();
             if (mode is Success or SuccessCompact)
@@ -297,7 +380,8 @@ internal static class NtfsSyntheticStreamingTiming
             Require(Encoding.UTF8.GetByteCount(stdout) is > 0 and <= 2048, "bounded worker report");
             var worker = JsonSerializer.Deserialize<WorkerReport>(stdout.Trim());
             Require(worker is { Kind: "ntfs_synthetic_stream_worker_v1" } && worker.Files == files &&
-                worker.Mode == mode && worker.AllocatedBytes >= 0 &&
+                worker.Mode == mode && worker.AllocatedBytes >= 0 && worker.PeakWorkingSetBytes >= -1 &&
+                worker.Gen0Collections >= 0 && worker.Gen1Collections >= 0 && worker.Gen2Collections >= 0 &&
                 worker.Frequency == Stopwatch.Frequency && worker.WriterStart > 0 &&
                 worker.FirstWrite >= worker.WriterStart && worker.LastWrite <= worker.WriterEnd &&
                 worker.WriterEnd >= worker.WriterStart && worker.Bytes == meter.Bytes &&
@@ -370,7 +454,7 @@ internal static class NtfsSyntheticStreamingTiming
 
     private sealed record WorkerReport(string Kind, int Files, string Mode, long Frequency, long WriterStart, long WriterEnd,
         long FirstWrite, long LastWrite, long WriteTicks, long FlushTicks, long Bytes, int WriteCalls, int FlushCalls,
-        long AllocatedBytes);
+        long AllocatedBytes, long PeakWorkingSetBytes, int Gen0Collections, int Gen1Collections, int Gen2Collections);
     private sealed record Probe(WorkerReport? Writer, long ReaderStart, long ReaderEnd, long ReadTicks, long FirstRead);
 
     private sealed class ReadMeter(Stream inner) : Stream
@@ -434,6 +518,38 @@ internal static class NtfsSyntheticStreamingTiming
             finally { FlushTicks += Stopwatch.GetTimestamp() - start; }
             FlushCalls++;
         }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+
+    // The first frame is TreeBegin. The fourth Write call is the body of the
+    // first Node frame. Publish only a short prefix, then interrupt before Done.
+    private sealed class NodeFrameInterruptStream(Stream inner, CancellationTokenSource cancellation, bool cancel) : Stream
+    {
+        internal int WriteCalls { get; private set; }
+        internal int PartialBodyBytes { get; private set; }
+        internal bool Triggered { get; private set; }
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            WriteCalls++;
+            if (WriteCalls == 4)
+            {
+                Require(buffer.Length > 32, "Node body contains prefix");
+                inner.Write(buffer[..32]); PartialBodyBytes = 32; Triggered = true;
+                if (cancel) cancellation.Cancel();
+                throw new IOException("synthetic interrupted Node frame");
+            }
+            Require(!Triggered, "no write after interrupted Node frame");
+            inner.Write(buffer);
+        }
+        public override void Flush() => inner.Flush();
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
     }

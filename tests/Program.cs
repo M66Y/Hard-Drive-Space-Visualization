@@ -273,6 +273,12 @@ if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.CompactParentArgu
     try { return NtfsSyntheticStreamingTiming.RunCompactComparison(); }
     catch { Console.Error.WriteLine("FAIL synthetic compact streaming; no private details emitted"); return 1; }
 }
+if (args.Length > 0 && args[0] == NtfsSyntheticStreamingTiming.CompactBoundaryArgument)
+{
+    if (args.Length != 1) { Console.Error.WriteLine("FAIL synthetic compact boundary arguments"); return 1; }
+    try { return NtfsSyntheticStreamingTiming.RunCompactBoundaries(); }
+    catch { Console.Error.WriteLine("FAIL synthetic compact boundaries; no private details emitted"); return 1; }
+}
 if (NtfsSyntheticBatchedPipeTiming.IsWorkerRequest(args))
     return NtfsSyntheticBatchedPipeTiming.RunWorker(args);
 if (args.Length > 0 && args[0] == NtfsSyntheticBatchedPipeTiming.ParentArgument)

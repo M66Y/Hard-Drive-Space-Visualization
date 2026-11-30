@@ -1,0 +1,34 @@
+{
+  "kind": "asukalens_iteration_verification_v1",
+  "iteration": "C88",
+  "date": "2026-11-30",
+  "baseline": "745cbbf",
+  "synthetic_only": true,
+  "product_default_changed": false,
+  "volume_accessed": false,
+  "vhd_or_vss_created": false,
+  "release_created": false,
+  "build": "Release tests, zero warnings",
+  "checks": {
+    "compact_mid_node_io_fault": "reader rejected completion",
+    "compact_mid_node_cancel": "reader rejected completion",
+    "compact_truncation_precancel_arguments_limits": "pass",
+    "legacy_C83_entry": "pass",
+    "compact_C87_entry": "pass",
+    "worker_cleanup": "pass"
+  },
+  "resource_observation": {
+    "files": 100000,
+    "samples_per_mode": 4,
+    "order": "ABBA-BAAB",
+    "legacy_child_peak_working_set_mb_approx": [135.5, 135.9],
+    "candidate_child_peak_working_set_mb_approx": 121.2,
+    "whole_child_process": true,
+    "pure_preflight_peak_inferred": false
+  },
+  "remaining": [
+    "parent-side mid-read disconnect",
+    "separately scoped isolated-volume full-chain comparison before product adoption",
+    "main-window timing GDI compatibility"
+  ]
+}
