@@ -1,0 +1,1042 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 5d4fa01..c413ffe 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C95：Native 大小补查祖先证明纯合成候选（2026-12-01）
++
++基线 `b217a34`；用户批准仅测试专用纯合成候选，不建盘/VSS、不读个人卷、不改正式快扫或界面。`tests/NtfsNativeSupplementAncestorCandidate.cs` 使用模拟来源和叶元信息回调；完整祖先证明才复用，未命中或容量／字符预算满额整条原核验。叶属性、模拟 Open/Read、身份、两种大小、链接数及删除状态逐项保留；失败、取消、来源关闭清空证明。10000叶/100父的合成属性回调30000→10200，叶模拟打开两边均10000；10084项断言及双项目Release构建通过。该结果不证明真实VSS/ACL/句柄/产品提速。最终提交推送以Git实查为准，未发布。
++
++下一步先给测试专用真实来源适配器方案，核来源锁顺序、完整叶路径和清理，再另定隔离盘/VSS/raw预算做同快照逐项与完整耗时验收；C95许可不延续。C57/DIB当前DPI专项仍单列。
++
+ ## 当前 C94：分段计时尾帧与真实报告防漏（2026-12-01）
+ 
+ 基线 `3c8f66b`。C93 的测试尾帧在部分发送或发送完不关管道时可能阻塞到总扫描超时，已改为可取消的定长异步读取；用户取消及时退出，独立 30 秒超时归类通信失败。真实隔离盘报告现强制每个已完成 F/C 样本具备五项分段数据，历史与无助手合成读取仍兼容。合成尾帧 101 项、新六轮报告 66 项、旧报告 174 项，wire 277、bridge 45、coordinator 68、个人计时 71、产品主窗自建目录 46、紧凑预验 58 项及双项目 Release 构建通过；最终提交推送状态以 Git 实查为准。本轮未建 VHD/VSS、未读个人卷、未改默认快扫或界面，未发布。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 58c7ec7..a4def67 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,6 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C95：只在测试程序集实现 Native 大小补查祖先证明纯合成候选；必须有根到父的完整同来源/同租约证明才跳过其属性回调，任一祖先未命中或数量／字符预算达到上限即走原完整核验。叶属性、路径、模拟打开与权威元信息核验、失败失效和取消不减。选择这条路是因为十万文件样本的一万次非空驻留补查具有共同父目录重复查询，但先用合成反例守正确性，不能据回调30000→10200推断实际速度；正式快扫不切换。真实来源适配与隔离盘范围后续另行确认。依据 docs/ntfs-native-supplement-ancestor-plan.md、iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/。
+ - 2026-12-01 C94：真实 F/C 六轮样本必须包含五项交付分段值；历史和无助手合成报告只在非真实解析模式可接受缺失。测试尾帧按可取消定长读取，独立超时归通信失败，避免把缺帧或未关闭管道当成功或用户取消。基于 C80/C92 普通扫描仍明显领先、C87 合成交付收益较小，不只为新增分段数字再建十万文件隔离盘；优先审查 Native 大小补查中的共同祖先重复核验，先纯合成、较大改动另获用户确认，默认快扫不动。依据 docs/ntfs-product-timing.md、docs/ntfs-native-supplement-ancestor-plan.md 与本轮归档。
+ - 2026-11-30 C90：不用吞掉 `.NET 10` 原生 `SplitContainer` 布局中抛出的 GDI 异常，也不为此升级到预览版运行时。空白原生控件同样失败且提前缩放无效，主界面唯一分隔处采用自有双面板与正常绘制，保留比例/拖动/背景；主窗计时恢复。当前 DPI 的独立 C57/DIB 专项仍有失败，另列环境与资源复核，不能因完整 UI 回归通过就隐去。依据 docs/winforms-splitcontainer-gdi.md、iterations/2026-11-30-90-splitter-gdi-compat/。
+ - 2026-11-30 C88：紧凑候选的第一 Node 帧中途 I/O 错误／取消与合成 worker 峰值门已通过；旧计时入口不因资源字段不可取得而失败。仍只保留测试入口，因为峰值包括启动/夹具且真实快扫的 VSS、补查、权限和发布未测，C80 普通扫描领先仍有效。后续先保障主窗计时兼容，再另定隔离卷端到端对照，绝不把合成资源差额当产品承诺。依据 docs/ntfs-compact-boundary-checks.md、iterations/2026-11-30-88-ntfs-compact-boundaries/。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index ba9b917..27923fa 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,11 @@
+ # 后续开发计划
+ 
++## C95 之后：真实来源适配先审方案，再决定是否隔离盘实测（2026-12-01）
++
++C95 的纯合成候选通过了一万叶文件及失败边界验证，证明共同祖先属性回调在该模型中减少，**没有证明真实快扫提速**。当前候选只编入测试程序，未连接 `NtfsPersonalSnapshotSource`、VSS 或主界面。下一步应先给测试专用真实来源适配器的具体方案：只从自有 VSS 来源创建同代际 Native 补查租约，绑定已核对的清单和所选根；已核验的叶相对路径必须原样交给元信息句柄打开；来源关闭、取消及清理开始先使证明失效，且不在证明锁内调用来源锁或 I/O。原完整 `LookupSize` 保留供逐项对照与回退。[C95 合成边界](ntfs-native-supplement-ancestor-plan.md)
++
++适配器若通过构建、合成失败恢复与资源检查，再单独确定自有隔离盘的容量、数据形态、VSS 次数、原始读取上限及清理方法；在**同一快照**交替比对原路径和候选的身份、两种大小、链接、排除项及范围，并比较 Native 阶段调用数和整体主窗耗时。正确性或清理不明即停；若整体仍无稳定收益，候选保持关闭。这里仅是后续建议，C95 的纯合成许可不授权真实卷操作、产品默认切换或发行。
++
+ ## C94 下一步：先审逐文件大小补查的共同祖先重复核验（2026-12-01）
+ 
+ C93 测量尾帧的取消和超时缺口已修，测试专用分段报告仍未取得新的 VHD 样本。复核 C80/C92 的同规模结果后，**不建议只为五个计时字段重新做一枚十万文件测试盘**：交付阶段的小幅改进不能消除这组快扫与普通扫描的整体差距。正式快扫继续旧 writer，紧凑候选仍仅测试可选；C57/DIB 当前 DPI 专项独立保留。
+diff --git a/docs/ntfs-native-supplement-ancestor-plan.md b/docs/ntfs-native-supplement-ancestor-plan.md
+index a858279..af72a80 100644
+--- a/docs/ntfs-native-supplement-ancestor-plan.md
++++ b/docs/ntfs-native-supplement-ancestor-plan.md
+@@ -1,6 +1,12 @@
+ # NTFS 大小补查的祖先核验复用：测试专用方案
+ 
+-2026-11-30。本页只提出候选，没有实现、读取卷或改变正常快扫。C80 的十万文件隔离盘样本中，两次快扫各对一万非空驻留小文件做了系统大小补查；该样本仍是普通扫描较快。优化目标是减少**同一快照内共同目录祖先的重复属性查询**，同时继续逐文件取得权威大小和身份，不用猜测驻留文件的实际占用。[C80 结果](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md) · [既有目录祖先候选](ntfs-namespace-ancestor-candidate.md)
++原方案写于 2026-11-30，C95 只完成纯合成模型，尚未读取卷或改变正常快扫。C80 的十万文件隔离盘样本中，两次快扫各对一万非空驻留小文件做了系统大小补查；该样本仍是普通扫描较快。优化目标是减少**同一快照内共同目录祖先的重复属性查询**，同时继续逐文件取得权威大小和身份，不用猜测驻留文件的实际占用。[C80 结果](../iterations/2026-11-30-80-ntfs-detailed-fixture/README.md) · [既有目录祖先候选](ntfs-namespace-ancestor-candidate.md)
++
++## C95 纯合成候选进度（2026-12-01）
++
++本方案的第一步现已在测试程序集实现为可注入属性和叶元信息回调的独立模型，不持有真实来源、句柄或文件路径，也不接入正式扫描。根到父目录的完整证明才允许复用；一处缺失或证明数／字符预算达到上限时，整条路径按原核验。叶属性、模拟打开、元信息读取和结果绑定每次仍执行。来源关闭、取消、ACL 拒绝、链接／类型变化、身份或大小矛盾均不得发布成功；八路并发首次未命中可重复做完整核验，但只发布同一有界证明链。
++
++一万叶、100 个父目录的顺序合成对照：原路径属性回调 30,000 次，候选 10,200 次；两边叶模拟打开均 10,000 次。10,084 项合成检查及双项目 Release 构建通过。该数字不等于系统调用、物理 I/O、真实 ACL/VSS 结果或产品提速；深目录逐级构造相对路径仍有潜在临时分配成本。下一步测试专用真实来源适配、同快照逐项核验和完整主窗计时仍需另定范围。[C95 归档](../iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/README.md)
+ 
+ ## 当前调用链与不能省的工作
+ 
+@@ -14,7 +20,9 @@
+ 
+ 只由已有私有 VSS 来源在测试入口显式构造一个新的 Native 补查租约；正常 `LookupSize` 继续走完整 `Resolve`。候选状态绑定来源对象代际、已核对的所选根身份、当前目录清单及本次补查租约，不从调用者提供的字符串、布尔值、裸句柄或旧枚举租约接受“已验证”声明。每项证明包含目录入口索引、身份、规范相对路径与不可变父证明；严格比较父索引和大小写敏感的原始路径拼写，不能跨来源或不同目录同名借用。
+ 
+-首个根和未命中祖先使用原完整 `Resolve` 核验。成功完成实际叶元信息读取且来源仍有效之后，才发布沿途已完整核验的目录证明；容量满、父证明缺失或无法确证时**回退原完整 `Resolve`**，绝不跳过末级。最多保留 8,192 个目录证明，累计引用的规范目录相对路径限 4 Mi UTF-16 字符，单条沿用 32,767 字符上限；不为文件逐一缓存绝对路径。达到任一上限走原完整核验，旧证明被子项引用时不替换。八个工作线程允许同时未命中：可重复执行原核验，但状态发布须加锁并确认来源、代际、路径和取消状态；不能为命中率牺牲正确性或用全局锁包围文件 I/O。
++首个根和未命中祖先使用原完整 `Resolve` 核验。成功完成实际叶元信息读取且来源仍有效之后，才发布沿途已完整核验的目录证明；容量满、父证明缺失或无法确证时**回退原完整 `Resolve`**，绝不跳过末级。最多保留 8,192 个目录证明，累计引用的规范目录相对路径限 4 Mi UTF-16 字符，单条沿用 32,767 字符上限；不为文件逐一缓存绝对路径。达到任一上限后，即使已有完整证明也走原完整核验，旧证明被子项引用时不替换。八个工作线程允许同时未命中：可重复执行原核验，但状态发布须加锁并确认来源、代际、路径和取消状态；不能为命中率牺牲正确性或用全局锁包围文件 I/O。
++
++现有 `Resolve` 对根和中间目录只查询属性，证明的是本次补查阶段所见的目录／非重解析属性与清单路径绑定；祖先身份来自先前同快照清单及所选根绑定，并非本次重新打开祖先句柄取得。候选不得把缓存描述成新的祖先句柄身份验证。持有证明状态锁时不调用来源 `Active()`、属性回调、文件打开或元信息读取，避免与来源关闭路径反向等待；先完成受控 I/O，再短暂加锁核对代际和发布状态。
+ 
+ 来源关闭、快照清理开始、补查租约结束、取消、路径／身份／标签矛盾、权限或读取失败时立即失效并清空证明。失效后不可继续补查；“容量满回退”仅指仍有效来源上的原核验，不是把真实失败重试成成功。句柄由每次叶查询拥有并释放，租约不持有长期文件句柄；失败或取消时仍沿现有快照清理确认、旧结果保留与协调器回退规则。
+ 
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 76b6a1c..5165964 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C95 Native 大小补查祖先复用的纯合成候选（2026-12-01）
++
++按本轮确认的范围，测试程序集新增一个**仅合成回调可用**的祖先证明租约。它只在同一来源、同一租约中复用已完整验证的根到父目录属性／路径绑定；证明缺失、数量或字符预算满额时走原完整路径。叶文件每次仍核对属性，并经模拟句柄读取身份、文件大小、实际占用、链接数和删除状态；取消、关闭或任何矛盾会清空证明。正常软件的扫描路径、界面和默认快扫没有接入此候选。[设计与边界](ntfs-native-supplement-ancestor-plan.md) · [C95 归档](../iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/README.md)
++
++一万叶文件分布在 100 个父目录的合成对照中，属性回调从 30,000 降到 10,200 次，两边叶文件模拟打开均为 10,000 次；合成检查 10,084 项、正式程序和测试程序集 Release 构建通过。**这是回调次数，不是真实磁盘耗时或权限／VSS 验收。**本轮未建 VHD/VSS、未访问个人卷或原始页，也未打包发布。后续若要接入测试专用真实来源并比较同快照结果，须先确认实现及卷读取范围。
++
+ ## C94 测量证据守卫与下一步取舍（2026-12-01）
+ 
+ C93 的测试专用分段计时尾帧在管道只送出一部分、或尾帧送完却不关闭时，原同步读取可能拖到总扫描超时。现改为可取消的定长异步读取；用户取消及时生效，独立等待超时作为通信失败，不产生成功样本。真实隔离盘报告现在必须为每个已完成 F/C 快扫提供五项分段计时，否则拒绝作为有效对照；旧合成报告仍可读取。本地合成管道反例、报告校验、协议和主窗计时回归通过。正式软件的默认快扫与界面不变，本轮未创建 VHD/VSS、未读个人卷、未打包发布。[计时边界](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)
+diff --git a/docs/testing.md b/docs/testing.md
+index 91da554..2e132c0 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,11 @@
+ # 开发验证与可选基准
+ 
++## C95 Native 大小补查祖先复用纯合成候选
++
++`--ntfs-native-supplement-ancestor-tests` 只使用合成目录、模拟属性回调及模拟叶元信息查询，不创建快照、打开真实文件或读取卷。检查原完整核验与候选的结果、两种大小、链接数和失败分类一致；共同祖先属性查询可下降，但每个唯一待补查对象的叶属性、模拟打开与权威元信息校验次数不得下降。覆盖八路并发首次未命中、0／1／8,192 容量、4 Mi UTF-16 字符预算、同名不同父目录、硬链接别名、来源代际和租约隔离、取消、关闭、ACL 拒绝、链接/类型变化、句柄身份或大小矛盾，以及失效与并发读取交错时证明锁不包围回调。合成检查不证明真实 Windows 权限、VSS 一致性、原生句柄释放或产品提速；真实隔离盘另定当轮范围。[候选边界](ntfs-native-supplement-ancestor-plan.md)
++
++C95 本机结果为 10,084 项合成断言通过；一万叶、100 父目录下属性回调 30,000→10,200，叶模拟打开各 10,000。此输出故意不报告扫描耗时。[C95 归档](../iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/README.md)
++
+ ## C93 测试专用交付分段计时
+ 
+ 改动分段计时、测试尾帧或六轮安全摘要时，构建应用和测试项目，运行 `--fast-scan-delivery-timing-tests`、`--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及新旧六轮 PowerShell 报告测试。合成测试需拒绝缺失、重复、损坏或越界尾帧，并验证部分尾帧与未关闭管道可及时取消；代码检查内部超时不误报用户取消。真实夹具解析须拒绝任何已完成 F/C 样本的五段数据缺失，同时保留历史/合成报告读取；不得把无助手的注入样本写成真实清理耗时。正式软件与旧 FO/FOOF 入口不启用新尾帧；任何 VHD/VSS/raw 实测另定当轮范围。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)
+diff --git a/iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/README.md b/iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/README.md
+new file mode 100644
+index 0000000..7d8e9f4
+--- /dev/null
++++ b/iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/README.md
+@@ -0,0 +1,24 @@
++# C95 NTFS Native 大小补查祖先复用纯合成候选
++
++日期：2026-12-01。基线：`b217a34`。用户确认先开发测试专用纯合成候选；本轮不建 VHD/VSS、不读取个人卷或原始 NTFS 页，不改正式快扫、界面或发行包。
++
++## 范围与实现
++
++- `tests/NtfsNativeSupplementAncestorCandidate.cs` 是只接受合成清单、属性与元信息回调的独立候选。它不创建真实来源，不打开用户文件；只有同来源、同租约且根到父目录完整证明匹配时才复用祖先的目录／非重解析属性与路径绑定。任一祖先未证明、证明数量或路径字符预算满额，均从根走完整原核验。
++- 每次叶文件仍检查属性和精确相对路径，经模拟句柄执行 Open、Read、Dispose，再核身份、文件大小、实际占用、链接数、删除状态和请求绑定。模拟 ACL 拒绝、链接或类型变化、身份和大小矛盾都失败并清空证明。取消、来源关闭及租约释放也会使旧证明失效；证明锁内不执行来源检查或任何回调。
++- 最多 8,192 条证明，累积规范相对路径最多 4 Mi UTF-16 字符，单个路径最多 32,767 字符；合成测试覆盖八路并发首次未命中及在途关闭。正常 `LookupSize`、目录枚举旧证明、用户界面和产品默认扫描策略均未接入。
++
++关键文件：`tests/NtfsNativeSupplementAncestorCandidate.cs`、`tests/NtfsNativeSupplementAncestorCandidateTests.cs`、`tests/Program.cs`、`docs/ntfs-native-supplement-ancestor-plan.md`、`docs/testing.md`、现状／计划及项目记忆。可恢复补丁与哈希清单为 `changes.patch`、`patch-replay.json`。
++
++## 合成验证
++
++- 一万叶文件、100 个共同父目录：原完整路径属性回调 30,000 次，候选 10,200 次；两边叶模拟打开均 10,000 次，候选读取也为 10,000 次。逐对象权威结果相同。**回调数不是系统调用数，也不是实际扫盘耗时。**
++- `--ntfs-native-supplement-ancestor-tests` 10,084 项通过，覆盖容量 0／1／8,192、字符恰满、扁平及深目录、同名不同父、硬链接别名、错父和拼写、八路首次未命中、八路在途关闭、取消、ACL／重解析／类型／身份／两种大小／链接数／删除状态矛盾及模拟句柄释放异常。
++- 原有 `--ntfs-namespace-ancestor-tests` 94 项、`--ntfs-snapshot-size-tests` 46 项通过；正式程序和测试程序集 Release 构建均零警告、零错误。
++- 独立代码审查确认候选只在完整证明命中时跳过祖先属性，叶回调仍逐次执行，证明锁不包住 I/O；没有真实 Windows ACL、VSS、一致性、原生句柄释放或产品速度结论。
++
++## 决策、限制与清理
++
++本候选保留在测试程序集，既未连到 `NtfsPersonalSnapshotSource`，也未切换快扫默认。深目录逐级拼接路径有临时分配成本，须在真实接入前计量。下一步先审测试专用真实来源适配器的锁顺序与来源所有权，再另定隔离盘的快照／raw 预算和同快照逐项对照；只有正确性、清理和完整主窗耗时均成立才考虑采纳。
++
++本轮未生成临时 VHD、快照、原始页、私人目录清单、日志或发行包，未创建标签或 Release；源码与小型迭代证据保留在 Git。
+diff --git a/tests/NtfsNativeSupplementAncestorCandidate.cs b/tests/NtfsNativeSupplementAncestorCandidate.cs
+new file mode 100644
+index 0000000..da211ed
+--- /dev/null
++++ b/tests/NtfsNativeSupplementAncestorCandidate.cs
+@@ -0,0 +1,327 @@
++using DiskAtlas.NtfsPrototype;
++
++namespace DiskAtlas;
++
++// Test-only policy model. No real VSS source, directory, file or native handle
++// can be opened through this type. A later product adapter must independently
++// bind the same immutable snapshot and pass the validated leaf path to ReadHandle.
++internal sealed class NtfsNativeSupplementAncestorCandidate : IDisposable
++{
++    internal const int MaximumProofs = 8192;
++    internal const int MaximumPathCharacters = 4 * 1024 * 1024;
++    private const int MaximumRelativePath = 32767;
++    private const int MaximumDepth = 512;
++
++    internal interface IMetadataLease : IDisposable
++    {
++        NtfsSnapshotNativeSize Read(CancellationToken token);
++    }
++
++    internal sealed class SyntheticSource
++    {
++        private readonly object gate = new();
++        private readonly object generation = new();
++        private readonly HashSet<NtfsNativeSupplementAncestorCandidate> leases = [];
++        private readonly Func<string, FileAttributes> attributes;
++        private readonly Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open;
++        private bool closed;
++
++        internal SyntheticSource(NtfsSnapshotNamespaceResult inventory,
++            Func<string, FileAttributes> attributes,
++            Func<string, NtfsSnapshotSizeRequest, CancellationToken, IMetadataLease> open)
++        {
++            Inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
++            this.attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
++            this.open = open ?? throw new ArgumentNullException(nameof(open));
++        }
++
++        internal NtfsSnapshotNamespaceResult Inventory { get; }
++        internal NtfsNativeSupplementAncestorCandidate BeginLease(CancellationToken lifetime = default,
++            int maximumProofs = MaximumProofs, int maximumPathCharacters = MaximumPathCharacters)
++        {
++            if (maximumProofs is < 0 or > MaximumProofs ||
++                maximumPathCharacters is < 0 or > MaximumPathCharacters)
++                throw Failure();
++            lock (gate)
++            {
++                if (closed) throw Failure();
++                var lease = new NtfsNativeSupplementAncestorCandidate(this, generation, lifetime,
++                    maximumProofs, maximumPathCharacters);
++                leases.Add(lease);
++                return lease;
++            }
++        }
++
++        internal void Close()
++        {
++            NtfsNativeSupplementAncestorCandidate[] pending;
++            lock (gate)
++            {
++                closed = true;
++                pending = leases.ToArray();
++            }
++            // Do not enter a lease gate while holding the source gate. The
++            // production owner has the same teardown lock-order constraint.
++            foreach (var lease in pending) lease.Invalidate();
++        }
++
++        internal bool Current(object token)
++        {
++            lock (gate) return !closed && ReferenceEquals(generation, token);
++        }
++        internal void Release(NtfsNativeSupplementAncestorCandidate lease)
++        {
++            lock (gate) leases.Remove(lease);
++        }
++        internal FileAttributes Attributes(string relative) => attributes(relative);
++        internal IMetadataLease Open(string relative, NtfsSnapshotSizeRequest request, CancellationToken token) =>
++            open(relative, request, token);
++    }
++
++    private sealed record PathNode(NtfsSnapshotNamespaceEntry Entry, string Relative);
++    private sealed record Proof(NtfsSnapshotNamespaceEntry Entry, string Relative, Proof? Parent);
++    private readonly SyntheticSource source;
++    private readonly object sourceGeneration;
++    private readonly CancellationToken lifetime;
++    private readonly CancellationTokenRegistration cancellation;
++    private readonly object gate = new();
++    private readonly Dictionary<int, Proof> proofs = [];
++    private readonly int maximumProofs, maximumPathCharacters;
++    private int proofCharacters, retired, fullPathFallbacks;
++    private bool exhausted;
++
++    private NtfsNativeSupplementAncestorCandidate(SyntheticSource source, object sourceGeneration,
++        CancellationToken lifetime, int maximumProofs, int maximumPathCharacters)
++    {
++        this.source = source;
++        this.sourceGeneration = sourceGeneration;
++        this.lifetime = lifetime;
++        this.maximumProofs = maximumProofs;
++        this.maximumPathCharacters = maximumPathCharacters;
++        cancellation = lifetime.Register(Invalidate);
++    }
++
++    internal int ProofCount { get { lock (gate) return proofs.Count; } }
++    internal int ProofCharacters { get { lock (gate) return proofCharacters; } }
++    internal bool Retired => Volatile.Read(ref retired) != 0;
++    internal int FullPathFallbacks => Volatile.Read(ref fullPathFallbacks);
++
++    internal NtfsSnapshotNativeSize Lookup(NtfsSnapshotNamespaceResult inventory,
++        NtfsSnapshotSizeRequest request, CancellationToken token = default,
++        long? expectedAllocatedBytes = null, uint? expectedLinkCount = null, int minimumLinks = 1)
++    {
++        try
++        {
++            Active(token);
++            if (!ReferenceEquals(inventory, source.Inventory) || request == null || minimumLinks < 1 ||
++                expectedAllocatedBytes < 0) throw Failure();
++            var chain = BuildPath(inventory, request);
++            var ancestors = chain.Count == 1 ? [] : chain.GetRange(0, chain.Count - 1);
++            int reused = PrefixLength(ancestors);
++            if (reused == 0) Interlocked.Increment(ref fullPathFallbacks);
++
++            // Every source callback runs outside the proof gate. Only the
++            // already verified ancestor prefix may skip attribute queries.
++            for (int i = reused; i < ancestors.Count; i++)
++            {
++                Active(token);
++                var observed = source.Attributes(ancestors[i].Relative);
++                if ((observed & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
++                    throw Failure();
++            }
++            var leaf = chain[^1];
++            Active(token);
++            var leafAttributes = source.Attributes(leaf.Relative);
++            if ((leafAttributes & FileAttributes.ReparsePoint) != 0 ||
++                ((leafAttributes & FileAttributes.Directory) != 0) != request.Directory)
++                throw Failure();
++            Active(token);
++            NtfsSnapshotNativeSize native;
++            using (var handle = source.Open(leaf.Relative, request, token))
++            {
++                if (handle == null) throw Failure();
++                native = handle.Read(token);
++                Active(token);
++                ValidateNative(native, request, inventory.RootIdentity.Volume,
++                    expectedAllocatedBytes, expectedLinkCount, minimumLinks);
++            }
++            Active(token);
++            // The real snapshot inventory is immutable. Synthetic callers can
++            // mutate a backing collection, so reject a changed chain before a
++            // proof is published or a result is returned.
++            var after = BuildPath(inventory, request);
++            if (after.Count != chain.Count) throw Failure();
++            for (int i = 0; i < chain.Count; i++)
++                if (after[i] != chain[i]) throw Failure();
++            Publish(ancestors, token);
++            Active(token);
++            return native;
++        }
++        catch
++        {
++            Invalidate();
++            token.ThrowIfCancellationRequested();
++            lifetime.ThrowIfCancellationRequested();
++            throw Failure();
++        }
++    }
++
++    private static List<PathNode> BuildPath(NtfsSnapshotNamespaceResult inventory, NtfsSnapshotSizeRequest request)
++    {
++        var entries = inventory.Entries;
++        if (entries.Count is < 1 or > 1048576 || request.EntryIndex < 0 || request.EntryIndex >= entries.Count ||
++            inventory.RootIdentity != entries[0].Identity)
++            throw Failure();
++        var reversed = new List<NtfsSnapshotNamespaceEntry>();
++        int current = request.EntryIndex;
++        while (true)
++        {
++            if (current < 0 || current >= entries.Count || reversed.Count > MaximumDepth)
++                throw Failure();
++            var entry = entries[current];
++            if (entry == null || entry.Index != current || entry.Reparse ||
++                (entry.Attributes & FileAttributes.ReparsePoint) != 0 ||
++                entry.Identity.Volume != inventory.RootIdentity.Volume || entry.Identity.High != 0 ||
++                entry.Identity.Low >> 48 == 0)
++                throw Failure();
++            if (current == 0)
++            {
++                if (entry.ParentIndex != -1 || entry.Name != "" || !entry.Directory)
++                    throw Failure();
++                reversed.Add(entry);
++                break;
++            }
++            if (entry.ParentIndex < 0 || entry.ParentIndex >= current || !ValidName(entry.Name) ||
++                (current != request.EntryIndex && !entry.Directory))
++                throw Failure();
++            reversed.Add(entry);
++            current = entry.ParentIndex;
++        }
++        reversed.Reverse();
++        var chain = new List<PathNode>(reversed.Count);
++        string relative = "";
++        foreach (var entry in reversed)
++        {
++            if (entry.Index != 0)
++                relative = relative.Length == 0 ? entry.Name : relative + "/" + entry.Name;
++            if (relative.Length > MaximumRelativePath ||
++                !string.Equals(inventory.RelativePath(entry.Index), relative, StringComparison.Ordinal))
++                throw Failure();
++            chain.Add(new(entry, relative));
++        }
++        var leaf = chain[^1].Entry;
++        if (leaf.Identity != request.Identity || leaf.Directory != request.Directory ||
++            (request.Directory && request.ExpectedLogicalBytes.HasValue))
++            throw Failure();
++        return chain;
++    }
++
++    private int PrefixLength(List<PathNode> ancestors)
++    {
++        lock (gate)
++        {
++            if (retired != 0) throw Failure();
++            // The approved bound is conservative: once either budget is full,
++            // even an already proven path uses the original full resolver.
++            if (exhausted || proofs.Count >= maximumProofs ||
++                proofCharacters >= maximumPathCharacters) return 0;
++            Proof? previous = null;
++            int matched = 0;
++            foreach (var ancestor in ancestors)
++            {
++                if (!proofs.TryGetValue(ancestor.Entry.Index, out var found)) break;
++                if (found.Entry != ancestor.Entry ||
++                    !string.Equals(found.Relative, ancestor.Relative, StringComparison.Ordinal) ||
++                    !ReferenceEquals(found.Parent, previous))
++                    throw Failure();
++                previous = found;
++                matched++;
++            }
++            // A partially proven path takes the original full resolver. Only
++            // a complete root-to-parent proof may omit ancestor attributes.
++            return matched == ancestors.Count ? matched : 0;
++        }
++    }
++
++    private void Publish(List<PathNode> ancestors, CancellationToken token)
++    {
++        token.ThrowIfCancellationRequested();
++        lock (gate)
++        {
++            if (retired != 0) throw Failure();
++            if (exhausted || maximumProofs == 0) return;
++            Proof? previous = null;
++            int existing = 0;
++            foreach (var ancestor in ancestors)
++            {
++                if (!proofs.TryGetValue(ancestor.Entry.Index, out var found)) break;
++                if (found.Entry != ancestor.Entry ||
++                    !string.Equals(found.Relative, ancestor.Relative, StringComparison.Ordinal) ||
++                    !ReferenceEquals(found.Parent, previous))
++                    throw Failure();
++                previous = found;
++                existing++;
++            }
++            int needed = ancestors.Count - existing;
++            long additionalCharacters = 0;
++            for (int i = existing; i < ancestors.Count; i++)
++                additionalCharacters += ancestors[i].Relative.Length;
++            if (needed > maximumProofs - proofs.Count ||
++                additionalCharacters > maximumPathCharacters - proofCharacters)
++            {
++                exhausted = true;
++                return;
++            }
++            for (int i = existing; i < ancestors.Count; i++)
++            {
++                var node = ancestors[i];
++                var proof = new Proof(node.Entry, node.Relative, previous);
++                proofs.Add(node.Entry.Index, proof);
++                proofCharacters += node.Relative.Length;
++                previous = proof;
++            }
++            if (proofs.Count >= maximumProofs || proofCharacters >= maximumPathCharacters)
++                exhausted = true;
++        }
++    }
++
++    private void Active(CancellationToken token)
++    {
++        token.ThrowIfCancellationRequested();
++        lifetime.ThrowIfCancellationRequested();
++        if (Volatile.Read(ref retired) != 0 || !source.Current(sourceGeneration)) throw Failure();
++    }
++    internal void Invalidate()
++    {
++        lock (gate)
++        {
++            Volatile.Write(ref retired, 1);
++            proofs.Clear();
++            proofCharacters = 0;
++        }
++    }
++    public void Dispose()
++    {
++        Invalidate();
++        cancellation.Dispose();
++        source.Release(this);
++    }
++    private static bool ValidName(string value) =>
++        value.Length is >= 1 and <= 255 && value is not ("." or "..") &&
++        !value.Any(c => char.IsControl(c) || c is '/' or '\\' or ':');
++    private static void ValidateNative(NtfsSnapshotNativeSize observed, NtfsSnapshotSizeRequest request,
++        ulong rootVolume, long? expectedAllocatedBytes, uint? expectedLinkCount, int minimumLinks)
++    {
++        var storage = observed?.Storage;
++        if (storage == null || observed!.Directory != request.Directory || observed.DeletePending ||
++            storage.Identity != request.Identity || storage.Identity.Volume != rootVolume ||
++            storage.WritableHandleOpen || !storage.Modified.HasValue ||
++            storage.AllocatedBytes < 0 || storage.LinkCount < minimumLinks ||
++            (expectedLinkCount.HasValue && storage.LinkCount != expectedLinkCount.Value) ||
++            (expectedAllocatedBytes.HasValue && storage.AllocatedBytes != expectedAllocatedBytes.Value) ||
++            (request.ExpectedLogicalBytes.HasValue && storage.LogicalBytes != request.ExpectedLogicalBytes.Value) ||
++            (request.Directory ? storage.LogicalBytes != -1 || storage.AllocatedBytes != 0 : storage.LogicalBytes < 0))
++            throw Failure();
++    }
++    private static NtfsVssProbeException Failure() => new("VssSnapshotNative");
++}
+diff --git a/tests/NtfsNativeSupplementAncestorCandidateTests.cs b/tests/NtfsNativeSupplementAncestorCandidateTests.cs
+new file mode 100644
+index 0000000..7f7e460
+--- /dev/null
++++ b/tests/NtfsNativeSupplementAncestorCandidateTests.cs
+@@ -0,0 +1,548 @@
++using System.Collections.Concurrent;
++using DiskAtlas.NtfsPrototype;
++
++namespace DiskAtlas;
++
++// Every callback below is synthetic. It never creates a snapshot or opens a file.
++internal static class NtfsNativeSupplementAncestorCandidateTests
++{
++    private static readonly DateTime Stamp = new(2020, 1, 2, 3, 4, 5, DateTimeKind.Local);
++    private static FileIdentity Id(int slot) => new(7, (1UL << 48) | (uint)(slot + 1), 0);
++
++    private sealed class Fixture
++    {
++        private readonly ConcurrentDictionary<string, int> attributeCalls = new(StringComparer.Ordinal);
++        private readonly Dictionary<string, FileAttributes> attributes = new(StringComparer.Ordinal);
++        private readonly Dictionary<int, NtfsSnapshotNativeSize> facts = [];
++        private readonly List<string?> cachedPaths;
++        internal readonly NtfsSnapshotNamespaceResult Inventory;
++        internal readonly NtfsSnapshotSizeRequest[] Requests;
++        internal readonly int AliasIndex;
++        internal Action<string>? OnAttribute;
++        internal Action<string, NtfsSnapshotSizeRequest>? OnOpen;
++        internal Action<NtfsSnapshotSizeRequest>? OnRead;
++        internal Action<NtfsSnapshotSizeRequest>? OnDispose;
++        internal int Opened, Read, Disposed;
++
++        internal Fixture(int parents, int filesPerParent, bool alias = false, int nestedDepth = 1, bool flat = false)
++        {
++            if (parents < 1 || filesPerParent < 1 || nestedDepth < 1 || flat && parents != 1)
++                throw new ArgumentOutOfRangeException(nameof(parents));
++            var entries = new List<NtfsSnapshotNamespaceEntry>();
++            var paths = new List<string?>();
++            var requests = new List<NtfsSnapshotSizeRequest>();
++            void Add(int parent, string name, FileIdentity id, bool directory, string path, uint links = 1)
++            {
++                int index = entries.Count;
++                entries.Add(new(index, parent, name, id, directory ? FileAttributes.Directory : FileAttributes.Archive, false)
++                { Modified = Stamp });
++                paths.Add(path);
++                attributes.Add(path, directory ? FileAttributes.Directory : FileAttributes.Archive);
++                if (!directory)
++                {
++                    requests.Add(new(index, id, false, 32));
++                    facts.Add(index, new(new(id, 4096, links, false, 32, Stamp), false));
++                }
++            }
++            Add(-1, "", Id(0), true, "");
++            int nextIdentity = 1;
++            for (int parent = 0; parent < parents; parent++)
++            {
++                int parentIndex = 0;
++                string folderPath = "";
++                if (!flat)
++                {
++                    for (int level = 0; level < nestedDepth; level++)
++                    {
++                        string folder = level == 0 ? "d" + parent.ToString("D5") : "n" + level.ToString("D5");
++                        folderPath = folderPath.Length == 0 ? folder : folderPath + "/" + folder;
++                        int index = entries.Count;
++                        Add(parentIndex, folder, Id(nextIdentity++), true, folderPath);
++                        parentIndex = index;
++                    }
++                }
++                for (int file = 0; file < filesPerParent; file++)
++                {
++                    string name = "f" + file.ToString("D5") + ".bin";
++                    Add(parentIndex, name, Id(nextIdentity++), false,
++                        folderPath.Length == 0 ? name : folderPath + "/" + name,
++                        alias && parent == 0 && file == 0 ? 2u : 1u);
++                }
++            }
++            if (alias)
++            {
++                int original = requests[0].EntryIndex;
++                int parent = entries[original].ParentIndex;
++                string aliasName = "alias.bin";
++                string prefix = paths[parent] ?? "";
++                Add(parent, aliasName, entries[original].Identity, false,
++                    prefix.Length == 0 ? aliasName : prefix + "/" + aliasName, 2);
++                AliasIndex = entries.Count - 1;
++            }
++            else AliasIndex = -1;
++            int dirs = flat ? 0 : parents * nestedDepth, files = requests.Count;
++            var report = new NtfsSnapshotNamespaceReport("snapshot-namespace-v1", entries.Count, files, dirs,
++                files - (alias ? 1 : 0), 0, dirs + 1, 0, 0, entries.Sum(e => e.Name.Length), dirs + 1, true);
++            Inventory = new(report, entries, paths, entries[0].Identity, NtfsScanLimits.Large);
++            cachedPaths = paths;
++            Requests = requests.ToArray();
++        }
++
++        internal NtfsNativeSupplementAncestorCandidate.SyntheticSource Source() =>
++            new(Inventory, Attributes, Open);
++        internal int AttributeCalls => attributeCalls.Values.Sum();
++        internal int LeafAttributeCalls => Requests.Sum(r => Count(Inventory.RelativePath(r.EntryIndex)));
++        internal int Count(string relative) => attributeCalls.TryGetValue(relative, out int count) ? count : 0;
++        internal void SetAttributes(string relative, FileAttributes value) => attributes[relative] = value;
++        internal void SetFact(int index, NtfsSnapshotNativeSize value) => facts[index] = value;
++        internal void ChangeEntry(int index, Func<NtfsSnapshotNamespaceEntry, NtfsSnapshotNamespaceEntry> change)
++        {
++            var values = (List<NtfsSnapshotNamespaceEntry>)Inventory.Entries;
++            values[index] = change(values[index]);
++        }
++        internal void ChangeCachedPath(int index, string path)
++        {
++            // Deliberately mutate the original path collection captured by the inventory.
++            cachedPaths[index] = path;
++        }
++
++        private FileAttributes Attributes(string relative)
++        {
++            attributeCalls.AddOrUpdate(relative, 1, (_, old) => old + 1);
++            OnAttribute?.Invoke(relative);
++            if (!attributes.TryGetValue(relative, out var value)) throw new IOException("SyntheticAttributeMissing");
++            return value;
++        }
++        private NtfsNativeSupplementAncestorCandidate.IMetadataLease Open(string relative,
++            NtfsSnapshotSizeRequest request, CancellationToken token)
++        {
++            token.ThrowIfCancellationRequested();
++            if (!string.Equals(relative, Inventory.RelativePath(request.EntryIndex), StringComparison.Ordinal))
++                throw new IOException("SyntheticLeafPathMismatch");
++            OnOpen?.Invoke(relative, request);
++            Interlocked.Increment(ref Opened);
++            return new MetadataLease(this, request);
++        }
++        private sealed class MetadataLease(Fixture owner, NtfsSnapshotSizeRequest request) :
++            NtfsNativeSupplementAncestorCandidate.IMetadataLease
++        {
++            private int disposed;
++            public NtfsSnapshotNativeSize Read(CancellationToken token)
++            {
++                token.ThrowIfCancellationRequested();
++                Interlocked.Increment(ref owner.Read);
++                owner.OnRead?.Invoke(request);
++                return owner.facts[request.EntryIndex];
++            }
++            public void Dispose()
++            {
++                if (Interlocked.Exchange(ref disposed, 1) != 0) return;
++                Interlocked.Increment(ref owner.Disposed);
++                owner.OnDispose?.Invoke(request);
++            }
++        }
++
++        // Same root-to-leaf attribute sequence as the current full resolver,
++        // followed by the same modeled leaf open and authoritative facts.
++        internal NtfsSnapshotNativeSize Original(NtfsSnapshotSizeRequest request)
++        {
++            string relative = Inventory.RelativePath(request.EntryIndex);
++            var names = relative.Split('/');
++            if ((Attributes("") & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
++                throw new IOException("SyntheticRootChanged");
++            string path = "";
++            for (int i = 0; i < names.Length; i++)
++            {
++                path = path.Length == 0 ? names[i] : path + "/" + names[i];
++                var found = Attributes(path);
++                if ((found & FileAttributes.ReparsePoint) != 0 ||
++                    ((found & FileAttributes.Directory) != 0) != (i < names.Length - 1))
++                    throw new IOException("SyntheticPathChanged");
++            }
++            using var handle = Open(relative, request, CancellationToken.None);
++            var native = handle.Read(CancellationToken.None);
++            if (native.Storage.Identity != request.Identity || native.Directory || native.DeletePending ||
++                native.Storage.LogicalBytes != request.ExpectedLogicalBytes || native.Storage.AllocatedBytes != 4096 ||
++                native.Storage.LinkCount < 1)
++                throw new IOException("SyntheticMetadataChanged");
++            return native;
++        }
++    }
++
++    internal static int Run()
++    {
++        int checks = 0;
++        void Check(bool condition, string label)
++        {
++            if (!condition)
++            {
++                Console.Error.WriteLine("Native ancestor synthetic check failed: " + label);
++                throw new InvalidOperationException(label);
++            }
++            checks++;
++        }
++        void Reject(Action action, string label)
++        {
++            try { action(); }
++            catch { checks++; return; }
++            Check(false, label);
++        }
++
++        // Compare every result with the modeled original resolver at the
++        // same 10,000-leaf shape. Attribute counts are the only permitted gain.
++        var original = new Fixture(100, 100);
++        var candidate = new Fixture(100, 100);
++        var expected = original.Requests.Select(original.Original).ToArray();
++        using (var source = candidate.Source().BeginLease())
++        {
++            for (int i = 0; i < candidate.Requests.Length; i++)
++            {
++                var actual = source.Lookup(candidate.Inventory, candidate.Requests[i],
++                    expectedAllocatedBytes: 4096, expectedLinkCount: 1);
++                Check(actual == expected[i], "candidate and original authoritative facts agree");
++            }
++            Check(source.ProofCount is >= 101 and <= NtfsNativeSupplementAncestorCandidate.MaximumProofs,
++                "bounded proofs cover shared ancestors");
++            Check(source.ProofCharacters <= NtfsNativeSupplementAncestorCandidate.MaximumPathCharacters,
++                "retained relative path character budget");
++            Check(candidate.AttributeCalls < original.AttributeCalls / 2 &&
++                candidate.LeafAttributeCalls == candidate.Requests.Length,
++                "shared ancestor calls fall while every leaf attribute remains checked");
++            Check(candidate.Opened == original.Opened && candidate.Read == original.Read &&
++                candidate.Disposed == original.Disposed && candidate.Opened == 10000,
++                "every unique leaf still opens, reads, and releases a metadata lease");
++        }
++        Console.WriteLine($"Synthetic 10000 leaves: original_attribute_calls={original.AttributeCalls}; " +
++            $"candidate_attribute_calls={candidate.AttributeCalls}; " +
++            $"original_leaf_opens={original.Opened}; candidate_leaf_opens={candidate.Opened}; " +
++            $"candidate_leaf_reads={candidate.Read}; no real disk timing");
++
++        foreach (int capacity in new[] { 0, 1, 8192 })
++        {
++            var fixture = new Fixture(3, 2);
++            using var lease = fixture.Source().BeginLease(maximumProofs: capacity);
++            foreach (var request in fixture.Requests) _ = lease.Lookup(fixture.Inventory, request);
++            Check(lease.ProofCount <= capacity, "proof count obeys capacity");
++            Check(fixture.LeafAttributeCalls == fixture.Requests.Length &&
++                fixture.Opened == fixture.Read && fixture.Read == fixture.Disposed && fixture.Read == fixture.Requests.Length,
++                "capacity fallback retains all leaf verification");
++            if (capacity < 2) Check(lease.FullPathFallbacks == fixture.Requests.Length,
++                "insufficient capacity uses original full ancestor walk");
++        }
++        {
++            var fixture = new Fixture(3, 2);
++            using var lease = fixture.Source().BeginLease(maximumPathCharacters: 0);
++            foreach (var request in fixture.Requests) _ = lease.Lookup(fixture.Inventory, request);
++            Check(lease.ProofCount == 0 && lease.FullPathFallbacks == fixture.Requests.Length,
++                "zero character budget falls back without losing a leaf");
++        }
++        foreach (bool limitCharacters in new[] { false, true })
++        {
++            var fixture = new Fixture(1, 2);
++            using var lease = limitCharacters ? fixture.Source().BeginLease(maximumPathCharacters: "d00000".Length) :
++                fixture.Source().BeginLease(maximumProofs: 2);
++            _ = lease.Lookup(fixture.Inventory, fixture.Requests[0]);
++            Check(lease.ProofCount == 2 && lease.ProofCharacters == "d00000".Length,
++                "first result reaches proof or character limit exactly");
++            _ = lease.Lookup(fixture.Inventory, fixture.Requests[1]);
++            Check(lease.FullPathFallbacks == 2 && fixture.Count("") == 2 && fixture.Count("d00000") == 2 &&
++                fixture.LeafAttributeCalls == 2 && fixture.Opened == 2 && fixture.Read == 2,
++                "exactly full budget requires original full walk for next sibling");
++        }
++        {
++            var fixture = new Fixture(8192, 1);
++            using var lease = fixture.Source().BeginLease();
++            foreach (var request in fixture.Requests) _ = lease.Lookup(fixture.Inventory, request);
++            Check(lease.ProofCount <= NtfsNativeSupplementAncestorCandidate.MaximumProofs &&
++                fixture.Opened == 8192 && fixture.Read == 8192 && fixture.Disposed == 8192,
++                "proof capacity boundary preserves 8192 leaf opens");
++        }
++        {
++            var fixture = new Fixture(8191, 2);
++            using var lease = fixture.Source().BeginLease();
++            for (int i = 0; i < fixture.Requests.Length; i += 2)
++                _ = lease.Lookup(fixture.Inventory, fixture.Requests[i]);
++            int before = fixture.Count("");
++            Check(lease.ProofCount == NtfsNativeSupplementAncestorCandidate.MaximumProofs,
++                "maximum proof count is reachable without overflow");
++            _ = lease.Lookup(fixture.Inventory, fixture.Requests[1]);
++            Check(fixture.Count("") == before + 1 && lease.ProofCount == NtfsNativeSupplementAncestorCandidate.MaximumProofs &&
++                fixture.Opened == 8192 && fixture.Disposed == 8192,
++                "8192-proof exact cap falls back even for a previously proven parent");
++        }
++        {
++            var fixture = new Fixture(1, 1);
++            var source = fixture.Source();
++            Reject(() => source.BeginLease(maximumProofs: -1), "negative proof limit rejected");
++            Reject(() => source.BeginLease(maximumProofs: NtfsNativeSupplementAncestorCandidate.MaximumProofs + 1),
++                "excessive proof limit rejected");
++            Reject(() => source.BeginLease(maximumPathCharacters: -1), "negative character limit rejected");
++            Reject(() => source.BeginLease(maximumPathCharacters: NtfsNativeSupplementAncestorCandidate.MaximumPathCharacters + 1),
++                "excessive character limit rejected");
++        }
++        {
++            var fixture = new Fixture(2, 2);
++            using var lease = fixture.Source().BeginLease();
++            foreach (var request in fixture.Requests) _ = lease.Lookup(fixture.Inventory, request);
++            Check(fixture.Count("d00000/f00000.bin") == 1 && fixture.Count("d00001/f00000.bin") == 1 &&
++                lease.ProofCount == 3, "same leaf name under different parents keeps separate proofs");
++        }
++        {
++            var fixture = new Fixture(1, 1000, flat: true);
++            using var lease = fixture.Source().BeginLease();
++            foreach (var request in fixture.Requests) _ = lease.Lookup(fixture.Inventory, request);
++            Check(lease.ProofCount == 1 && fixture.Count("") == 1 &&
++                fixture.LeafAttributeCalls == 1000 && fixture.Opened == 1000,
++                "flat directory reuses only the root attribute proof, not leaves");
++        }
++        {
++            var fixture = new Fixture(1, 2, nestedDepth: 256);
++            using var lease = fixture.Source().BeginLease();
++            foreach (var request in fixture.Requests) _ = lease.Lookup(fixture.Inventory, request);
++            Check(lease.ProofCount == 257 && fixture.LeafAttributeCalls == 2 &&
++                fixture.Opened == 2 && fixture.Read == 2 && fixture.Count("") == 1,
++                "deep but bounded chain retains root-to-parent proof");
++        }
++        {
++            var fixture = new Fixture(1, 1, nestedDepth: 514);
++            using var lease = fixture.Source().BeginLease();
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0]),
++                "overdeep chain rejected before callbacks");
++            Check(lease.Retired && fixture.AttributeCalls == 0 && fixture.Opened == 0,
++                "overdeep failure cannot publish proof or open leaf");
++        }
++        {
++            var fixture = new Fixture(1, 1, alias: true);
++            using var lease = fixture.Source().BeginLease();
++            var first = fixture.Requests[0];
++            var actual = lease.Lookup(fixture.Inventory, first, expectedLinkCount: 2, minimumLinks: 2);
++            Check(fixture.AliasIndex >= 0 && fixture.Inventory.Entries[fixture.AliasIndex].Identity == first.Identity &&
++                actual.Storage.LinkCount == 2 && fixture.Opened == 1 && fixture.Read == 1,
++                "upstream unique-object lookup keeps hard-link alias from multiplying opens");
++        }
++        {
++            var fixture = new Fixture(100, 100);
++            using var lease = fixture.Source().BeginLease();
++            Parallel.ForEach(fixture.Requests, new ParallelOptions { MaxDegreeOfParallelism = 8 },
++                request => _ = lease.Lookup(fixture.Inventory, request));
++            Check(fixture.Opened == 10000 && fixture.Read == 10000 && fixture.Disposed == 10000 &&
++                fixture.LeafAttributeCalls == 10000 && lease.ProofCount <= 8192,
++                "eight concurrent workers preserve per-leaf verification and bounds");
++        }
++
++        // A proof is source/lease-local. Closing or cancelling retires it;
++        // an equal-looking inventory object cannot borrow its provenance.
++        {
++            var fixture = new Fixture(1, 1);
++            var source = fixture.Source();
++            var lease = source.BeginLease();
++            _ = lease.Lookup(fixture.Inventory, fixture.Requests[0]);
++            source.Close();
++            Check(lease.Retired && lease.ProofCount == 0, "source close clears proofs");
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0]), "closed source cannot reuse proof");
++            Reject(() => source.BeginLease(), "closed source cannot create another lease");
++            lease.Dispose();
++        }
++        {
++            var fixture = new Fixture(1, 1);
++            var source = fixture.Source();
++            var first = source.BeginLease();
++            _ = first.Lookup(fixture.Inventory, fixture.Requests[0]);
++            first.Dispose();
++            using var second = source.BeginLease();
++            Check(second.ProofCount == 0, "new lease cannot inherit old proof");
++            _ = second.Lookup(fixture.Inventory, fixture.Requests[0]);
++            Check(fixture.Count("") == 2, "new lease revalidates the root attributes");
++        }
++        {
++            var fixture = new Fixture(1, 1);
++            using var lease = fixture.Source().BeginLease();
++            var replacement = new Fixture(1, 1);
++            Reject(() => lease.Lookup(replacement.Inventory, fixture.Requests[0]),
++                "equal-looking foreign inventory cannot borrow source proof");
++            Check(lease.Retired && fixture.Opened == 0, "scope mismatch invalidates before leaf open");
++        }
++        foreach (bool wrongParent in new[] { true, false })
++        {
++            var fixture = new Fixture(2, 2);
++            using var lease = fixture.Source().BeginLease();
++            _ = lease.Lookup(fixture.Inventory, fixture.Requests[0]);
++            var target = fixture.Requests[3];
++            if (wrongParent) fixture.ChangeEntry(target.EntryIndex, entry => entry with { ParentIndex = 1 });
++            else fixture.ChangeCachedPath(target.EntryIndex, "d00001/F00001.bin");
++            Reject(() => lease.Lookup(fixture.Inventory, target),
++                "wrong parent or altered original spelling cannot borrow an existing proof");
++            Check(lease.Retired && lease.ProofCount == 0 && fixture.Opened == 1,
++                "namespace binding failure stops before second leaf open");
++        }
++        {
++            using var cancel = new CancellationTokenSource();
++            var fixture = new Fixture(1, 1);
++            using var lease = fixture.Source().BeginLease(cancel.Token);
++            _ = lease.Lookup(fixture.Inventory, fixture.Requests[0]);
++            cancel.Cancel();
++            Check(lease.Retired && lease.ProofCount == 0, "lifetime cancellation clears proof");
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0]), "cancelled lifetime cannot return result");
++        }
++        {
++            using var cancel = new CancellationTokenSource();
++            var fixture = new Fixture(1, 1);
++            string leaf = fixture.Inventory.RelativePath(fixture.Requests[0].EntryIndex);
++            fixture.OnAttribute = path => { if (path == leaf) cancel.Cancel(); };
++            using var lease = fixture.Source().BeginLease();
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0], cancel.Token),
++                "cancellation directly after leaf attribute cannot enter metadata open");
++            Check(lease.Retired && lease.ProofCount == 0 && fixture.Opened == 0,
++                "attribute-stage cancellation invalidates without publishing proof");
++        }
++        {
++            using var cancel = new CancellationTokenSource();
++            var fixture = new Fixture(1, 1);
++            fixture.OnRead = _ => cancel.Cancel();
++            using var lease = fixture.Source().BeginLease();
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0], cancel.Token),
++                "cancellation after metadata read cannot publish a proof or result");
++            Check(lease.Retired && lease.ProofCount == 0 && fixture.Disposed == 1,
++                "cancelled leaf handle releases and invalidates");
++        }
++        {
++            var fixture = new Fixture(1, 1);
++            using var entered = new ManualResetEventSlim();
++            using var release = new ManualResetEventSlim();
++            fixture.OnAttribute = path =>
++            {
++                if (path == "") { entered.Set(); release.Wait(TimeSpan.FromSeconds(5)); }
++            };
++            var source = fixture.Source();
++            using var lease = source.BeginLease();
++            var lookup = Task.Run(() =>
++            {
++                try { _ = lease.Lookup(fixture.Inventory, fixture.Requests[0]); return false; }
++                catch { return true; }
++            });
++            bool closed = false;
++            try
++            {
++                Check(entered.Wait(TimeSpan.FromSeconds(2)), "lookup reaches synthetic attribute callback");
++                var close = Task.Run(source.Close);
++                closed = close.Wait(TimeSpan.FromSeconds(2));
++                Check(closed, "proof lock never encloses attribute callback or source teardown");
++            }
++            finally { release.Set(); source.Close(); }
++            Check(lookup.Wait(TimeSpan.FromSeconds(2)) && lookup.Result && lease.Retired &&
++                lease.ProofCount == 0 && fixture.Opened == 0,
++                "source close during ancestor callback cannot publish success");
++        }
++        {
++            var fixture = new Fixture(1, 8);
++            using var entered = new CountdownEvent(8);
++            using var release = new ManualResetEventSlim();
++            fixture.OnRead = _ => { entered.Signal(); release.Wait(TimeSpan.FromSeconds(5)); };
++            var source = fixture.Source();
++            using var lease = source.BeginLease();
++            var lookups = Enumerable.Range(0, 8).Select(index => Task.Factory.StartNew(() =>
++            {
++                try { _ = lease.Lookup(fixture.Inventory, fixture.Requests[index]); return false; }
++                catch { return true; }
++            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
++            try
++            {
++                Check(entered.Wait(TimeSpan.FromSeconds(3)), "eight workers reach synthetic metadata read");
++                var close = Task.Run(source.Close);
++                Check(close.Wait(TimeSpan.FromSeconds(2)), "source close does not wait on in-flight metadata callbacks");
++            }
++            finally { release.Set(); source.Close(); }
++            Check(Task.WaitAll(lookups, TimeSpan.FromSeconds(3)) && lookups.All(t => t.Result) &&
++                lease.Retired && lease.ProofCount == 0 && fixture.Opened == 8 &&
++                fixture.Read == 8 && fixture.Disposed == 8,
++                "eight in-flight reads fail closed and release every synthetic handle");
++        }
++        {
++            var fixture = new Fixture(1, 8);
++            using var barrier = new Barrier(8);
++            fixture.OnAttribute = path =>
++            {
++                if (path == "" && !barrier.SignalAndWait(TimeSpan.FromSeconds(5)))
++                    throw new IOException("SyntheticFirstMissBarrier");
++            };
++            using var lease = fixture.Source().BeginLease();
++            var firstMisses = Enumerable.Range(0, 8).Select(index => Task.Factory.StartNew(() =>
++                lease.Lookup(fixture.Inventory, fixture.Requests[index]), CancellationToken.None,
++                TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
++            Check(Task.WaitAll(firstMisses, TimeSpan.FromSeconds(8)) &&
++                firstMisses.All(t => t.Result.Storage.Identity.Volume == 7) &&
++                fixture.Count("") == 8 && fixture.LeafAttributeCalls == 8 &&
++                fixture.Opened == 8 && fixture.Disposed == 8 && lease.ProofCount == 2,
++                "eight simultaneous first misses may duplicate full checks but publish one proof chain");
++        }
++
++        // Fail closed on every leaf-specific boundary, even after the parent
++        // proof was populated by a successful sibling.
++        foreach (string fault in new[] { "attribute-acl", "reparse", "directory", "open-acl", "read-error",
++            "identity", "logical", "allocation", "links", "delete", "writable" })
++        {
++            var fixture = new Fixture(1, 2);
++            var source = fixture.Source();
++            using var lease = source.BeginLease();
++            _ = lease.Lookup(fixture.Inventory, fixture.Requests[0]);
++            var target = fixture.Requests[1];
++            string path = fixture.Inventory.RelativePath(target.EntryIndex);
++            switch (fault)
++            {
++                case "attribute-acl": fixture.OnAttribute = p => { if (p == path) throw new UnauthorizedAccessException(); }; break;
++                case "reparse": fixture.SetAttributes(path, FileAttributes.ReparsePoint); break;
++                case "directory": fixture.SetAttributes(path, FileAttributes.Directory); break;
++                case "open-acl": fixture.OnOpen = (p, _) => { if (p == path) throw new UnauthorizedAccessException(); }; break;
++                case "read-error": fixture.OnRead = r => { if (r.EntryIndex == target.EntryIndex) throw new IOException(); }; break;
++                case "identity": fixture.SetFact(target.EntryIndex, new(new(Id(99999), 4096, 1, false, 32, Stamp), false)); break;
++                case "logical": fixture.SetFact(target.EntryIndex, new(new(target.Identity, 4096, 1, false, 33, Stamp), false)); break;
++                case "allocation": fixture.SetFact(target.EntryIndex, new(new(target.Identity, 4097, 1, false, 32, Stamp), false)); break;
++                case "links": fixture.SetFact(target.EntryIndex, new(new(target.Identity, 4096, 0, false, 32, Stamp), false)); break;
++                case "delete": fixture.SetFact(target.EntryIndex, new(new(target.Identity, 4096, 1, false, 32, Stamp), false, true)); break;
++                case "writable": fixture.SetFact(target.EntryIndex, new(new(target.Identity, 4096, 1, true, 32, Stamp), false)); break;
++            }
++            Reject(() => lease.Lookup(fixture.Inventory, target, expectedAllocatedBytes: 4096, expectedLinkCount: 1),
++                "leaf fault must reject: " + fault);
++            Check(lease.Retired && lease.ProofCount == 0, "leaf fault invalidates proof: " + fault);
++        }
++        {
++            var fixture = new Fixture(1, 1);
++            var source = fixture.Source();
++            using var lease = source.BeginLease();
++            fixture.SetAttributes("d00000", FileAttributes.ReparsePoint);
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0]),
++                "unproven ancestor reparse cannot be skipped");
++            Check(lease.Retired && fixture.Opened == 0, "ancestor failure stops before leaf open");
++        }
++        {
++            var fixture = new Fixture(1, 1);
++            using var lease = fixture.Source().BeginLease();
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0], expectedAllocatedBytes: 4097),
++                "known allocation conflict cannot be hidden by a proof");
++            Check(lease.Retired, "size conflict invalidates lease");
++        }
++        {
++            var fixture = new Fixture(1, 1);
++            fixture.OnDispose = _ => throw new IOException("SyntheticDisposeFailure");
++            using var lease = fixture.Source().BeginLease();
++            Reject(() => lease.Lookup(fixture.Inventory, fixture.Requests[0]),
++                "metadata lease disposal failure cannot return success");
++            Check(lease.Retired && lease.ProofCount == 0 && fixture.Opened == 1 && fixture.Disposed == 1,
++                "disposal failure invalidates without leaking a synthetic lease");
++        }
++        {
++            var first = new Fixture(1, 1);
++            var oldSource = first.Source();
++            using var oldLease = oldSource.BeginLease();
++            _ = oldLease.Lookup(first.Inventory, first.Requests[0]);
++            oldSource.Close();
++            var next = new Fixture(1, 1);
++            using var newLease = next.Source().BeginLease();
++            _ = newLease.Lookup(next.Inventory, next.Requests[0]);
++            Check(oldLease.Retired && newLease.ProofCount == 2 && next.Count("") == 1 &&
++                next.Opened == 1 && next.Read == 1,
++                "new synthetic source after rescan has its own proof and leaf read");
++        }
++        return checks;
++    }
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index bbca302..97194ed 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -217,6 +217,16 @@ if (args.Length == 1 && args[0] == "--ntfs-personal-timing-tests")
+     try { int n = NtfsPersonalTimingDriverTests.Run(); Console.WriteLine($"PASS personal timing: {n}; synthetic only"); return 0; }
+     catch { Console.Error.WriteLine("FAIL personal timing; no private details emitted"); return 1; }
+ }
++if (args.Length == 1 && args[0] == "--ntfs-native-supplement-ancestor-tests")
++{
++    try
++    {
++        int n = NtfsNativeSupplementAncestorCandidateTests.Run();
++        Console.WriteLine($"PASS native supplement ancestors: {n}; synthetic only; product unchanged");
++        return 0;
++    }
++    catch { Console.Error.WriteLine("FAIL native supplement ancestors; synthetic only; no private details emitted"); return 1; }
++}
+ if (args.Length is 1 or 2 && args[0] == "--ntfs-personal-acceptance" &&
+     (args.Length == 1 || args[1] == "--cancel-on-discovery"))
+     return DiskAtlas.NtfsPrototype.NtfsPersonalAcceptanceDriver.Run(args.Length == 2);

@@ -1,5 +1,11 @@
 # 开发验证与可选基准
 
+## C95 Native 大小补查祖先复用纯合成候选
+
+`--ntfs-native-supplement-ancestor-tests` 只使用合成目录、模拟属性回调及模拟叶元信息查询，不创建快照、打开真实文件或读取卷。检查原完整核验与候选的结果、两种大小、链接数和失败分类一致；共同祖先属性查询可下降，但每个唯一待补查对象的叶属性、模拟打开与权威元信息校验次数不得下降。覆盖八路并发首次未命中、0／1／8,192 容量、4 Mi UTF-16 字符预算、同名不同父目录、硬链接别名、来源代际和租约隔离、取消、关闭、ACL 拒绝、链接/类型变化、句柄身份或大小矛盾，以及失效与并发读取交错时证明锁不包围回调。合成检查不证明真实 Windows 权限、VSS 一致性、原生句柄释放或产品提速；真实隔离盘另定当轮范围。[候选边界](ntfs-native-supplement-ancestor-plan.md)
+
+C95 本机结果为 10,084 项合成断言通过；一万叶、100 父目录下属性回调 30,000→10,200，叶模拟打开各 10,000。此输出故意不报告扫描耗时。[C95 归档](../iterations/2026-12-01-95-ntfs-native-ancestor-synthetic/README.md)
+
 ## C93 测试专用交付分段计时
 
 改动分段计时、测试尾帧或六轮安全摘要时，构建应用和测试项目，运行 `--fast-scan-delivery-timing-tests`、`--ntfs-personal-timing-tests`、`--ntfs-product-timing-tests`、`--fast-scan-compact-preflight-tests`、bridge/coordinator/wire 检查，以及新旧六轮 PowerShell 报告测试。合成测试需拒绝缺失、重复、损坏或越界尾帧，并验证部分尾帧与未关闭管道可及时取消；代码检查内部超时不误报用户取消。真实夹具解析须拒绝任何已完成 F/C 样本的五段数据缺失，同时保留历史/合成报告读取；不得把无助手的注入样本写成真实清理耗时。正式软件与旧 FO/FOOF 入口不启用新尾帧；任何 VHD/VSS/raw 实测另定当轮范围。[计时口径](ntfs-product-timing.md#c93-测试专用交付阶段分段计时)

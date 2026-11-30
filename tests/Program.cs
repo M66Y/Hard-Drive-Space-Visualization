@@ -217,6 +217,16 @@ if (args.Length == 1 && args[0] == "--ntfs-personal-timing-tests")
     try { int n = NtfsPersonalTimingDriverTests.Run(); Console.WriteLine($"PASS personal timing: {n}; synthetic only"); return 0; }
     catch { Console.Error.WriteLine("FAIL personal timing; no private details emitted"); return 1; }
 }
+if (args.Length == 1 && args[0] == "--ntfs-native-supplement-ancestor-tests")
+{
+    try
+    {
+        int n = NtfsNativeSupplementAncestorCandidateTests.Run();
+        Console.WriteLine($"PASS native supplement ancestors: {n}; synthetic only; product unchanged");
+        return 0;
+    }
+    catch { Console.Error.WriteLine("FAIL native supplement ancestors; synthetic only; no private details emitted"); return 1; }
+}
 if (args.Length is 1 or 2 && args[0] == "--ntfs-personal-acceptance" &&
     (args.Length == 1 || args[1] == "--cancel-on-discovery"))
     return DiskAtlas.NtfsPrototype.NtfsPersonalAcceptanceDriver.Run(args.Length == 2);
