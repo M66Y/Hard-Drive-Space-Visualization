@@ -1,0 +1,98 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index aba7815..c666798 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C116：下载目录 EXE 的拒绝原因已明确（2026-12-01）
++
++基线 `1fbde18`。用户选择下载目录中的 EXE 后只看到通用“无法识别”提示；已核实位置发现实际按既有广域根规则拒绝，主窗吞掉了具体理由。本轮只修正弹窗与使用说明，保留下载根目录不能作为单款软件扫描根。应用、测试项目 Release 构建零警告，合成位置发现 24 项通过；无个人目录读取、真实安装包识别实测或发布。已有 `AGENTS.md`、两份路线文档及其备份属于工作区其他改动，本轮未并入。[C116 记录](../../../../iterations/2026-12-01-116-software-entry-message/README.md)。
++
+ ## 当前 C115：软件入口逐位置分析候选（2026-12-01）
+ 
+ 基线 `aec4cc8`。用户认可“软件概览 → 单位置 → 现有三视图”，决定**选 EXE／快捷方式时不扫描，点击已纳入位置才扫描**。工作区已实现只读位置发现、精确安装线索、用户补充／共享候选、概览数字摘要与旧结果恢复；不跨根相加实际占用，不自动清理。Release 双构建零警告；发现 22、概览两档各 30、主窗两档各 14 项，工作空间、联动、第三阶段及完整 UI 回归两档通过。原 UI 宿主 45 秒总限时在长路径阶段超时，改为有界 90 秒后通过；超时收尾句柄竞态待独立修复。两份自有超时夹具已清理。真实正常主窗及合成概览已观察，**维护者操作反馈仍待收集**；个人已装软件、Windows 10 新路径未验，未打包发布。下一步先让用户体验本轮正常构建，再依反馈决定 APP-01 首版收尾或修正。[本轮记录](../../../../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index fc30eb3..57f61f6 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -84,9 +84,7 @@ internal sealed partial class MainForm
+             NotSupportedException or InvalidOperationException or COMException or SecurityException or Win32Exception)
+         {
+             if (!IsDisposed && !Disposing)
+-                MessageBox.Show(this, error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal)
+-                    ? "所选程序位于范围过大的目录或经由链接定位。请将便携软件放进独立文件夹后重试；你仍可使用文件夹扫描。"
+-                    : "无法识别该软件入口或位置。请检查所选 EXE、快捷方式及补充目录。",
++                MessageBox.Show(this, SoftwareDiscoveryErrorText(error),
+                     "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
+         }
+         finally
+@@ -96,6 +94,15 @@ internal sealed partial class MainForm
+         }
+     }
+ 
++    internal static string SoftwareDiscoveryErrorText(Exception error)
++    {
++        if (error is ArgumentException && error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal))
++            return "所选 EXE 直接位于下载、桌面等公共目录。这里可能还有其他文件，不能把整个目录算成这款软件的占用。安装包请选安装后的主程序；便携版请放进独立文件夹后再选择。";
++        if (error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal))
++            return "所选程序位于范围过大的目录或经由链接定位。请将便携软件放进独立文件夹后重试；你仍可使用文件夹扫描。";
++        return "无法识别该软件入口或位置。请检查所选 EXE、快捷方式及补充目录。";
++    }
++
+     private static Task<SoftwareOverview> DiscoverSoftwareOnSta(string selection, IReadOnlyList<string> userLocations)
+     {
+         var completion = new TaskCompletionSource<SoftwareOverview>(TaskCreationOptions.RunContinuationsAsynchronously);
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 3034e90..0f0fb95 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C116 软件入口公共目录提示修正（2026-12-01）
++
++直接选择下载根目录中的 EXE 时，位置发现原本会拒绝将整个下载目录计入该软件，但主窗口只显示通用的“无法识别”弹窗。现已在弹窗说明公共目录不能整体归属，并分别给出安装包与便携版的选择方式；范围保护、其他入口和扫描行为未改。应用及测试项目 Release 构建零警告，合成位置发现 24 项通过。没有读取个人目录，也未打包发布。[C116 记录](../iterations/2026-12-01-116-software-entry-message/README.md)
++
+ ## C115 软件占用入口首版候选待实际反馈（2026-12-01）
+ 
+ 用户确认“软件概览 → 选择单个位置 → 现有三视图”，并进一步确定**首次选择软件不自动扫描**，已纳入位置的大小初始显示“未扫描”，主动进入位置后才更新数字。当前工作区已加入只读 EXE／快捷方式位置发现、安装记录核对、用户补充位置和独立概览；待确认、共享、广域根与重解析位置不自动扫描。单位置复用现有扫描、取消、旧结果恢复和两种大小，概览只保存数字摘要，不构造虚拟多根树或跨位置相加实际占用。详情见[使用范围](software-occupancy.md)。
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index c71d569..0553e2c 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -20,7 +20,7 @@
+ | 用户补充 | 由你明确选定；AsukaLens 不替你判断软件归属 | 与已纳入位置不重叠且可安全访问时可进入 |
+ | 待确认 / 共享 | 安装线索不足、多个程序共用或与已纳入范围重叠 | 不自动扫描或计入；可核对后用“添加位置”另选独立、不重叠的目录 |
+ 
+-软件不会仅凭目录名相似就认领数据、日志或缓存，也不会把便携 EXE 所在的下载根目录、桌面、系统目录等广域位置直接算成该软件的占用。链接和重解析路径不作为入口扫描根，避免越出你选择的范围。
++软件不会仅凭目录名相似就认领数据、日志或缓存，也不会把便携 EXE 所在的下载根目录、桌面、系统目录等广域位置直接算成该软件的占用。直接放在下载根目录的安装包，应改选安装后的程序 EXE；便携软件应放进独立子目录后再选择。链接和重解析路径不作为入口扫描根，避免越出你选择的范围。
+ 
+ ## 大小与清理边界
+ 
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index 502ad65..db87dc7 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -1,3 +1,4 @@
++using DiskAtlas;
+ using DiskAtlas.SoftwareAnalysis;
+ using System.Reflection;
+ using System.Runtime.InteropServices;
+@@ -85,6 +86,16 @@ internal static class SoftwareLocationDiscoveryTests
+             Check(SoftwarePathSafety.IsBroadRoot(@"X:\Downloads", @"X:\Downloads") &&
+                 !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp", @"X:\Downloads"),
+                 "redirected Downloads root is excluded without rejecting its dedicated child directory");
++            string broadRootText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
++                "所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。"));
++            Check(broadRootText.Contains("不能把整个目录算成这款软件的占用", StringComparison.Ordinal) &&
++                broadRootText.Contains("安装后的主程序", StringComparison.Ordinal) &&
++                broadRootText.Contains("独立文件夹", StringComparison.Ordinal),
++                "download-root rejection explains the scope and next action");
++            Check(MainForm.SoftwareDiscoveryErrorText(new IOException(@"Synthetic C:\Private\program.exe")) is { } fallback &&
++                fallback.Contains("无法识别", StringComparison.Ordinal) &&
++                !fallback.Contains("Private", StringComparison.Ordinal),
++                "other errors do not display an unreviewed path");
+ 
+             string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-link-" + Guid.NewGuid().ToString("N"));
+             Directory.CreateDirectory(fixture);

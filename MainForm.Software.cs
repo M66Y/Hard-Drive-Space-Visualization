@@ -84,9 +84,7 @@ internal sealed partial class MainForm
             NotSupportedException or InvalidOperationException or COMException or SecurityException or Win32Exception)
         {
             if (!IsDisposed && !Disposing)
-                MessageBox.Show(this, error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal)
-                    ? "所选程序位于范围过大的目录或经由链接定位。请将便携软件放进独立文件夹后重试；你仍可使用文件夹扫描。"
-                    : "无法识别该软件入口或位置。请检查所选 EXE、快捷方式及补充目录。",
+                MessageBox.Show(this, SoftwareDiscoveryErrorText(error),
                     "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         finally
@@ -94,6 +92,15 @@ internal sealed partial class MainForm
             discoveringSoftware = false;
             if (!IsDisposed && !Disposing && scanCancellation == null) chooseSoftware.Enabled = true;
         }
+    }
+
+    internal static string SoftwareDiscoveryErrorText(Exception error)
+    {
+        if (error is ArgumentException && error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal))
+            return "所选 EXE 直接位于下载、桌面等公共目录。这里可能还有其他文件，不能把整个目录算成这款软件的占用。安装包请选安装后的主程序；便携版请放进独立文件夹后再选择。";
+        if (error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal))
+            return "所选程序位于范围过大的目录或经由链接定位。请将便携软件放进独立文件夹后重试；你仍可使用文件夹扫描。";
+        return "无法识别该软件入口或位置。请检查所选 EXE、快捷方式及补充目录。";
     }
 
     private static Task<SoftwareOverview> DiscoverSoftwareOnSta(string selection, IReadOnlyList<string> userLocations)
