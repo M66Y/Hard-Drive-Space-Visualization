@@ -25,4 +25,4 @@
 
 关键源码：`MainForm.cs`、`MainForm.Software.cs`、`Theme.cs`、`src/SoftwareAnalysis/`、`src/UI/SoftwareOverviewPanel.cs`；对应测试在 `tests/SoftwareLocationDiscoveryTests.cs`、`tests/SoftwareOverviewPanelTests.cs`、`tests/SoftwareEntryMainFormTests.cs`。同步双语 README、`docs/software-occupancy.md`、`docs/testing.md`、项目现状和计划。
 
-`changes.patch` 从基线 `aec4cc8` 保存本轮关键源码、测试和文档差异，SHA-256 为 `71824D91B716E401BC00509FCB3D84B18935D1F435BE0112590FEC2B6E930533`；已用 `git apply --reverse --check` 在本轮工作树核对。测试日志与概览观察图仅本机临时使用，未入库，已清理。提交与推送结果在本轮 Git 操作完成后核实；未打包发布。
+`changes.patch` 从基线 `aec4cc8` 保存本轮关键源码、测试和文档差异，SHA-256 为 `71824D91B716E401BC00509FCB3D84B18935D1F435BE0112590FEC2B6E930533`；已用 `git apply --reverse --check` 在本轮工作树核对。测试日志与概览观察图仅本机临时使用，未入库，已清理。关键源码、测试和说明已在 `559dfe4` 提交并推送到 `main`；此段为提交后补记。未打包发布。
