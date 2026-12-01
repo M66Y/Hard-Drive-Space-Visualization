@@ -75,8 +75,8 @@ internal static class CompositionBackdropTests
                         using var p = Process.GetCurrentProcess();
                         gdi.Add(GetGuiResources(p.Handle, 0)); user.Add(GetGuiResources(p.Handle, 1));
                     }
-                    Check(gdi[^1] <= gdi[0] && user[^1] <= user[0], "ClosedCyclesNoHandleGrowth");
                     Console.WriteLine($"COMPOSITION_RESOURCES gdi={string.Join(',',gdi)} user={string.Join(',',user)} system_bytes=not_measured");
+                    Check(gdi[^1] <= gdi[0] && user[^1] <= user[0], "ClosedCyclesNoHandleGrowth");
                 }
             }
             catch (Exception e) { failure = e is TestFailure f ? f.Code : $"Unexpected_{e.GetType().Name}_{e.HResult:X8}"; }
