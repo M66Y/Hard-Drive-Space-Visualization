@@ -295,6 +295,9 @@ internal static class SoftwarePathSafety
     internal static bool IsBroadRoot(string path, string? downloadsRootOverride = null)
     {
         if (string.Equals(path, Path.GetPathRoot(path), StringComparison.OrdinalIgnoreCase)) return true;
+        string directoryName = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        if (string.Equals(directoryName, "Downloads", StringComparison.OrdinalIgnoreCase) || directoryName == "下载")
+            return true;
         string? downloads = downloadsRootOverride ?? DownloadsRoot.Value;
         if (!string.IsNullOrWhiteSpace(downloads) &&
             string.Equals(path, Path.TrimEndingDirectorySeparator(downloads), StringComparison.OrdinalIgnoreCase))

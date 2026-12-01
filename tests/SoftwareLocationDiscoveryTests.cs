@@ -86,16 +86,57 @@ internal static class SoftwareLocationDiscoveryTests
             Check(SoftwarePathSafety.IsBroadRoot(@"X:\Downloads", @"X:\Downloads") &&
                 !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp", @"X:\Downloads"),
                 "redirected Downloads root is excluded without rejecting its dedicated child directory");
+            Check(SoftwarePathSafety.IsBroadRoot(@"X:\下载") &&
+                SoftwarePathSafety.IsBroadRoot(@"X:\Downloads") &&
+                !SoftwarePathSafety.IsBroadRoot(@"X:\下载\PortableApp") &&
+                !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp"),
+                "custom downloads roots are excluded without rejecting dedicated child directories");
             string broadRootText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
                 "所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。"));
             Check(broadRootText.Contains("不能把整个目录算成这款软件的占用", StringComparison.Ordinal) &&
                 broadRootText.Contains("安装后的主程序", StringComparison.Ordinal) &&
                 broadRootText.Contains("独立文件夹", StringComparison.Ordinal),
                 "download-root rejection explains the scope and next action");
+            string inaccessibleSelectionText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
+                "选择的程序或快捷方式不可访问。"));
+            Check(inaccessibleSelectionText.Contains("程序或快捷方式", StringComparison.Ordinal) &&
+                inaccessibleSelectionText.Contains("不可访问", StringComparison.Ordinal) &&
+                !inaccessibleSelectionText.Contains("无法识别", StringComparison.Ordinal),
+                "inaccessible selected file has a specific message");
+            string inaccessibleTargetText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
+                "快捷方式的本地 EXE 目标不可访问。"));
+            Check(inaccessibleTargetText.Contains("快捷方式", StringComparison.Ordinal) &&
+                inaccessibleTargetText.Contains("目标", StringComparison.Ordinal) &&
+                inaccessibleTargetText.Contains("不可访问", StringComparison.Ordinal) &&
+                !inaccessibleTargetText.Contains("无法识别", StringComparison.Ordinal),
+                "inaccessible shortcut target has a specific message");
             Check(MainForm.SoftwareDiscoveryErrorText(new IOException(@"Synthetic C:\Private\program.exe")) is { } fallback &&
                 fallback.Contains("无法识别", StringComparison.Ordinal) &&
                 !fallback.Contains("Private", StringComparison.Ordinal),
                 "other errors do not display an unreviewed path");
+
+            string broadFixture = Path.Combine(Path.GetTempPath(),
+                "AsukaLens-software-broad-" + Guid.NewGuid().ToString("N"));
+            string customDownload = Path.Combine(broadFixture, "下载");
+            string downloadExe = Path.Combine(customDownload, "DemoEditor.exe");
+            Directory.CreateDirectory(customDownload);
+            try
+            {
+                File.WriteAllBytes(downloadExe, []);
+                bool rejectedCustomRoot = false;
+                try { _ = SoftwareLocationDiscovery.Discover(downloadExe); }
+                catch (ArgumentException error)
+                {
+                    rejectedCustomRoot = error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal);
+                }
+                Check(rejectedCustomRoot, "production discovery rejects an EXE directly in a custom downloads root");
+            }
+            finally
+            {
+                if (File.Exists(downloadExe)) File.Delete(downloadExe);
+                Directory.Delete(customDownload);
+                Directory.Delete(broadFixture);
+            }
 
             string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-link-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(fixture);

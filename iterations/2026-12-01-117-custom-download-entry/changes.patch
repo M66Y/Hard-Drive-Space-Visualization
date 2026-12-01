@@ -1,0 +1,148 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index c666798..bf27e00 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C117：自定义下载目录不再被误当软件根（2026-12-01）
++
++基线 `e73e1b8`。C116 仅证明系统 Known Folder 路径和手工构造错误文案，未覆盖自行命名的下载目录；本机元信息核对发现两者可不同。本轮把末段精确为“下载”或“Downloads”的目录排除，保留子目录可用，并细化所选入口／快捷方式目标不可访问提示。双 Release 构建零警告，生产 `Discover` 的自建目录夹具与共 28 项合成位置检查通过，主窗入口 14 项通过。真实窗口只验到入口对话框弹出，文件选择未由自动化工具完成；不宣称用户原始通用弹窗的实际成因已复现或真实个人软件归属已通过。未读个人目录、打包或发布。原有 `AGENTS.md`、两份路线文档及备份未并入。[C117 记录](../../../../iterations/2026-12-01-117-custom-download-entry/README.md)。
++
+ ## 当前 C116：下载目录 EXE 的拒绝原因已明确（2026-12-01）
+ 
+ 基线 `1fbde18`。用户选择下载目录中的 EXE 后只看到通用“无法识别”提示；已核实位置发现实际按既有广域根规则拒绝，主窗吞掉了具体理由。本轮只修正弹窗与使用说明，保留下载根目录不能作为单款软件扫描根。应用、测试项目 Release 构建零警告，合成位置发现 24 项通过；无个人目录读取、真实安装包识别实测或发布。已有 `AGENTS.md`、两份路线文档及其备份属于工作区其他改动，本轮未并入。[C116 记录](../../../../iterations/2026-12-01-116-software-entry-message/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index c04a161..45ad45b 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C117：软件入口不能仅凭 Windows Known Folder 识别公共下载目录。末段精确为“下载”或“Downloads”的自定义目录一律不作为单款软件的入口扫描根，其独立子目录继续可用；理由是自定义位置可能与系统记录不同，误把混合目录算成一个软件比要求用户选择专用目录更严重。任意其他命名的混合目录仍无法凭名称自动判定，C116 的手工错误文案测试不能替代生产 `Discover`；本轮补生产自建夹具。见 [C117 记录](../../../../iterations/2026-12-01-117-custom-download-entry/README.md)。
++
+ - 2026-12-01 C115：软件占用入口先以所选 EXE／快捷方式为锚，只列有依据的安装/入口位置和用户明确补充的独立目录；名称相似、共享、重叠及广域根不自动归属。首次进入概览不扫盘，只有点击可分析位置才运行现有单根扫描。这样用户能先核对范围，避免选软件时悄悄扫描多个位置；概览仅保留逐位置数字，避免硬链接跨根重复相加。缓存清理、商店应用与广泛自动关联另行设计，当前不宣称完整软件占用。见 [C115 记录](../../../../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
+ 
+ - 2026-12-01 C110：正式主窗 `MainForm` 的根背景复制改走既有托管像素绘制，不再尝试会在当前 144 DPI 尺寸事务中报错 6 的根目标 `BitBlt`。有意回退不记复制失败；子控件原生复制、DIB/C57 发布、C55 回退与 128 MiB 上限保留。两档主窗、完整 UI 和尺寸专项通过；独立背景层 `Form` 的句柄断言仍有复跑波动，不能因此宣称资源专项稳定通过，也不调高阈值。真实连续缩放体验待用户反馈，不将稳定截图当作无闪黑证据。见 [C110 归档](../../../../iterations/2026-12-01-110-ui-root-copy-fix/README.md)。
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index 57f61f6..42f64c1 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -96,6 +96,13 @@ internal sealed partial class MainForm
+ 
+     internal static string SoftwareDiscoveryErrorText(Exception error)
+     {
++        if (error is ArgumentException && error.Message.StartsWith("选择的程序或快捷方式不可访问。", StringComparison.Ordinal))
++            return "所选程序或快捷方式不可访问。请确认文件仍存在，并选择可直接访问的本地入口。";
++        if (error is ArgumentException && (error.Message.StartsWith("快捷方式的本地 EXE 目标不可访问。", StringComparison.Ordinal) ||
++            error.Message.StartsWith("快捷方式没有可用的本地程序目标。", StringComparison.Ordinal)))
++            return "快捷方式目标不可访问。请直接选择软件的主程序 EXE，或更新快捷方式后重试。";
++        if (error is ArgumentException && error.Message.StartsWith("请选择 EXE 程序或指向 EXE 的快捷方式。", StringComparison.Ordinal))
++            return "请选择本地 EXE，或指向本地 EXE 的快捷方式。";
+         if (error is ArgumentException && error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal))
+             return "所选 EXE 直接位于下载、桌面等公共目录。这里可能还有其他文件，不能把整个目录算成这款软件的占用。安装包请选安装后的主程序；便携版请放进独立文件夹后再选择。";
+         if (error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal))
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 0f0fb95..eb8efed 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C117 自定义下载目录入口边界（2026-12-01）
++
++核查发现 Windows 记录的 Downloads 位置与用户自行命名的下载目录可能不同，C116 的提示测试不能证明后者会被拒绝。当前入口现将末段名称恰为“下载”或“Downloads”的目录视作公共根，不把整个目录列为一款软件的可扫描位置；其下独立软件目录仍允许。所选入口或快捷方式目标不可访问时也显示更具体的原因。应用与测试 Release 构建零警告，位置发现 28 项及主窗入口 14 项通过；其中生产 `Discover` 已用自建“下载”目录中的空 EXE 验证。正常程序可打开入口文件选择框，自动化工具未完成此对话框的文件选取，故不将真实点击链记为通过。未读个人下载目录、未打包发布。[C117 记录](../iterations/2026-12-01-117-custom-download-entry/README.md)
++
+ ## C116 软件入口公共目录提示修正（2026-12-01）
+ 
+ 直接选择下载根目录中的 EXE 时，位置发现原本会拒绝将整个下载目录计入该软件，但主窗口只显示通用的“无法识别”弹窗。现已在弹窗说明公共目录不能整体归属，并分别给出安装包与便携版的选择方式；范围保护、其他入口和扫描行为未改。应用及测试项目 Release 构建零警告，合成位置发现 24 项通过。没有读取个人目录，也未打包发布。[C116 记录](../iterations/2026-12-01-116-software-entry-message/README.md)
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index 0553e2c..70733ce 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -20,7 +20,7 @@
+ | 用户补充 | 由你明确选定；AsukaLens 不替你判断软件归属 | 与已纳入位置不重叠且可安全访问时可进入 |
+ | 待确认 / 共享 | 安装线索不足、多个程序共用或与已纳入范围重叠 | 不自动扫描或计入；可核对后用“添加位置”另选独立、不重叠的目录 |
+ 
+-软件不会仅凭目录名相似就认领数据、日志或缓存，也不会把便携 EXE 所在的下载根目录、桌面、系统目录等广域位置直接算成该软件的占用。直接放在下载根目录的安装包，应改选安装后的程序 EXE；便携软件应放进独立子目录后再选择。链接和重解析路径不作为入口扫描根，避免越出你选择的范围。
++软件不会仅凭目录名相似就认领数据、日志或缓存，也不会把便携 EXE 所在的下载根目录、桌面、系统目录等广域位置直接算成该软件的占用。除 Windows 记录的下载位置外，末段名称恰为“下载”或“Downloads”的自定义目录也不能作为整款软件的入口扫描根；其下的独立软件目录仍可选择。直接放在下载根目录的安装包，应改选安装后的程序 EXE；便携软件应放进独立子目录后再选择。链接和重解析路径不作为入口扫描根，避免越出你选择的范围。
+ 
+ ## 大小与清理边界
+ 
+diff --git a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+index 3da9453..99f0f04 100644
+--- a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
++++ b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+@@ -295,6 +295,9 @@ internal static class SoftwarePathSafety
+     internal static bool IsBroadRoot(string path, string? downloadsRootOverride = null)
+     {
+         if (string.Equals(path, Path.GetPathRoot(path), StringComparison.OrdinalIgnoreCase)) return true;
++        string directoryName = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
++        if (string.Equals(directoryName, "Downloads", StringComparison.OrdinalIgnoreCase) || directoryName == "下载")
++            return true;
+         string? downloads = downloadsRootOverride ?? DownloadsRoot.Value;
+         if (!string.IsNullOrWhiteSpace(downloads) &&
+             string.Equals(path, Path.TrimEndingDirectorySeparator(downloads), StringComparison.OrdinalIgnoreCase))
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index db87dc7..e2cdcba 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -86,17 +86,58 @@ internal static class SoftwareLocationDiscoveryTests
+             Check(SoftwarePathSafety.IsBroadRoot(@"X:\Downloads", @"X:\Downloads") &&
+                 !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp", @"X:\Downloads"),
+                 "redirected Downloads root is excluded without rejecting its dedicated child directory");
++            Check(SoftwarePathSafety.IsBroadRoot(@"X:\下载") &&
++                SoftwarePathSafety.IsBroadRoot(@"X:\Downloads") &&
++                !SoftwarePathSafety.IsBroadRoot(@"X:\下载\PortableApp") &&
++                !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp"),
++                "custom downloads roots are excluded without rejecting dedicated child directories");
+             string broadRootText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
+                 "所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。"));
+             Check(broadRootText.Contains("不能把整个目录算成这款软件的占用", StringComparison.Ordinal) &&
+                 broadRootText.Contains("安装后的主程序", StringComparison.Ordinal) &&
+                 broadRootText.Contains("独立文件夹", StringComparison.Ordinal),
+                 "download-root rejection explains the scope and next action");
++            string inaccessibleSelectionText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
++                "选择的程序或快捷方式不可访问。"));
++            Check(inaccessibleSelectionText.Contains("程序或快捷方式", StringComparison.Ordinal) &&
++                inaccessibleSelectionText.Contains("不可访问", StringComparison.Ordinal) &&
++                !inaccessibleSelectionText.Contains("无法识别", StringComparison.Ordinal),
++                "inaccessible selected file has a specific message");
++            string inaccessibleTargetText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
++                "快捷方式的本地 EXE 目标不可访问。"));
++            Check(inaccessibleTargetText.Contains("快捷方式", StringComparison.Ordinal) &&
++                inaccessibleTargetText.Contains("目标", StringComparison.Ordinal) &&
++                inaccessibleTargetText.Contains("不可访问", StringComparison.Ordinal) &&
++                !inaccessibleTargetText.Contains("无法识别", StringComparison.Ordinal),
++                "inaccessible shortcut target has a specific message");
+             Check(MainForm.SoftwareDiscoveryErrorText(new IOException(@"Synthetic C:\Private\program.exe")) is { } fallback &&
+                 fallback.Contains("无法识别", StringComparison.Ordinal) &&
+                 !fallback.Contains("Private", StringComparison.Ordinal),
+                 "other errors do not display an unreviewed path");
+ 
++            string broadFixture = Path.Combine(Path.GetTempPath(),
++                "AsukaLens-software-broad-" + Guid.NewGuid().ToString("N"));
++            string customDownload = Path.Combine(broadFixture, "下载");
++            string downloadExe = Path.Combine(customDownload, "DemoEditor.exe");
++            Directory.CreateDirectory(customDownload);
++            try
++            {
++                File.WriteAllBytes(downloadExe, []);
++                bool rejectedCustomRoot = false;
++                try { _ = SoftwareLocationDiscovery.Discover(downloadExe); }
++                catch (ArgumentException error)
++                {
++                    rejectedCustomRoot = error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal);
++                }
++                Check(rejectedCustomRoot, "production discovery rejects an EXE directly in a custom downloads root");
++            }
++            finally
++            {
++                if (File.Exists(downloadExe)) File.Delete(downloadExe);
++                Directory.Delete(customDownload);
++                Directory.Delete(broadFixture);
++            }
++
+             string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-link-" + Guid.NewGuid().ToString("N"));
+             Directory.CreateDirectory(fixture);
+             try

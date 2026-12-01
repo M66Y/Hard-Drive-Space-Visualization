@@ -96,6 +96,13 @@ internal sealed partial class MainForm
 
     internal static string SoftwareDiscoveryErrorText(Exception error)
     {
+        if (error is ArgumentException && error.Message.StartsWith("选择的程序或快捷方式不可访问。", StringComparison.Ordinal))
+            return "所选程序或快捷方式不可访问。请确认文件仍存在，并选择可直接访问的本地入口。";
+        if (error is ArgumentException && (error.Message.StartsWith("快捷方式的本地 EXE 目标不可访问。", StringComparison.Ordinal) ||
+            error.Message.StartsWith("快捷方式没有可用的本地程序目标。", StringComparison.Ordinal)))
+            return "快捷方式目标不可访问。请直接选择软件的主程序 EXE，或更新快捷方式后重试。";
+        if (error is ArgumentException && error.Message.StartsWith("请选择 EXE 程序或指向 EXE 的快捷方式。", StringComparison.Ordinal))
+            return "请选择本地 EXE，或指向本地 EXE 的快捷方式。";
         if (error is ArgumentException && error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal))
             return "所选 EXE 直接位于下载、桌面等公共目录。这里可能还有其他文件，不能把整个目录算成这款软件的占用。安装包请选安装后的主程序；便携版请放进独立文件夹后再选择。";
         if (error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal))
