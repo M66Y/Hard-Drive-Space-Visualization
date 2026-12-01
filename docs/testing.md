@@ -6,6 +6,8 @@
 
 ## C115 软件入口与逐位置分析
 
+C121 在 `--software-location-tests` 中增加自建损坏 `.lnk` 的生产 `Discover` 检查：文件不能解析为程序目标时，主窗错误文案应明确提示改选主程序 EXE 或重建快捷方式；既有可用快捷方式仍应解析。该入口共 30 项，夹具逐项清理，不启动目标程序。
+
 C120 在 `--software-location-tests` 中同时调用生产 `Discover` 检查自定义下载根目录的拒绝与其下独立便携软件子目录的接受；测试只用自建空 EXE，结束逐项删除。输出总数包含纯合成断言和自建目录的生产入口调用，不代表个人下载目录已扫描。
 
 C119 增加生产链验收入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-live-flow-tests`，以及独立进程的 `--software-entry-live-flow-tests --dpi-96`。它只复制项目自己的测试 EXE 到一次性目录，依次调用正式 `DiscoverSoftware`、点击已纳入图块、用正式扫描器扫描该目录并返回概览；核对首次未扫描、实际文件数和两种大小、三视图可用及概览摘要。该入口不代替 Windows 文件选择对话框的人工操作，也不验证个人软件的安装归属。

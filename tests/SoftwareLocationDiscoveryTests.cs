@@ -155,6 +155,18 @@ internal static class SoftwareLocationDiscoveryTests
             {
                 string target = Path.Combine(fixture, "DemoEditor.exe");
                 string link = Path.Combine(fixture, "DemoEditor.lnk");
+                string malformed = Path.Combine(fixture, "Malformed.lnk");
+                File.WriteAllBytes(malformed, [0, 1, 2, 3]);
+                bool malformedReported = false;
+                try { _ = SoftwareLocationDiscovery.Discover(malformed); }
+                catch (ArgumentException error)
+                {
+                    string message = MainForm.SoftwareDiscoveryErrorText(error);
+                    malformedReported = error.Message.StartsWith("无法读取快捷方式的程序目标。", StringComparison.Ordinal) &&
+                        message.Contains("无法读取这个快捷方式", StringComparison.Ordinal) &&
+                        message.Contains("主程序 EXE", StringComparison.Ordinal);
+                }
+                Check(malformedReported, "production discovery explains an unreadable shortcut");
                 File.WriteAllBytes(target, []);
                 Type shellType = Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!;
                 object shell = Activator.CreateInstance(shellType)!;
@@ -175,11 +187,12 @@ internal static class SoftwareLocationDiscoveryTests
                     "shortcut target is read without launching synthetic EXE");
                 File.Delete(link);
                 File.Delete(target);
+                File.Delete(malformed);
             }
             finally
             {
-                // The fixture owns a single directory and two named files; never recurse.
-                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe" })
+                // The fixture owns a single directory and three named files; never recurse.
+                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe", "Malformed.lnk" })
                 {
                     string owned = Path.Combine(fixture, file);
                     if (File.Exists(owned)) File.Delete(owned);

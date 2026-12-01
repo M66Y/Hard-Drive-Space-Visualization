@@ -101,6 +101,8 @@ internal sealed partial class MainForm
         if (error is ArgumentException && (error.Message.StartsWith("快捷方式的本地 EXE 目标不可访问。", StringComparison.Ordinal) ||
             error.Message.StartsWith("快捷方式没有可用的本地程序目标。", StringComparison.Ordinal)))
             return "快捷方式目标不可访问。请直接选择软件的主程序 EXE，或更新快捷方式后重试。";
+        if (error is ArgumentException && error.Message.StartsWith("无法读取快捷方式的程序目标。", StringComparison.Ordinal))
+            return "无法读取这个快捷方式。请直接选择软件的主程序 EXE，或重新创建快捷方式后重试。";
         if (error is ArgumentException && error.Message.StartsWith("请选择 EXE 程序或指向 EXE 的快捷方式。", StringComparison.Ordinal))
             return "请选择本地 EXE，或指向本地 EXE 的快捷方式。";
         if (error is ArgumentException && error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal))

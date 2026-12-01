@@ -1,0 +1,92 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 983c3a7..ef094e0 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C121：损坏快捷方式给出可操作提示（2026-12-01）
++
++基线 `d767771`。生产 `Discover` 读取自建损坏 `.lnk` 时原本落到通用错误；现在提示改选主程序 EXE 或重建快捷方式。位置发现专项 30 项通过，测试项目 Release 零警告，夹具清理。未读个人入口、未改归属／扫描规则、未发布；系统文件选择框的人工操作和个人软件体验仍未验。原有未提交规则／路线文档及备份保留。[C121 记录](../../../../iterations/2026-12-01-121-invalid-shortcut-message/README.md)。
++
+ ## 当前 C120：下载根拒绝与独立子目录接受均经生产入口检查（2026-12-01）
+ 
+ 基线 `08bcb10`。在自建“下载”目录及其专用便携子目录各放空 EXE，生产 `Discover` 对前者拒绝、后者接受；位置发现专项 29 项通过，测试项目 Release 零警告，夹具逐项清理。测试输出已明确合成和自建目录生产调用并存。没有读取个人下载目录或改变产品；系统文件选择对话框的真实操作仍未验。原有未提交规则／路线文档及备份继续保留。[C120 记录](../../../../iterations/2026-12-01-120-portable-download-child/README.md)。
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index 42f64c1..943bfe9 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -101,6 +101,8 @@ internal sealed partial class MainForm
+         if (error is ArgumentException && (error.Message.StartsWith("快捷方式的本地 EXE 目标不可访问。", StringComparison.Ordinal) ||
+             error.Message.StartsWith("快捷方式没有可用的本地程序目标。", StringComparison.Ordinal)))
+             return "快捷方式目标不可访问。请直接选择软件的主程序 EXE，或更新快捷方式后重试。";
++        if (error is ArgumentException && error.Message.StartsWith("无法读取快捷方式的程序目标。", StringComparison.Ordinal))
++            return "无法读取这个快捷方式。请直接选择软件的主程序 EXE，或重新创建快捷方式后重试。";
+         if (error is ArgumentException && error.Message.StartsWith("请选择 EXE 程序或指向 EXE 的快捷方式。", StringComparison.Ordinal))
+             return "请选择本地 EXE，或指向本地 EXE 的快捷方式。";
+         if (error is ArgumentException && error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal))
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 86a9c16..d2b7413 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C121 损坏快捷方式的入口错误提示（2026-12-01）
++
++生产入口读取损坏 `.lnk` 失败时，以前只显示笼统的“无法识别”；现明确提示改选主程序 EXE 或重建快捷方式。自建损坏快捷方式与既有有效快捷方式均纳入位置发现专项，Release 构建零警告、30 项通过。没有读取个人快捷方式或扫描目录，也未打包发布。[C121 记录](../iterations/2026-12-01-121-invalid-shortcut-message/README.md)
++
+ ## C120 下载根目录与专用便携子目录的生产入口边界（2026-12-01）
+ 
+ 沿用自建目录夹具调用生产 `SoftwareLocationDiscovery.Discover`：位于自定义“下载”根目录的 EXE 仍被拒绝，将 EXE 放入其下独立便携软件目录则被纳入为可扫描入口。位置发现专项共 29 项通过，输出现在准确注明包含合成与自建目录生产调用。未扫描个人下载目录，也未改变正式产品代码或发布包。[C120 记录](../iterations/2026-12-01-120-portable-download-child/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index fbd6e01..0995625 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C121 在 `--software-location-tests` 中增加自建损坏 `.lnk` 的生产 `Discover` 检查：文件不能解析为程序目标时，主窗错误文案应明确提示改选主程序 EXE 或重建快捷方式；既有可用快捷方式仍应解析。该入口共 30 项，夹具逐项清理，不启动目标程序。
++
+ C120 在 `--software-location-tests` 中同时调用生产 `Discover` 检查自定义下载根目录的拒绝与其下独立便携软件子目录的接受；测试只用自建空 EXE，结束逐项删除。输出总数包含纯合成断言和自建目录的生产入口调用，不代表个人下载目录已扫描。
+ 
+ C119 增加生产链验收入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-live-flow-tests`，以及独立进程的 `--software-entry-live-flow-tests --dpi-96`。它只复制项目自己的测试 EXE 到一次性目录，依次调用正式 `DiscoverSoftware`、点击已纳入图块、用正式扫描器扫描该目录并返回概览；核对首次未扫描、实际文件数和两种大小、三视图可用及概览摘要。该入口不代替 Windows 文件选择对话框的人工操作，也不验证个人软件的安装归属。
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index 5f3b506..b67d8c6 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -155,6 +155,18 @@ internal static class SoftwareLocationDiscoveryTests
+             {
+                 string target = Path.Combine(fixture, "DemoEditor.exe");
+                 string link = Path.Combine(fixture, "DemoEditor.lnk");
++                string malformed = Path.Combine(fixture, "Malformed.lnk");
++                File.WriteAllBytes(malformed, [0, 1, 2, 3]);
++                bool malformedReported = false;
++                try { _ = SoftwareLocationDiscovery.Discover(malformed); }
++                catch (ArgumentException error)
++                {
++                    string message = MainForm.SoftwareDiscoveryErrorText(error);
++                    malformedReported = error.Message.StartsWith("无法读取快捷方式的程序目标。", StringComparison.Ordinal) &&
++                        message.Contains("无法读取这个快捷方式", StringComparison.Ordinal) &&
++                        message.Contains("主程序 EXE", StringComparison.Ordinal);
++                }
++                Check(malformedReported, "production discovery explains an unreadable shortcut");
+                 File.WriteAllBytes(target, []);
+                 Type shellType = Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!;
+                 object shell = Activator.CreateInstance(shellType)!;
+@@ -175,11 +187,12 @@ internal static class SoftwareLocationDiscoveryTests
+                     "shortcut target is read without launching synthetic EXE");
+                 File.Delete(link);
+                 File.Delete(target);
++                File.Delete(malformed);
+             }
+             finally
+             {
+-                // The fixture owns a single directory and two named files; never recurse.
+-                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe" })
++                // The fixture owns a single directory and three named files; never recurse.
++                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe", "Malformed.lnk" })
+                 {
+                     string owned = Path.Combine(fixture, file);
+                     if (File.Exists(owned)) File.Delete(owned);
