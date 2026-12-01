@@ -79,9 +79,9 @@ internal sealed class PixelSurface : IDisposable
     internal bool TryCopy(Graphics target, Rectangle source, Point destination, Control? paintedControl = null)
     {
         if (native == null || session?.Active != true || source.Width <= 0 || source.Height <= 0) return false;
-#if ASUKALENS_TEST_HOST
-        if (paintedControl is MainForm && AppContext.TryGetSwitch("AsukaLens.TestSkipNativeRootCopy", out bool skipRoot) && skipRoot) return false;
-#endif
+        // The root's native destination DC can become invalid during a size/show transaction.
+        // Keep its DIB source, but draw it through the existing managed fallback; child copies stay native.
+        if (paintedControl is MainForm) return false;
         using (var transform = target.Transform)
             if (!transform.IsIdentity)
             { session.CopyFailed(NativeResizeFrame.CopyFailure.GraphicsTransform); return false; }

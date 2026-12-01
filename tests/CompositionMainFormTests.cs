@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 internal static class CompositionMainFormTests
 {
-    internal static int Run(bool dpi96, bool productionStartup = false, bool noDirectPanel = false, bool noNativeRoot = false)
+    internal static int Run(bool dpi96, bool productionStartup = false, bool noDirectPanel = false)
     {
         int checks=0; string? failure=null;
         string data=Path.Combine(Path.GetTempPath(),"AsukaLens-C57-"+Guid.NewGuid().ToString("N"));
@@ -19,7 +19,6 @@ internal static class CompositionMainFormTests
                 Application.SetHighDpiMode(dpi96?HighDpiMode.DpiUnaware:HighDpiMode.PerMonitorV2);
                 Application.EnableVisualStyles(); Application.SetDefaultFont(new Font("Microsoft YaHei UI",9));
                 AppContext.SetSwitch("AsukaLens.TraceComposition",false);
-                AppContext.SetSwitch("AsukaLens.TestSkipNativeRootCopy",noNativeRoot);
                 var rendering=DesktopRendering.Resolve([],"AsukaLens.exe");
                 using var form=new MainForm(null,backgroundSettingsPath:Path.Combine(data,"background.dat"),
                     compositionCandidate:productionStartup?rendering.Composition:true,

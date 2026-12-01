@@ -15,7 +15,12 @@ if(args.Contains("--selection-linkage-tests")) return SelectionLinkageTests.Run(
 if(args.Length==1 && args[0]=="--background-pixel-mapping-tests")return BackgroundPixelMappingTests.Run();
 
 if(args.Length==1 && args[0]=="--desktop-rendering-tests")return DesktopRenderingTests.Run();
-if(args.Length is 1 or 2 && args[0]=="--desktop-default-tests")return CompositionMainFormTests.Run(args.Contains("--dpi-96"),true,args.Contains("--panel-disabled"),args.Contains("--root-native-off"));
+if(args.Length is 1 or 2 && args[0]=="--desktop-default-tests")
+{
+    if(args.Length==2 && args[1] is not ("--dpi-96" or "--panel-disabled"))
+    { Console.Error.WriteLine("Unknown desktop default test option."); return 2; }
+    return CompositionMainFormTests.Run(args.Contains("--dpi-96"),true,args.Contains("--panel-disabled"));
+}
 
 if(args.Length is 1 or 2 && args[0]=="--composition-mainform-tests")
     return CompositionMainFormTests.Run(args.Contains("--dpi-96"));
