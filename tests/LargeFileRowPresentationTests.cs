@@ -72,6 +72,28 @@ internal static class LargeFileRowPresentationTests
                             }
                             CheckRowsAndTooltips(form, fixture, Check);
                             CheckPaint(form, fixture.LongName, Check);
+                            await View(form, 1);
+                            var longRow = Field<List<MapItem>>(form, "sortedRows")
+                                .FindIndex(item => ReferenceEquals(item.Entry, fixture.LongName));
+                            Invoke(form, "SelectItem", Field<List<MapItem>>(form, "sortedRows")[longRow], true);
+                            var raster = form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop);
+                            foreach (ReadingDensity density in new[] { ReadingDensity.Compact, ReadingDensity.Comfortable,
+                                ReadingDensity.Compact, ReadingDensity.Comfortable })
+                            {
+                                form.ApplyDisplayOptions(DisplayPreferences.Default with { Density = density });
+                                int height = FileListPresentation.RowHeight(grid.DeviceDpi, true, density == ReadingDensity.Compact);
+                                var bands = FileListPresentation.Bands(new Rectangle(0, 0, 400, height), grid.DeviceDpi, true);
+                                Check(grid.RowTemplate.Height == height && grid.Rows.Cast<DataGridViewRow>().All(row => row.Height == height),
+                                    "LongPathDensityUpdatesActualRows");
+                                Check(bands.Path.Height > 0 && bands.Name.Bottom <= bands.Path.Top && bands.Path.Bottom <= height &&
+                                    Convert.ToString(grid["name", longRow].Value)!.Contains(FileListPresentation.RelativeLocation(
+                                        Field<List<MapItem>>(form, "sortedRows")[longRow], fixture.Root), StringComparison.Ordinal),
+                                    "LongPathDensityKeepsSeparateNameAndPathLines");
+                                Check(ReferenceEquals(Field<MapItem>(form, "selection").Entry, fixture.LongName) &&
+                                    ReferenceEquals(raster, form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop)),
+                                    "LongPathDensityKeepsSelectionAndWallpaper");
+                                if (density == ReadingDensity.Compact) CheckPaint(form, fixture.LongName, Check);
+                            }
                         }
                         await CheckSortSearchAndSelection(form, fixture, Check);
                         await View(form, 0);

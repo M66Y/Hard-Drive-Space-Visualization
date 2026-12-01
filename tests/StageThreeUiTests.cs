@@ -75,6 +75,28 @@ internal static class StageThreeUiTests
                         form.ApplyDisplayOptions(DisplayPreferences.Default); await Task.Delay(140);
                         using var restored = PaintRoot();
                         Check(Same(before, restored) && grid.RowTemplate.Height == comfortable, "DisplayDefaultsExactlyRestoreRootAndRowHeight");
+                        Size ordinarySize = form.Size;
+                        form.Size = form.MinimumSize;
+                        await Query(false);
+                        var minimumSelected = Rows()[10];
+                        Invoke("SelectItem", minimumSelected, true);
+                        grid.FirstDisplayedScrollingRowIndex = 10;
+                        var minimumRaster = form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop);
+                        foreach (ReadingDensity density in new[] { ReadingDensity.Compact, ReadingDensity.Comfortable,
+                            ReadingDensity.Compact, ReadingDensity.Comfortable })
+                        {
+                            form.ApplyDisplayOptions(DisplayPreferences.Default with { Density = density });
+                            form.PerformLayout();
+                            int height = FileListPresentation.RowHeight(grid.DeviceDpi, true, density == ReadingDensity.Compact);
+                            Check(grid.RowTemplate.Height == height && grid.Rows.Cast<DataGridViewRow>().All(row => row.Height == height),
+                                "MinimumWindowDensityUpdatesEveryVisibleRow");
+                            Check(grid.FirstDisplayedScrollingRowIndex == 10 &&
+                                ReferenceEquals(Field<MapItem?>("selection")?.Entry, minimumSelected.Entry),
+                                "MinimumWindowDensityKeepsScrollAndSelection");
+                            Check(ReferenceEquals(minimumRaster, form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop)),
+                                "MinimumWindowDensityKeepsWallpaperRaster");
+                        }
+                        form.Size = ordinarySize;
                         await Appearance(false, new(65, CategoryPalette.Clearer, ReadingDensity.Compact));
                         Check(form.DisplayOptions == DisplayPreferences.Default && !File.Exists(backgroundPath + ".display.json"), "CancelRestoresLivePreviewWithoutSaving");
                         committed = new(80, CategoryPalette.Clearer, ReadingDensity.Comfortable);
@@ -89,12 +111,15 @@ internal static class StageThreeUiTests
                             "SaveFailureIsVisibleAndPreservesCommittedDisplay");
                         Check(!File.Exists(backgroundPath), "SaveFailureDoesNotWriteImage");
 
+                        form.Size = form.MinimumSize;
                         Set("largestMinimum", 3000L); Set("largestExtension", ".zip"); Set("typeFilter", ".zip");
                         await (Task)Invoke("ScanFolder", root.Path)!;
                         Check(Field<long>("largestMinimum") == 3000 && Field<string?>("largestExtension") == ".zip", "SameRootRefreshKeepsLargestConditions");
                         scanBehavior = 1;
                         await (Task)Invoke("ScanFolder", Path.Combine(directory, "new-synthetic-root"))!;
-                        Check(Field<long>("largestMinimum") == 3000 && Field<string?>("largestExtension") == ".zip", "CancelledNewRootRestoresLargestConditions");
+                        Check(Field<long>("largestMinimum") == 3000 && Field<string?>("largestExtension") == ".zip" &&
+                            form.Size == form.MinimumSize && form.DisplayOptions == committed,
+                            "CancelledNewRootRestoresMinimumWindowDisplayAndFilters");
                         scanBehavior = 0;
                         await (Task)Invoke("ScanFolder", Path.Combine(directory, "new-synthetic-root"))!;
                         Check(Field<long>("largestMinimum") == 0 && Field<string?>("largestExtension") == null && Field<int>("mode") == 0, "SuccessfulNewRootResetsLargestConditions");

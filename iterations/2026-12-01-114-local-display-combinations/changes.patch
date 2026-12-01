@@ -1,0 +1,138 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index b048a88..41b0a40 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C114：本机显示组合回归补齐（2026-12-01）
++
++基线 `352913b`。只扩展测试：最小窗口舒适／紧凑交替、长路径双行与密度切换、显示设置后最小窗口取消换根恢复。144/96 DPI 新增主窗组合各 37 项、大文件双行各 692 项通过；旧 UI、工作空间、紧凑滚动两档也通过。测试首次因未重新建立选中项而空引用，修正测试前置状态后通过，不归因于产品。没有产品源码改动、个人目录读取或发布；跨屏、Windows 10 新路径和连续人工观感未由本轮覆盖。下一项 APP-01 先给方案／预览待用户确认。[C114 记录](../../../../iterations/2026-12-01-114-local-display-combinations/README.md)。
++
+ ## 当前 C113：背景层资源波动补充可诊断输出（2026-12-01）
+ 
+ 基线 `f2bb792`。独立 `CompositionBackdropTests` 的六轮 GDI/USER 数值现在在严格增长断言前输出；不调整阈值或产品绘制。144 DPI 三次、96 DPI 两次独立进程复测均 182 项通过，GDI 恒定、USER 恒定或下降。历史偶发失败本轮未复现，不宣称已彻底解决；再次失败时先读六轮数值再判定是否有稳定增长。C112 真实体验已认可，最大化同步仍有数百毫秒停顿但目前可接受；不因普通“继续”盲调。无个人盘、VHD/VSS、系统设置或发布操作。[C113 记录](../../../../iterations/2026-12-01-113-backdrop-resource-observation/README.md)。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index b390e93..3afcf4d 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,9 @@
+ # 后续开发计划
+ 
++## C114 之后：本机显示组合检查已补齐，真实设备条件另议（2026-12-01）
++
++小窗口舒适／紧凑交替、长路径双行与显示设置后的取消恢复已纳入同一自建数据回归；144/96 DPI 两档均通过，未发现需要改产品代码的反例。原有长路径实际合成扫描、工作空间与紧凑滚动专项也已通过。本轮不据此宣称真实多显示器、Windows 10 新路径或连续人工观感已验收；后续只有出现具体故障或具备对应设备条件时再开专项。下一项 APP-01 是新的软件入口，仍需先展示具体只读范围、归属证据和预览，再由用户确认开发。[证据](../iterations/2026-12-01-114-local-display-combinations/README.md)
++
+ ## C113 之后：背景层资源专项只保留有证据的后续检查（2026-12-01）
+ 
+ 独立背景层句柄专项在 C112 归档时偶发失败，本轮将六轮 GDI/USER 计数提前输出；144 DPI 三次、96 DPI 两次独立进程复测均通过，数值恒定或下降。该测试不经过 C112 主窗口直拷，当前没有产品资源持续泄漏证据。保留严格断言，不改正式绘制，也不为偶发结果反复循环测试；若之后再次失败，先用输出识别是否稳定单调增长，再区分测试宿主首次初始化与实际资源未释放。[证据](../iterations/2026-12-01-113-backdrop-resource-observation/README.md)
+diff --git a/docs/project-status.md b/docs/project-status.md
+index d8d5dd2..9f6f38c 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C114 本机显示组合补验（2026-12-01）
++
++补齐此前分散验证、尚未交叉覆盖的场景：最小窗口反复切换舒适／紧凑并保持选中项、滚动位置和背景缓存；长相对路径在两种密度下保留名称／路径双行；显示设置应用后在最小窗口取消换根扫描并恢复旧筛选。仅扩展自有合成目录与内存树的测试，产品代码未改。144/96 DPI 的新增主窗组合各 37 项、大文件双行各 692 项通过；原有工作空间 47/50 项、紧凑滚动各 92 项、完整 UI（含实际合成长路径扫描与取消）两档均通过。没有发现明确的软件故障。真实跨屏、Windows 10 新路径以及连续人工观感仍未由这组自动检查覆盖。[C114 记录](../iterations/2026-12-01-114-local-display-combinations/README.md)
++
+ ## C113 独立背景层句柄波动复核（2026-12-01）
+ 
+ `ClosedCyclesNoHandleGrowth` 原先在断言失败后不会打印六轮 GDI/USER 计数，无法区分持续增长与瞬时波动。现将原有计数输出移到断言前，不更改断言或产品资源管理。独立进程复测：144 DPI 三次、96 DPI 两次，每次 182 项通过；六轮 GDI 计数均恒定，USER 计数恒定或下降 1。每轮已有的自有 Source 窗口销毁、应用缓冲归零和背景层已释放断言仍通过。历史偶发失败未在本轮复现，**不宣称问题已彻底解决**；今后若再次失败，先看六轮数值，再核实测试宿主与产品资源所有权。不打包发布。[C113 记录](../iterations/2026-12-01-113-backdrop-resource-observation/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 28f8f85..94901bb 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -94,6 +94,8 @@ C73 的四轮入口为 `DiskAtlas.Tests.exe --ntfs-namespace-ancestor-balanced-l
+ 
+ ## C67 大文件筛选与显示偏好
+ 
++C114 补充交叉覆盖：`--stage-three-ui-tests [--dpi-96]` 现在还在最小窗口交替四次切换舒适／紧凑，核每行高度、滚动位置、选中项及壁纸缓存；显示设置应用后在最小窗口验证取消换根仍恢复旧筛选和显示偏好。`--large-file-row-tests [--dpi-96]` 在常用／最小窗口用内存长路径交替两种密度，核名称与路径双行、选中、底图及 compact 绘制。两项均不读个人目录；真实合成长路径扫描仍由 `--ui-regression` 覆盖。自动断言不等于跨屏或连续人工观感验收。[C114 记录](../iterations/2026-12-01-114-local-display-combinations/README.md)
++
+ `--stage-three-model-tests`检查全范围先筛选后top500、边界/取消/未知占用，以及有界配置、普通保存失败回退和图片不重写。`--stage-three-ui-tests [--dpi-96]`使用真实MainForm和隔离配置，核联动、过期查询、同根刷新/换根/取消、两行与字号、默认像素还原、显示预览取消/应用/失败及独立重启。仅使用合成树和自建临时文件，不访问个人卷。
+ 
+ `--scroll-frame-tests --display-variants [--dpi-96]`在C65合同上启用强度65%、类别分明及紧凑组合。默认组仍保留，变体测试因更多可见行和像素检查采用75秒工作线程上限；这不是帧时间或产品性能保证。两档完整UI、背景、根合成、像素映射、列表缓存、布局、联动、无悬停和指针/表面检查按受影响范围运行，真实连续观感另验。使用说明见[大文件与显示偏好](display-and-large-file-filters.md)。
+diff --git a/tests/LargeFileRowPresentationTests.cs b/tests/LargeFileRowPresentationTests.cs
+index e0f3ab5..76f1071 100644
+--- a/tests/LargeFileRowPresentationTests.cs
++++ b/tests/LargeFileRowPresentationTests.cs
+@@ -72,6 +72,28 @@ internal static class LargeFileRowPresentationTests
+                             }
+                             CheckRowsAndTooltips(form, fixture, Check);
+                             CheckPaint(form, fixture.LongName, Check);
++                            await View(form, 1);
++                            var longRow = Field<List<MapItem>>(form, "sortedRows")
++                                .FindIndex(item => ReferenceEquals(item.Entry, fixture.LongName));
++                            Invoke(form, "SelectItem", Field<List<MapItem>>(form, "sortedRows")[longRow], true);
++                            var raster = form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop);
++                            foreach (ReadingDensity density in new[] { ReadingDensity.Compact, ReadingDensity.Comfortable,
++                                ReadingDensity.Compact, ReadingDensity.Comfortable })
++                            {
++                                form.ApplyDisplayOptions(DisplayPreferences.Default with { Density = density });
++                                int height = FileListPresentation.RowHeight(grid.DeviceDpi, true, density == ReadingDensity.Compact);
++                                var bands = FileListPresentation.Bands(new Rectangle(0, 0, 400, height), grid.DeviceDpi, true);
++                                Check(grid.RowTemplate.Height == height && grid.Rows.Cast<DataGridViewRow>().All(row => row.Height == height),
++                                    "LongPathDensityUpdatesActualRows");
++                                Check(bands.Path.Height > 0 && bands.Name.Bottom <= bands.Path.Top && bands.Path.Bottom <= height &&
++                                    Convert.ToString(grid["name", longRow].Value)!.Contains(FileListPresentation.RelativeLocation(
++                                        Field<List<MapItem>>(form, "sortedRows")[longRow], fixture.Root), StringComparison.Ordinal),
++                                    "LongPathDensityKeepsSeparateNameAndPathLines");
++                                Check(ReferenceEquals(Field<MapItem>(form, "selection").Entry, fixture.LongName) &&
++                                    ReferenceEquals(raster, form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop)),
++                                    "LongPathDensityKeepsSelectionAndWallpaper");
++                                if (density == ReadingDensity.Compact) CheckPaint(form, fixture.LongName, Check);
++                            }
+                         }
+                         await CheckSortSearchAndSelection(form, fixture, Check);
+                         await View(form, 0);
+diff --git a/tests/StageThreeUiTests.cs b/tests/StageThreeUiTests.cs
+index bc11e98..667514b 100644
+--- a/tests/StageThreeUiTests.cs
++++ b/tests/StageThreeUiTests.cs
+@@ -75,6 +75,28 @@ internal static class StageThreeUiTests
+                         form.ApplyDisplayOptions(DisplayPreferences.Default); await Task.Delay(140);
+                         using var restored = PaintRoot();
+                         Check(Same(before, restored) && grid.RowTemplate.Height == comfortable, "DisplayDefaultsExactlyRestoreRootAndRowHeight");
++                        Size ordinarySize = form.Size;
++                        form.Size = form.MinimumSize;
++                        await Query(false);
++                        var minimumSelected = Rows()[10];
++                        Invoke("SelectItem", minimumSelected, true);
++                        grid.FirstDisplayedScrollingRowIndex = 10;
++                        var minimumRaster = form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop);
++                        foreach (ReadingDensity density in new[] { ReadingDensity.Compact, ReadingDensity.Comfortable,
++                            ReadingDensity.Compact, ReadingDensity.Comfortable })
++                        {
++                            form.ApplyDisplayOptions(DisplayPreferences.Default with { Density = density });
++                            form.PerformLayout();
++                            int height = FileListPresentation.RowHeight(grid.DeviceDpi, true, density == ReadingDensity.Compact);
++                            Check(grid.RowTemplate.Height == height && grid.Rows.Cast<DataGridViewRow>().All(row => row.Height == height),
++                                "MinimumWindowDensityUpdatesEveryVisibleRow");
++                            Check(grid.FirstDisplayedScrollingRowIndex == 10 &&
++                                ReferenceEquals(Field<MapItem?>("selection")?.Entry, minimumSelected.Entry),
++                                "MinimumWindowDensityKeepsScrollAndSelection");
++                            Check(ReferenceEquals(minimumRaster, form.WallpaperRaster.Get(form.BackgroundImage, form.ClientSize, form.BackgroundCrop)),
++                                "MinimumWindowDensityKeepsWallpaperRaster");
++                        }
++                        form.Size = ordinarySize;
+                         await Appearance(false, new(65, CategoryPalette.Clearer, ReadingDensity.Compact));
+                         Check(form.DisplayOptions == DisplayPreferences.Default && !File.Exists(backgroundPath + ".display.json"), "CancelRestoresLivePreviewWithoutSaving");
+                         committed = new(80, CategoryPalette.Clearer, ReadingDensity.Comfortable);
+@@ -89,12 +111,15 @@ internal static class StageThreeUiTests
+                             "SaveFailureIsVisibleAndPreservesCommittedDisplay");
+                         Check(!File.Exists(backgroundPath), "SaveFailureDoesNotWriteImage");
+ 
++                        form.Size = form.MinimumSize;
+                         Set("largestMinimum", 3000L); Set("largestExtension", ".zip"); Set("typeFilter", ".zip");
+                         await (Task)Invoke("ScanFolder", root.Path)!;
+                         Check(Field<long>("largestMinimum") == 3000 && Field<string?>("largestExtension") == ".zip", "SameRootRefreshKeepsLargestConditions");
+                         scanBehavior = 1;
+                         await (Task)Invoke("ScanFolder", Path.Combine(directory, "new-synthetic-root"))!;
+-                        Check(Field<long>("largestMinimum") == 3000 && Field<string?>("largestExtension") == ".zip", "CancelledNewRootRestoresLargestConditions");
++                        Check(Field<long>("largestMinimum") == 3000 && Field<string?>("largestExtension") == ".zip" &&
++                            form.Size == form.MinimumSize && form.DisplayOptions == committed,
++                            "CancelledNewRootRestoresMinimumWindowDisplayAndFilters");
+                         scanBehavior = 0;
+                         await (Task)Invoke("ScanFolder", Path.Combine(directory, "new-synthetic-root"))!;
+                         Check(Field<long>("largestMinimum") == 0 && Field<string?>("largestExtension") == null && Field<int>("mode") == 0, "SuccessfulNewRootResetsLargestConditions");

@@ -94,6 +94,8 @@ C73 的四轮入口为 `DiskAtlas.Tests.exe --ntfs-namespace-ancestor-balanced-l
 
 ## C67 大文件筛选与显示偏好
 
+C114 补充交叉覆盖：`--stage-three-ui-tests [--dpi-96]` 现在还在最小窗口交替四次切换舒适／紧凑，核每行高度、滚动位置、选中项及壁纸缓存；显示设置应用后在最小窗口验证取消换根仍恢复旧筛选和显示偏好。`--large-file-row-tests [--dpi-96]` 在常用／最小窗口用内存长路径交替两种密度，核名称与路径双行、选中、底图及 compact 绘制。两项均不读个人目录；真实合成长路径扫描仍由 `--ui-regression` 覆盖。自动断言不等于跨屏或连续人工观感验收。[C114 记录](../iterations/2026-12-01-114-local-display-combinations/README.md)
+
 `--stage-three-model-tests`检查全范围先筛选后top500、边界/取消/未知占用，以及有界配置、普通保存失败回退和图片不重写。`--stage-three-ui-tests [--dpi-96]`使用真实MainForm和隔离配置，核联动、过期查询、同根刷新/换根/取消、两行与字号、默认像素还原、显示预览取消/应用/失败及独立重启。仅使用合成树和自建临时文件，不访问个人卷。
 
 `--scroll-frame-tests --display-variants [--dpi-96]`在C65合同上启用强度65%、类别分明及紧凑组合。默认组仍保留，变体测试因更多可见行和像素检查采用75秒工作线程上限；这不是帧时间或产品性能保证。两档完整UI、背景、根合成、像素映射、列表缓存、布局、联动、无悬停和指针/表面检查按受影响范围运行，真实连续观感另验。使用说明见[大文件与显示偏好](display-and-large-file-filters.md)。
