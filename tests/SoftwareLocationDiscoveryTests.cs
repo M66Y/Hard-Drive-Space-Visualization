@@ -119,10 +119,14 @@ internal static class SoftwareLocationDiscoveryTests
                 "AsukaLens-software-broad-" + Guid.NewGuid().ToString("N"));
             string customDownload = Path.Combine(broadFixture, "下载");
             string downloadExe = Path.Combine(customDownload, "DemoEditor.exe");
+            string dedicatedDirectory = Path.Combine(customDownload, "PortableApp");
+            string dedicatedExe = Path.Combine(dedicatedDirectory, "PortableApp.exe");
             Directory.CreateDirectory(customDownload);
+            Directory.CreateDirectory(dedicatedDirectory);
             try
             {
                 File.WriteAllBytes(downloadExe, []);
+                File.WriteAllBytes(dedicatedExe, []);
                 bool rejectedCustomRoot = false;
                 try { _ = SoftwareLocationDiscovery.Discover(downloadExe); }
                 catch (ArgumentException error)
@@ -130,9 +134,16 @@ internal static class SoftwareLocationDiscoveryTests
                     rejectedCustomRoot = error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal);
                 }
                 Check(rejectedCustomRoot, "production discovery rejects an EXE directly in a custom downloads root");
+                SoftwareOverview dedicatedOverview = SoftwareLocationDiscovery.Discover(dedicatedExe);
+                Check(dedicatedOverview.Locations[0].Path == dedicatedDirectory &&
+                    dedicatedOverview.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
+                    dedicatedOverview.Locations[0].CanScan,
+                    "production discovery accepts a dedicated portable directory below a custom downloads root");
             }
             finally
             {
+                if (File.Exists(dedicatedExe)) File.Delete(dedicatedExe);
+                Directory.Delete(dedicatedDirectory);
                 if (File.Exists(downloadExe)) File.Delete(downloadExe);
                 Directory.Delete(customDownload);
                 Directory.Delete(broadFixture);
@@ -176,7 +187,7 @@ internal static class SoftwareLocationDiscoveryTests
                 Directory.Delete(fixture);
             }
 
-            Console.WriteLine($"PASS software location discovery: {passed} synthetic checks");
+            Console.WriteLine($"PASS software location discovery: {passed} checks (synthetic and self-owned production fixtures)");
             return 0;
         }
         catch (Exception error)

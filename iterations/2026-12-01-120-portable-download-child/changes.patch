@@ -1,0 +1,86 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 522e2d2..983c3a7 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C120：下载根拒绝与独立子目录接受均经生产入口检查（2026-12-01）
++
++基线 `08bcb10`。在自建“下载”目录及其专用便携子目录各放空 EXE，生产 `Discover` 对前者拒绝、后者接受；位置发现专项 29 项通过，测试项目 Release 零警告，夹具逐项清理。测试输出已明确合成和自建目录生产调用并存。没有读取个人下载目录或改变产品；系统文件选择对话框的真实操作仍未验。原有未提交规则／路线文档及备份继续保留。[C120 记录](../../../../iterations/2026-12-01-120-portable-download-child/README.md)。
++
+ ## 当前 C119：软件入口生产链在自建目录通过（2026-12-01）
+ 
+ 基线 `93ac616`。新增独立入口复制项目测试 EXE 到自建目录，正式 `DiscoverSoftware` 后概览仍未扫描；点击位置运行正式扫描器，核对单根结果、两种大小，再返回概览核数字摘要。当前 DPI 与 96 DPI 各 7 项通过，夹具清理。正式产品代码未改；Windows 系统文件选择框、个人软件归属和 Windows 10 新路径未验，不能据此写为全部 APP-01 体验通过。用户原有 `AGENTS.md`、两份路线文档及备份继续保留，不纳入本轮。[C119 记录](../../../../iterations/2026-12-01-119-software-live-flow/README.md)。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 4107725..86a9c16 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C120 下载根目录与专用便携子目录的生产入口边界（2026-12-01）
++
++沿用自建目录夹具调用生产 `SoftwareLocationDiscovery.Discover`：位于自定义“下载”根目录的 EXE 仍被拒绝，将 EXE 放入其下独立便携软件目录则被纳入为可扫描入口。位置发现专项共 29 项通过，输出现在准确注明包含合成与自建目录生产调用。未扫描个人下载目录，也未改变正式产品代码或发布包。[C120 记录](../iterations/2026-12-01-120-portable-download-child/README.md)
++
+ ## C119 软件入口生产发现与真实扫描联动验收（2026-12-01）
+ 
+ 在自建临时目录中复制项目自己的测试 EXE，真实执行软件入口发现；首次打开概览时没有扫描，点击已纳入图块后由正式目录扫描器读取该目录，再返回概览核对该位置的文件大小与实际占用。当前 DPI 和 96 DPI 各通过 7 项检查，测试目录均已清理。此前 C115 的主窗检查使用预制概览与模拟扫描，本轮补足两者之间的生产链证据；Windows 文件选择对话框的人工选取、个人已装软件归属以及 Windows 10 新入口仍未由此证明。正式产品源码未改，未打包发布。[C119 记录](../iterations/2026-12-01-119-software-live-flow/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 8300dab..fbd6e01 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C120 在 `--software-location-tests` 中同时调用生产 `Discover` 检查自定义下载根目录的拒绝与其下独立便携软件子目录的接受；测试只用自建空 EXE，结束逐项删除。输出总数包含纯合成断言和自建目录的生产入口调用，不代表个人下载目录已扫描。
++
+ C119 增加生产链验收入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-live-flow-tests`，以及独立进程的 `--software-entry-live-flow-tests --dpi-96`。它只复制项目自己的测试 EXE 到一次性目录，依次调用正式 `DiscoverSoftware`、点击已纳入图块、用正式扫描器扫描该目录并返回概览；核对首次未扫描、实际文件数和两种大小、三视图可用及概览摘要。该入口不代替 Windows 文件选择对话框的人工操作，也不验证个人软件的安装归属。
+ 
+ 位置发现和主窗接入先分别构建应用、测试项目，再运行：
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index e2cdcba..5f3b506 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -119,10 +119,14 @@ internal static class SoftwareLocationDiscoveryTests
+                 "AsukaLens-software-broad-" + Guid.NewGuid().ToString("N"));
+             string customDownload = Path.Combine(broadFixture, "下载");
+             string downloadExe = Path.Combine(customDownload, "DemoEditor.exe");
++            string dedicatedDirectory = Path.Combine(customDownload, "PortableApp");
++            string dedicatedExe = Path.Combine(dedicatedDirectory, "PortableApp.exe");
+             Directory.CreateDirectory(customDownload);
++            Directory.CreateDirectory(dedicatedDirectory);
+             try
+             {
+                 File.WriteAllBytes(downloadExe, []);
++                File.WriteAllBytes(dedicatedExe, []);
+                 bool rejectedCustomRoot = false;
+                 try { _ = SoftwareLocationDiscovery.Discover(downloadExe); }
+                 catch (ArgumentException error)
+@@ -130,9 +134,16 @@ internal static class SoftwareLocationDiscoveryTests
+                     rejectedCustomRoot = error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal);
+                 }
+                 Check(rejectedCustomRoot, "production discovery rejects an EXE directly in a custom downloads root");
++                SoftwareOverview dedicatedOverview = SoftwareLocationDiscovery.Discover(dedicatedExe);
++                Check(dedicatedOverview.Locations[0].Path == dedicatedDirectory &&
++                    dedicatedOverview.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
++                    dedicatedOverview.Locations[0].CanScan,
++                    "production discovery accepts a dedicated portable directory below a custom downloads root");
+             }
+             finally
+             {
++                if (File.Exists(dedicatedExe)) File.Delete(dedicatedExe);
++                Directory.Delete(dedicatedDirectory);
+                 if (File.Exists(downloadExe)) File.Delete(downloadExe);
+                 Directory.Delete(customDownload);
+                 Directory.Delete(broadFixture);
+@@ -176,7 +187,7 @@ internal static class SoftwareLocationDiscoveryTests
+                 Directory.Delete(fixture);
+             }
+ 
+-            Console.WriteLine($"PASS software location discovery: {passed} synthetic checks");
++            Console.WriteLine($"PASS software location discovery: {passed} checks (synthetic and self-owned production fixtures)");
+             return 0;
+         }
+         catch (Exception error)
