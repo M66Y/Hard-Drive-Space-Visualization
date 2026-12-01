@@ -129,7 +129,7 @@ dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll
 
 `--background-pixel-mapping-tests`独立核对已裁切背景缓存到96/120/144/192 DPI目标的像素映射，8例252800像素零容差；同时记录API的物理尺寸对照，防止高DPI重复放大。该检查不读取用户图片或配置。
 
-`--desktop-rendering-tests`核对普通启动和显式开发入口；`--desktop-default-tests`及`--dpi-96`用与Program相同的选择规则验证普通标题、真实合成目录扫描、背景切换和故障退回C55。C110 起正式 `MainForm` 根目标直接走既有托管像素绘制，测试专用 `--root-native-off` 已移除；子控件仍原生复制。`--composition-backdrop-tests`检查合成源、句柄代际和关闭资源；完整UI用`--composition-tests --ui-regression`及`--dpi-96`。主窗测试构造保留旧参照，不把全部像素比较的两侧偷偷切为同一路径。资源断言若有波动，应记录每次结果及窗口表面归属，不以独立 `Form` 的失败直接归因于 `MainForm` 根回退。
+`--desktop-rendering-tests`核对普通启动和显式开发入口；`--desktop-default-tests`及`--dpi-96`用与Program相同的选择规则验证普通标题、真实合成目录扫描、背景切换和故障退回C55。C110 起正式 `MainForm` 的常规根目标使用托管绘制，子控件仍可原生复制。C111 的 `CoverRoot` 复用已合成根帧；C112 在该方法自有的 `GetDCEx` 目标上先直接复制 DIB，失败则托管绘制缓存帧，帧缺失再重画壁纸。两档 `--dib-integration-tests` 检查实际直接复制与强制回退。改动根覆盖时，用同构建的 `--resize-pipeline-probe before|after --c57 --maximize --pixels` 分别在 144/96 DPI 对照完整最大化／还原的同步时间、初次补画后黑点、C57 发布与峰值；`before` 仅关闭根 DC 直拷，不能拿 C55/C57 模式对照冒充前后。当前没有跳过同尺寸消息的覆盖。`--composition-backdrop-tests`检查合成源、句柄代际和关闭资源；完整 UI 用`--composition-tests --ui-regression`及`--dpi-96`。主窗测试构造保留旧参照，不把全部像素比较的两侧偷偷切为同一路径。独立 `Form` 的资源断言已有波动，应保留失败事实，不直接归因于 `MainForm` 根回退。
 
 ## 文档预览
 

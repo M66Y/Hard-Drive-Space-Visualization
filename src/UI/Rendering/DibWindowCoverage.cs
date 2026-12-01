@@ -20,9 +20,12 @@ internal sealed class DibWindowCoverage : IDisposable
     internal int ExposedCopies { get; private set; }
     internal int EarlyVisible { get; private set; }
     internal int EarlyBlack { get; private set; }
+    internal int NativeRootCopies { get; private set; }
+    internal int NativeRootFallbacks { get; private set; }
     internal bool ObservePixels { get; set; }
     // Controlled test comparison only; ordinary candidates use the cache.
     internal bool UseRootCache { get; set; } = true;
+    internal bool UseNativeRootCopy { get; set; } = true;
     internal DibWindowCoverage(MainForm owner) => this.owner = owner;
 
     internal void Before(ref Message m)
@@ -50,7 +53,12 @@ internal sealed class DibWindowCoverage : IDisposable
                 owner.PublishCompositionBackdrop(RootFrame(next));
             }
         }
-        if (m.Msg is 0x0085 or 0x0014 or 0x0047 or 0x0005) CoverRoot();
+        if (m.Msg is 0x0085 or 0x0014 or 0x0047 or 0x0005)
+        {
+            if (ResizeWorkProbe.Current != null && GetClientRect(owner.Handle, out var geometry))
+                ResizeWorkProbe.RootEvent(m.Msg, depth, new Size(geometry.Right, geometry.Bottom));
+            CoverRoot();
+        }
         if (m.Msg is 0x0047 or 0x0005)
         {
             if (depth++ == 0) Capture(owner);
@@ -109,15 +117,22 @@ internal sealed class DibWindowCoverage : IDisposable
         painting = true;
         try
         {
-            using var g = Graphics.FromHdc(dc);
             var nativeSize = new Size(size.Right, size.Bottom);
             // A native destination with many child-window holes makes each
             // translucent GDI+ veil expensive. Composite that opaque root once
             // at the exact geometry, then retain the destination's native clip.
             var frame = RootFrame(nativeSize);
-            if (frame == null || !frame.TryCopy(g, new Rectangle(Point.Empty, nativeSize), Point.Empty, owner))
-                Wallpaper.Paint(owner, g, nativeSize: nativeSize);
-            g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
+            var area = new Rectangle(Point.Empty, nativeSize);
+            if (UseNativeRootCopy && frame?.TryCopyToOwnedDc(dc, area) == true)
+                NativeRootCopies++;
+            else
+            {
+                if (frame != null) NativeRootFallbacks++;
+                using var g = Graphics.FromHdc(dc);
+                if (frame != null) frame.Paint(g, area, Point.Empty, owner);
+                else Wallpaper.Paint(owner, g, nativeSize: nativeSize);
+                g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
+            }
             int x = size.Right - 2, y = size.Bottom * 2 / 3;
             if (ObservePixels && PtVisible(dc, x, y))
             { EarlyVisible++; if ((GetPixel(dc, x, y) & 0xffffff) == 0) EarlyBlack++; }

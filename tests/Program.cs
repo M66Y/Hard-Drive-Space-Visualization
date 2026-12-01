@@ -59,8 +59,8 @@ if(args.Length is 1 or 2 && args[0]=="--transparent-restore-probe-off")
 if(args.Length is 1 or 2 && args[0]=="--root-composite-tests")
     return RootCompositeTests.Run(args.Contains("--dpi-96"));
 
-if(args.Length is >=2 and <=6 && args[0]=="--resize-pipeline-probe")
-    return ResizePipelineProbe.Run(args[1],args.Contains("--dpi-96"),args.Contains("--slow"),args.Contains("--pixels"),args.Contains("--c54"),args.Contains("--c55"),args.Contains("--c56"),args.Contains("--c57"));
+if(args.Length is >=2 and <=7 && args[0]=="--resize-pipeline-probe")
+    return ResizePipelineProbe.Run(args[1],args.Contains("--dpi-96"),args.Contains("--slow"),args.Contains("--pixels"),args.Contains("--c54"),args.Contains("--c55"),args.Contains("--c56"),args.Contains("--c57"),args.Contains("--maximize"));
 
 if(args.Contains("--dib-integration-tests")) return DibMainFormTests.Run(args.Contains("--dpi-96"),args.Contains("--cache-only"));
 

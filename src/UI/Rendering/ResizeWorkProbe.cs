@@ -14,10 +14,17 @@ internal sealed class ResizeWorkProbe
     private readonly List<(int Step, Size Size, Work Caller)> rasterKeys = [];
     private readonly long[,] wallpaperTicks = new long[8, 256], wallpaperCalls = new long[8, 256];
     private readonly long[] rootCache = new long[4];
+    private readonly List<(int Step, int Message, int Depth, Size Size)> rootEvents = [];
     internal enum CacheResult { Hit, KeyOrPolicy, Outside, ManagedHit }
     internal static void Cache(CacheResult result) { if(Current is {} p)p.rootCache[(int)result]++; }
     private long deferredPanels;
     internal static void DeferredPanel() { if(Current is {} p)p.deferredPanels++; }
+    internal static void RootEvent(int message, int depth, Size size)
+    {
+        if (Current is not { } probe) return;
+        if (probe.rootEvents.Count < 512) probe.rootEvents.Add((probe.step, message, depth, size));
+        else probe.Dropped++;
+    }
     private Work current;
     private int step;
     internal int Dropped { get; private set; }
@@ -41,6 +48,7 @@ internal sealed class ResizeWorkProbe
             .Select(a=>new {kind=new[]{"Root","Table","Split","SplitPanel","Grid","Map","Other"}[k],wash=a,
                 calls=wallpaperCalls[k,a],total_ms=wallpaperTicks[k,a]*1000d/Stopwatch.Frequency})).ToArray(),
         root_cache=Enumerable.Range(0,4).Select(i=>new{code=((CacheResult)i).ToString(),count=rootCache[i]}).ToArray(),
+        root_events=rootEvents.Where(e=>e.Step>0).Select(e=>new{step=e.Step,message=e.Message,depth=e.Depth,width=e.Size.Width,height=e.Size.Height}).ToArray(),
         deferred_panel_erases=deferredPanels
     };
     internal readonly struct WallpaperScope : IDisposable

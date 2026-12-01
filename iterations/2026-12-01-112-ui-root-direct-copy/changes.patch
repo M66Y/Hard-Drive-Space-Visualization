@@ -1,0 +1,383 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 8e08fcb..a0a3c92 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,13 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C112：根帧直拷减轻最大化卡顿，用户已认可体验（2026-12-01）
++
++基线 `ca7a80c`，C111 托管缓存候选未独立采纳；C112 在其上增加自有根 DC 的 DIB 直接复制，失败保留托管帧及 C110 壁纸回退，不重置子控件故障计数。相同构建自有窗口最大化／还原 12 次：144/96 DPI 同步约 12.46→5.53／8.34→4.21 秒，根补画约 7.03→0.06／3.95→0.03 秒，初次补画后黑点均零、C57 激活、缓冲峰值不变。两档主窗、DIB（含强制回退）、根像素、缩放、完整 UI、布局及背景映射通过。用户确认体验的是 C112 候选并认为可以接受；最大化单次仍约数百毫秒。独立背景层专项仍在 `ClosedCyclesNoHandleGrowth` 失败，与此次 MainForm 分支分开。曾测嵌套 `WM_SIZE` 跳过，但可见裁切安全性不足，生产路径不启用。本轮按已授权流程归档、提交推送，**不打包发布**。无个人卷、VHD/VSS 或系统设置操作。[C112 记录](../../../../iterations/2026-12-01-112-ui-root-direct-copy/README.md)。
++
++## 当前 C111：闪黑消失但缩放卡顿，根补画重复工作已定位（2026-12-01）
++
++基线 `ca7a80c`；C110 已推送，用户反馈连续缩放不再瞬间闪黑但明显变卡。`CoverRoot` 持有完整根缓存却因 MainForm 原生复制早退而重画整窗壁纸；用户确认最小候选后已在该分支用托管 `frame.Paint`，缺失仍保留旧回退。自建 12 步探针：144/96 DPI 根重画 55→11 次，同步尺寸总约 10.54→7.53／6.40→4.77 秒，缓冲峰值不变。两档主窗、DIB、根合成、缩放、完整 UI 及四档背景像素通过，但用户实测仍卡、最大化旧尺寸画面短暂停住；候选未采纳，**本轮未提交推送**。现有 C57 和根帧只缓存背景，最大化仍在 UI 线程生成新尺寸背景、补画及子控件布局。下一步先量最大化各阶段，再审有效 DC 复制或合并重复补画原型，保留 C110 无闪黑回退。四份 ignored 自有探针报告暂留本机供后续对照，不入库；无个人卷、VHD/VSS 或发布授权。[方案](../../../../docs/ui-root-cover-cache-plan.md) · [记录](../../../../iterations/2026-12-01-111-ui-root-cover-cost/README.md)。
++
+ ## 当前 C110：根窗口托管回退已接入，真实效果待确认（2026-12-01）
+ 
+ 基线 `33260df`。用户明确批准 C109 方案后，正式 `MainForm` 根背景在原生复制前转用现有托管像素绘制；子控件原生复制、DIB/C57 发布、C55 回退及 128 MiB 预算不变。两档默认主窗各 83、组合各 79、DIB 集成各 26、根合成各 43 项通过；背景映射四档差异为零。完整 UI 两档与连续尺寸专项各 123 项通过，C57 探针 12 步无丢失、缓冲峰值低于预算。独立背景层句柄断言首轮两档失败，144 DPI 复跑通过、96 DPI 仍失败；它使用独立 `Form`，不经过新增分支。正常功能窗口稳定画面已看，用户反馈前不宣称连续缩放无瞬间黑区。不涉及个人盘、VHD/VSS、打包或发布；本轮实施和归档验证后提交推送。[边界](../../../../docs/ui-root-copy-production-plan.md) · [归档](../../../../iterations/2026-12-01-110-ui-root-copy-fix/README.md)。
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 1f8abe4..83e34c1 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,13 @@
+ # 后续开发计划
+ 
++## C112 之后：先做真实手感验收，再评估剩余布局停顿（2026-12-01）
++
++C112 在已取得的根窗口 DC 上直接复制完整 DIB，保留 C111 托管帧与 C110 壁纸双层回退。同构建两档 DPI 的最大化／还原对照明显缩短根补画和总同步耗时；初次补画后无黑点，完整功能回归与像素检查已过。用户已确认体验的是 C112 候选，并认为当前效果可以接受。仍有单次约数百毫秒停顿，因为新尺寸布局、子控件更新和背景准备继续在 UI 线程；本轮不再为“零停顿”盲调。若未来实际使用中再次出现阻塞，再针对 `LayoutPresentation` 与新尺寸准备另给方案。为了避免旧像素／黑区，当前不跳过嵌套 `WM_SIZE` 的根覆盖；官方 [GetRandomRgn](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-getrandomrgn) 明确提醒移动窗口时系统裁切区可能过期，不能用它在尺寸消息里证明安全去重。[证据](../iterations/2026-12-01-112-ui-root-direct-copy/README.md)
++
++## C111 之后：缓存补画候选需通过像素和真实手感（2026-12-01）
++
++[C111 测量与最小方案](ui-root-cover-cache-plan.md)定位 C110 之后的缩放卡顿：根缓存已就绪，但 `CoverRoot` 在 MainForm 原生复制回退后再次整窗绘制壁纸。用户确认后候选只在缓存存在时使用已合成的托管根帧，缺失时保持旧回退；同序列两档 DPI 的总计时与根重画次数均下降。两档像素／缩放／完整 UI 通过，但用户实际仍觉得卡、最大化旧尺寸画面短暂停住，因此**C111 未作为独立最终修复采纳**。后续 C112 在其基础上完成有效 DC 直拷并获得用户体验认可。现有 C57 仅缓存背景而非整窗 UI，不以“有缓存”宣称不重绘或不卡屏。不打包发布。
++
+ ## C110 之后：根背景修复先收真实反馈，再判断专项波动（2026-12-01）
+ 
+ 用户已批准 C109 最小修复，C110 在正式主窗禁用根目标原生复制并保留子控件原路径；两档默认主窗、组合、DIB、根合成及背景像素检查通过。下一步先用正常功能窗口核对背景构图、连续缩放、最大化还原及恢复，收到用户反馈再决定此修复的体验验收。独立背景层资源断言复跑不稳定，且该测试不经过新增 `MainForm` 分支；若后续单独排查，应先复现测试宿主的句柄基线，不以调宽阈值掩盖。Windows 10 虚拟机专项本轮不做，跨屏仍未验；不因本轮改动启动打包发布。[边界与证据](ui-root-copy-production-plan.md)
+diff --git a/docs/project-status.md b/docs/project-status.md
+index bacce42..eab0007 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,13 @@
+ # AsukaLens 项目现状
+ 
++## C112 根缓存帧快速复制候选（2026-12-01）
++
++在 C111 托管缓存帧候选上，根窗口取得自有 `GetDCEx` 后直接从已有 DIB 复制；复制失败立即使用 C111 托管缓存帧，帧缺失再走 C110 壁纸回退。C110 对常规 `MainForm` 绘制的原生目标禁用仍在，子控件失败计数不由根复制重置。相同构建的自有窗口最大化／还原 12 次对照中，144 DPI 同步耗时约 12.46→5.53 秒、96 DPI 约 8.34→4.21 秒；根补画分别约 7.03→0.06 秒、3.95→0.03 秒。两档初次补画后的黑点计数为零，缓冲峰值不变。用户确认实际体验的是 C112 候选，并认为当前缩放体验可以接受；这不代表数百毫秒的最大化同步停顿完全消失。曾试图跳过紧邻的嵌套尺寸消息，但子窗口可见裁切不能安全证明未变化，**未启用跳过**；保留所有必要覆盖，由快速复制降低重复成本。独立背景层资源专项的既有 `ClosedCyclesNoHandleGrowth` 失败单列，不当作本分支通过。未打包发布。[C112 记录](../iterations/2026-12-01-112-ui-root-direct-copy/README.md)
++
++## C111 C110 缩放卡顿的最小候选（2026-12-01）
++
++用户实测 144 DPI 背景修复后瞬间闪黑消失，但缩放明显变卡。`CoverRoot` 已拿到完整根缓存帧，因 C110 根目标原生复制必回退，却每次重画整窗壁纸和浅色层。用户确认后，C111 候选只让缓存帧存在时走托管像素复制，缺失时沿用原回退。自建目录同序列 144/96 DPI 的根壁纸重画从每档 55 次降到 11 次，同步尺寸总计约 10.54→7.53／6.40→4.77 秒；阶段计时嵌套，不代表真实拖动帧率。两档主窗、DIB、根合成、缩放、完整 UI 和四档背景像素检查通过，但用户复验仍觉得很卡，最大化会短暂显示旧尺寸画面。**C111 未单独采纳，而由 C112 直拷候选承接后通过用户体验验收。**当前缓存只含背景，完整 UI 仍须同步布局和重绘。[具体方案](ui-root-cover-cache-plan.md) · [C111 记录](../iterations/2026-12-01-111-ui-root-cover-cost/README.md)
++
+ ## C110 144 DPI 根背景复制正式修复（2026-12-01）
+ 
+ 正式主窗的根背景复制现在直接使用原有托管像素绘制回退，避开此前 144 DPI 下根窗口 DC 的错误 6；子控件原生复制、DIB 根帧、C57 发布、C55 故障回退及 128 MiB 预算未变。两档默认主窗各 83 项、主窗组合各 79 项、DIB 集成各 26 项、根合成各 43 项通过，完整 UI 及连续尺寸专项两档通过，背景像素四档映射差异为零。程序驱动 C57 探针 12 步无丢失、缓冲峰值低于上限；正常功能窗口稳定画面已观察。独立背景层句柄检查存在复跑波动，该测试不经过新增根分支；真实连续缩放体验与跨屏仍待确认，不将专项波动写成稳定通过。[实施边界](ui-root-copy-production-plan.md) · [C110 记录](../iterations/2026-12-01-110-ui-root-copy-fix/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 31f6510..28f8f85 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -129,7 +129,7 @@ dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll
+ 
+ `--background-pixel-mapping-tests`独立核对已裁切背景缓存到96/120/144/192 DPI目标的像素映射，8例252800像素零容差；同时记录API的物理尺寸对照，防止高DPI重复放大。该检查不读取用户图片或配置。
+ 
+-`--desktop-rendering-tests`核对普通启动和显式开发入口；`--desktop-default-tests`及`--dpi-96`用与Program相同的选择规则验证普通标题、真实合成目录扫描、背景切换和故障退回C55。C110 起正式 `MainForm` 根目标直接走既有托管像素绘制，测试专用 `--root-native-off` 已移除；子控件仍原生复制。`--composition-backdrop-tests`检查合成源、句柄代际和关闭资源；完整UI用`--composition-tests --ui-regression`及`--dpi-96`。主窗测试构造保留旧参照，不把全部像素比较的两侧偷偷切为同一路径。资源断言若有波动，应记录每次结果及窗口表面归属，不以独立 `Form` 的失败直接归因于 `MainForm` 根回退。
++`--desktop-rendering-tests`核对普通启动和显式开发入口；`--desktop-default-tests`及`--dpi-96`用与Program相同的选择规则验证普通标题、真实合成目录扫描、背景切换和故障退回C55。C110 起正式 `MainForm` 的常规根目标使用托管绘制，子控件仍可原生复制。C111 的 `CoverRoot` 复用已合成根帧；C112 在该方法自有的 `GetDCEx` 目标上先直接复制 DIB，失败则托管绘制缓存帧，帧缺失再重画壁纸。两档 `--dib-integration-tests` 检查实际直接复制与强制回退。改动根覆盖时，用同构建的 `--resize-pipeline-probe before|after --c57 --maximize --pixels` 分别在 144/96 DPI 对照完整最大化／还原的同步时间、初次补画后黑点、C57 发布与峰值；`before` 仅关闭根 DC 直拷，不能拿 C55/C57 模式对照冒充前后。当前没有跳过同尺寸消息的覆盖。`--composition-backdrop-tests`检查合成源、句柄代际和关闭资源；完整 UI 用`--composition-tests --ui-regression`及`--dpi-96`。主窗测试构造保留旧参照，不把全部像素比较的两侧偷偷切为同一路径。独立 `Form` 的资源断言已有波动，应保留失败事实，不直接归因于 `MainForm` 根回退。
+ 
+ ## 文档预览
+ 
+diff --git a/docs/ui-root-cover-cache-plan.md b/docs/ui-root-cover-cache-plan.md
+new file mode 100644
+index 0000000..e19c5ee
+--- /dev/null
++++ b/docs/ui-root-cover-cache-plan.md
+@@ -0,0 +1,27 @@
++# 根背景补画复用缓存帧（C111 方案）
++
++日期：2026-12-01。基线：`ca7a80c`。用户实测 C110 后连续缩放不再瞬间闪黑，但明显变卡。C109 原方案要求托管根回退明显变慢时停止扩大改动、先给针对性方案；用户已确认本页的最小方案。C111 独立候选实际体验仍卡，后来由 [C112 直拷候选](ui-root-direct-copy-plan.md)承接并获得用户认可；本页保留当时的判断和测量口径。
++
++## 已证实的重复工作
++
++`DibWindowCoverage.CoverRoot` 在尺寸和擦背景消息中先取得同尺寸的完整不透明 `RootFrame`。C110 使 `frame.TryCopy(..., owner)` 对 `MainForm` 必定返回 `false`，于是该方法每次又调用 `Wallpaper.Paint(owner, g, nativeSize)`，重新绘制整窗壁纸和浅色层。已生成的根缓存帧没有用于这次补画。
++
++同一正式代码与自建 80 文件目录下，C57 `on2` 程序驱动 12 步尺寸序列：144 DPI 同步尺寸总计 10,538.4 ms，根壁纸重画 55 次、7,011.1 ms；96 DPI 分别为 6,400.9 ms、55 次、3,203.7 ms。`RootCover` 分别调用 44 次，计时包含其内部绘制，不能与根壁纸时间相加。两档均无探针丢失，根缓存峰值分别为 26.58 和 11.78 MiB。此前 `off1/on1` 比较的是同一 C110 构建中的 C55/C57，**不是修复前后**，不能用来反驳用户的卡顿反馈。探针不是鼠标连续拖动的真实帧率。
++
++## 最小候选
++
++只改变 `CoverRoot` 在根帧已经存在时的发布：调用 `frame.Paint` 用托管像素映射把已合成的不透明 DIB 画到原 `Graphics.FromHdc`；根帧缺失时保持 `Wallpaper.Paint` 回退。继续沿用同一个 `GetDCEx` 裁切、子窗口孔洞、精确尺寸缓存键、C57 发布和 C55 故障回退。不得重新启用对 `MainForm` 目标的原生 `BitBlt`，也不放宽失败次数或 128 MiB 上限。布局、背景图片、焦点、字号与动效不变。
++
++## 前后验收与撤回
++
++1. 在当前基线报告不被覆盖的前提下，以相同测试宿主、12 步尺寸序列跑候选，比较两档 `sync_ms`、根 `Wallpaper.Paint` 次数／时间、`RootCover`、会话峰值、C57 激活／发布、复制失败和丢失记录。嵌套阶段不相加，不拿 C55/C57 模式对照当改动前后。
++2. 两档运行默认主窗、DIB 集成、根合成、连续尺寸和受影响完整 UI；96/120/144/192 DPI 背景像素映射保持一致，检查最大化还原、最小化恢复与常用尺寸。独立 `Form` 资源断言的既有波动继续单列，不因本修复宣称稳定通过。
++3. 打开正常功能候选给用户连续缩放，确认卡顿改善且瞬间闪黑没有回来。若像素、资源、背景构图或真实响应退化，撤回候选，保留 C110 与 C55 回退，不继续叠加参数试错。
++
++## C111 候选初测
++
++已将 `CoverRoot` 的根帧非空分支改为 `frame.Paint`；帧缺失仍走原 `Wallpaper.Paint`。在同一正式主窗探针的 12 步序列里，144 DPI 的同步尺寸总计从 10,538.4 降至 7,528.4 ms，根壁纸重画从 55 次／7,011.1 ms 降至 11 次／89.9 ms；96 DPI 总计从 6,400.9 降至 4,774.3 ms，根重画从 55 次／3,203.7 ms 降至 11 次／41.8 ms。两档 C57 均激活并发布 12 次，缓冲峰值维持 26.58／11.78 MiB，探针无丢失。根补画仍耗时约 3.92／1.79 秒，数字只能说明这一处重复绘制明显减少，不能代替真实手感验收。相关像素、完整 UI、资源与用户体验结果见 [C111 归档](../iterations/2026-12-01-111-ui-root-cover-cost/README.md)。
++
++两档主窗、DIB 像素、根合成、缩放和完整 UI 均通过；四档背景映射 252800 像素差异为零。真实窗口稳定画面正常，但最大化过渡短暂可见旧尺寸接缝；用户连续拖边的手感反馈仍待收。详见 [C111 归档](../iterations/2026-12-01-111-ui-root-cover-cost/README.md)。
++
++仅使用自建目录和自有窗口，不访问个人卷或创建 VHD/VSS，不打包发布。本轮背景绘制改动已取得用户确认。
+diff --git a/docs/ui-root-direct-copy-plan.md b/docs/ui-root-direct-copy-plan.md
+new file mode 100644
+index 0000000..a35cc98
+--- /dev/null
++++ b/docs/ui-root-direct-copy-plan.md
+@@ -0,0 +1,9 @@
++# 根缓存帧直拷与重复补画边界（C112）
++
++日期：2026-12-01。基线 `ca7a80c`；C111 是其上尚未提交、用户认为仍卡的候选。用户要求优先更快复制已生成背景帧、减少同次尺寸变化的重复补画，并保留 C110 无闪黑回退。
++
++`CoverRoot` 已持有 `GetDCEx` 从主窗取得并在 `finally` 释放的目标 DC，C111 却先包成 `Graphics` 后经 GDI+ `DrawImage` 复制整张 DIB。C99 的错误 6 发生在常规 `Graphics.GetHdc` 根目标；本轮保持那一路的 MainForm 原生复制禁用，只尝试对当前方法已经取得且校验过映射的原生 DC 直接复制。失败不触发共享 `RenderSession` 熔断，立即绘制已缓存帧；缓存缺失时沿用壁纸回退。根成功也不清除子控件复制的失败计数。
++
++对一次尺寸变化中的 `WM_NCPAINT`、`WM_ERASEBKGND`、`WM_WINDOWPOSCHANGED` 和嵌套 `WM_SIZE`，先记录同构建消息顺序与单段耗时，再只考虑能证明可见区域不变的去重。子 HWND 可能改变根 DC 的裁切，单看尺寸或背景键相同不能证明可省；在没有安全证明时保留每次覆盖，通过快速 DIB 拷贝消除主要重复工作。微软文档还指出 `GetRandomRgn(SYSRGN)` 在窗口移动时可能过期，不能用在这里做可靠裁切证明。保持现有布局、背景、动效和 C57/C55 路径。
++
++验收：自建目录的同构建 before／after 两档最大化与还原各 12 步，核同步耗时、根补画、可见像素、C57 发布、内存预算；两档主窗、DIB、根像素、缩放、布局与完整 UI 回归，以及背景像素映射。用户已确认体验正常功能 C112 候选并认为当前效果可以接受；测试程序的单帧采样不能替代这项实际反馈。若以后出现新黑区、旧像素、资源退化或 C57 失效，优先回到 C110 稳定回退并另行定位。
+diff --git a/iterations/2026-12-01-111-ui-root-cover-cost/README.md b/iterations/2026-12-01-111-ui-root-cover-cost/README.md
+new file mode 100644
+index 0000000..c404a44
+--- /dev/null
++++ b/iterations/2026-12-01-111-ui-root-cover-cost/README.md
+@@ -0,0 +1,21 @@
++# C111：根背景补画卡顿定位与修复方案
++
++日期：2026-12-01。基线：`ca7a80c`。用户对 C110 的真实反馈是“瞬间闪黑消失，但缩放明显变卡”。先定位计量并给出[针对性方案](../../docs/ui-root-cover-cache-plan.md)，用户确认后实施最小候选；未改变布局、背景、动效或扫描流程。
++
++## 发现
++
++`DibWindowCoverage.CoverRoot` 已持有按尺寸、图片、裁切、DPI 和色值匹配的完整根帧；C110 对 `MainForm` 禁用原生复制后，旧条件落入 `Wallpaper.Paint`，导致每个相关窗口消息重新绘制壁纸及浅色层。144 DPI 12 步探针中根壁纸重画 55 次、累计 7,011.1 ms，同步尺寸总计 10,538.4 ms；96 DPI 对应 55 次、3,203.7 ms 和 6,400.9 ms。`RootCover` 与壁纸计时嵌套，不能相加；这些数字不是鼠标拖动帧率。
++
++## 候选与同条件计时
++
++根帧可用时 `CoverRoot` 改用 `frame.Paint` 托管复制已合成的画面，根帧不可用仍使用旧壁纸回退；MainForm 原生 `BitBlt` 保持关闭。Release 主程序与测试项目构建均零警告。相同自建目录／C57 12 步序列中，144 DPI 同步尺寸总计 10,538.4→7,528.4 ms、根壁纸重画 55→11 次及 7,011.1→89.9 ms；96 DPI 总计 6,400.9→4,774.3 ms、根重画 55→11 次及 3,203.7→41.8 ms。p95 分别为 1,229.4→878.1 ms、776.4→501.2 ms。两档 C57 均激活／发布 12 次、无探针丢失，峰值维持 26.58／11.78 MiB。程序驱动计时不能推断真实鼠标连续拖动必然流畅。
++
++144/96 DPI 的默认主窗各 83 项、DIB 集成各 26 项、根合成各 43 项、缩放合成各 123 项通过；两档完整 UI 回归均退出 0 且所有检查通过。DIB 图块／列表像素和根合成 155872 像素差异均为零，背景映射覆盖 96/120/144/192 DPI 的 252800 像素差异为零。两档 C57 就绪观测各 12 次、无差异；144 DPI 子控件有一次既有受控 `BitBlt` 回退，96 DPI 无该错误。资源峰值不增加。独立背景层 `Form` 的历史句柄断言波动不经过本次 `MainForm` 分支，本轮没有反复重跑以制造通过结果。
++
++已打开正常功能程序，启动和还原后的稳定背景、脸部构图与模块位置正常。自动最大化检查在短暂过渡里仍捕捉到旧尺寸背景接缝，随后完整重绘；这不是本轮确认消除的问题。用户对连续拖边的顺滑度、瞬间闪黑与接缝的反馈仍待收集，不能用程序驱动探针代替。若实际画面或响应退化，按方案撤回。
++
++用户随后复验表示仍然很卡，并指出最大化时画面停住。**C111 没有作为独立修复通过真实手感验收。**代码审查确认现有缓存仅覆盖背景，不含按钮、列表和文字；最大化会同步构建新尺寸背景、补画根区域并布局／发布子窗口。其后 [C112](../2026-12-01-112-ui-root-direct-copy/README.md)在已取得的根 DC 上直接复制 DIB，用户确认体验可以接受；不能把旧帧保持在屏幕上称为“整窗不重绘”。
++
++## 决策边界与收尾
++
++已按用户确认范围修改上述单一分支，不把 C110 归档改写成已解决卡顿。未读取个人盘、提权、建盘、打包或发布。测试专用 ignored 报告暂留本机供候选前后核对，比较完成后按归属清理；公开归档只写阶段计数和汇总。
+diff --git a/iterations/2026-12-01-112-ui-root-direct-copy/README.md b/iterations/2026-12-01-112-ui-root-direct-copy/README.md
+new file mode 100644
+index 0000000..26a5260
+--- /dev/null
++++ b/iterations/2026-12-01-112-ui-root-direct-copy/README.md
+@@ -0,0 +1,21 @@
++# C112：根背景 DIB 直拷候选
++
++日期：2026-12-01。基线 `ca7a80c`，继承 C111 尚未提交且未通过真实手感的托管缓存候选。范围为加快已生成根背景帧的复制、评估同次尺寸变化的重复覆盖；不改变布局、背景、动效、扫描或用户数据。
++
++## 实施与取舍
++
++`PixelSurface.TryCopyToOwnedDc` 只接受 `DibWindowCoverage` 持有的 `GetDCEx` 根 DC，复用 `NativeResizeFrame` 的线程、大小、目标映射与原生复制检查。成功直接复制缓存 DIB；失败走 C111 托管缓存帧，缓存不可用再走 C110 壁纸回退。根复制失败不熔断子控件复制，成功也不重置子控件失败计数。未增加持久缓冲或保存画面。
++
++同构建消息探针显示每次普通尺寸变化通常依次发生四次根覆盖。试验性跳过紧邻的嵌套 `WM_SIZE` 在固定序列里可少 11 次，但无法证明子窗口移动后的根裁切没有新增暴露区域；因此已从正式代码撤回。最大化序列也未满足安全跳过条件。**产品仍覆盖每次消息**，由直拷把重复成本降到较低水平。根据微软 [GetRandomRgn 文档](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-getrandomrgn)，窗口移动时 `SYSRGN` 可能过期，不能以它判定这里可以跳过。
++
++## 自有窗口验证
++
++同一构建、相同自建测试目录及每档 12 次最大化／还原，在测试入口只切换根 DC 直拷。144 DPI：同步总耗时约 12,455.6→5,534.4 ms，单步最大约 1,384.4→539.2 ms，根覆盖约 7,033.4→55.6 ms。96 DPI：约 8,341.1→4,209.0 ms，单步最大约 821.6→408.9 ms，根覆盖约 3,948.0→26.1 ms。各阶段有嵌套，不能相加；程序驱动不等于真实鼠标帧率。两档 C57 均激活，后续 `WM_NCPAINT` 与 `WM_ERASEBKGND` 探针黑点均为零，缓冲峰值分别维持 39,749,548／17,671,568 字节，均低于 128 MiB。根直拷早期启动有托管回退，未把它记作硬失败。普通 12 步尺寸序列中，144/96 DPI 的直接复制各有 48 次，说明真实主窗目标 DC 可用；未省略四次事件中的必要覆盖。
++
++Release 测试／程序构建零警告。144/96 DPI 默认主窗各 83、根合成各 43、缩放合成各 123、布局各 98、DIB 集成（含强制直拷关闭后仍覆盖）各 28 项通过；完整 UI 两档退出 0，图块和列表像素零差异，四档背景映射 252,800 像素零差异。独立背景层 `Form` 资源专项本轮一次运行仍失败于既有 `ClosedCyclesNoHandleGrowth`；它不经过本次 MainForm 直拷，**未宣称资源专项通过**。用户确认实际体验的是本 C112 候选，认为当前效果可以接受。最大化单次仍约 0.4–0.54 秒，同步布局和子控件重绘尚未优化，不能写成完全无停顿。
++
++## 文件与收尾
++
++关键实现：`src/UI/Rendering/DibWindowCoverage.cs`、`src/UI/Rendering/RenderSession.cs`；自有窗口测量与回归：`src/UI/Rendering/ResizeWorkProbe.cs`、`tests/ResizePipelineProbe.cs`、`tests/DibMainFormTests.cs`、`tests/Program.cs`。计划与入口：`docs/ui-root-direct-copy-plan.md`、`docs/project-status.md`、`docs/development-plan.md`、`docs/testing.md`、项目记忆检查点。原始本机探针 JSON 在忽略的 `artifacts/resize-pipeline-C57/`，不含个人路径或文件清单；公开归档只保留汇总。真实手感已确认，C111、C112 随此候选一并归档提交，不把 C111 单独误记为已验收；不打包发布。未读个人盘、未提权、未操作 VHD/VSS 或系统设置。
++
++可恢复补丁 `changes.patch` 以 `ca7a80c` 为基线，包含 C111 与 C112 的全部本轮源码、测试和说明，不包含补丁本身。`changes.sha256` 保存补丁的 SHA-256；在该基线的干净工作树中可用 `git apply --check changes.patch` 预检后应用。已在当前修改树上通过反向应用检查。
+diff --git a/src/UI/Rendering/DibWindowCoverage.cs b/src/UI/Rendering/DibWindowCoverage.cs
+index 0034166..d5f6893 100644
+--- a/src/UI/Rendering/DibWindowCoverage.cs
++++ b/src/UI/Rendering/DibWindowCoverage.cs
+@@ -20,9 +20,12 @@ internal sealed class DibWindowCoverage : IDisposable
+     internal int ExposedCopies { get; private set; }
+     internal int EarlyVisible { get; private set; }
+     internal int EarlyBlack { get; private set; }
++    internal int NativeRootCopies { get; private set; }
++    internal int NativeRootFallbacks { get; private set; }
+     internal bool ObservePixels { get; set; }
+     // Controlled test comparison only; ordinary candidates use the cache.
+     internal bool UseRootCache { get; set; } = true;
++    internal bool UseNativeRootCopy { get; set; } = true;
+     internal DibWindowCoverage(MainForm owner) => this.owner = owner;
+ 
+     internal void Before(ref Message m)
+@@ -50,7 +53,12 @@ internal sealed class DibWindowCoverage : IDisposable
+                 owner.PublishCompositionBackdrop(RootFrame(next));
+             }
+         }
+-        if (m.Msg is 0x0085 or 0x0014 or 0x0047 or 0x0005) CoverRoot();
++        if (m.Msg is 0x0085 or 0x0014 or 0x0047 or 0x0005)
++        {
++            if (ResizeWorkProbe.Current != null && GetClientRect(owner.Handle, out var geometry))
++                ResizeWorkProbe.RootEvent(m.Msg, depth, new Size(geometry.Right, geometry.Bottom));
++            CoverRoot();
++        }
+         if (m.Msg is 0x0047 or 0x0005)
+         {
+             if (depth++ == 0) Capture(owner);
+@@ -109,15 +117,22 @@ internal sealed class DibWindowCoverage : IDisposable
+         painting = true;
+         try
+         {
+-            using var g = Graphics.FromHdc(dc);
+             var nativeSize = new Size(size.Right, size.Bottom);
+             // A native destination with many child-window holes makes each
+             // translucent GDI+ veil expensive. Composite that opaque root once
+             // at the exact geometry, then retain the destination's native clip.
+             var frame = RootFrame(nativeSize);
+-            if (frame == null || !frame.TryCopy(g, new Rectangle(Point.Empty, nativeSize), Point.Empty, owner))
+-                Wallpaper.Paint(owner, g, nativeSize: nativeSize);
+-            g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
++            var area = new Rectangle(Point.Empty, nativeSize);
++            if (UseNativeRootCopy && frame?.TryCopyToOwnedDc(dc, area) == true)
++                NativeRootCopies++;
++            else
++            {
++                if (frame != null) NativeRootFallbacks++;
++                using var g = Graphics.FromHdc(dc);
++                if (frame != null) frame.Paint(g, area, Point.Empty, owner);
++                else Wallpaper.Paint(owner, g, nativeSize: nativeSize);
++                g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
++            }
+             int x = size.Right - 2, y = size.Bottom * 2 / 3;
+             if (ObservePixels && PtVisible(dc, x, y))
+             { EarlyVisible++; if ((GetPixel(dc, x, y) & 0xffffff) == 0) EarlyBlack++; }
+diff --git a/src/UI/Rendering/RenderSession.cs b/src/UI/Rendering/RenderSession.cs
+index 1a89b2e..5d001f7 100644
+--- a/src/UI/Rendering/RenderSession.cs
++++ b/src/UI/Rendering/RenderSession.cs
+@@ -25,6 +25,7 @@ internal sealed class RenderSession
+     }
+     internal void Release(long bytes) => Bytes -= bytes;
+     internal void Copied() { Copies++; failures = 0; }
++    internal void RootCopied() { Copies++; }
+     internal void Failed(bool unsupported = false) { Fallbacks++; if (!unsupported) failures++; }
+     internal void CopyFailed(NativeResizeFrame.CopyFailure code)
+     {
+@@ -76,6 +77,17 @@ internal sealed class PixelSurface : IDisposable
+     }
+     internal bool TryPublishLayered(IntPtr ownedSource) => native?.TryPublishLayered(ownedSource) == true;
+ 
++    // Only for a DC acquired directly from the owning HWND. A failed root
++    // copy must not trip the child-copy circuit breaker: its managed fallback
++    // still has the same complete pixels and the caller owns ReleaseDC.
++    internal bool TryCopyToOwnedDc(IntPtr targetDc, Rectangle source)
++    {
++        if (native == null || session?.Active != true || targetDc == IntPtr.Zero) return false;
++        if (!native.TryCopyTo(targetDc, source, Point.Empty, Point.Empty)) return false;
++        session.RootCopied();
++        return true;
++    }
++
+     internal bool TryCopy(Graphics target, Rectangle source, Point destination, Control? paintedControl = null)
+     {
+         if (native == null || session?.Active != true || source.Width <= 0 || source.Height <= 0) return false;
+diff --git a/src/UI/Rendering/ResizeWorkProbe.cs b/src/UI/Rendering/ResizeWorkProbe.cs
+index f551ade..e91e317 100644
+--- a/src/UI/Rendering/ResizeWorkProbe.cs
++++ b/src/UI/Rendering/ResizeWorkProbe.cs
+@@ -14,10 +14,17 @@ internal sealed class ResizeWorkProbe
+     private readonly List<(int Step, Size Size, Work Caller)> rasterKeys = [];
+     private readonly long[,] wallpaperTicks = new long[8, 256], wallpaperCalls = new long[8, 256];
+     private readonly long[] rootCache = new long[4];
++    private readonly List<(int Step, int Message, int Depth, Size Size)> rootEvents = [];
+     internal enum CacheResult { Hit, KeyOrPolicy, Outside, ManagedHit }
+     internal static void Cache(CacheResult result) { if(Current is {} p)p.rootCache[(int)result]++; }
+     private long deferredPanels;
+     internal static void DeferredPanel() { if(Current is {} p)p.deferredPanels++; }
++    internal static void RootEvent(int message, int depth, Size size)
++    {
++        if (Current is not { } probe) return;
++        if (probe.rootEvents.Count < 512) probe.rootEvents.Add((probe.step, message, depth, size));
++        else probe.Dropped++;
++    }
+     private Work current;
+     private int step;
+     internal int Dropped { get; private set; }
+@@ -41,6 +48,7 @@ internal sealed class ResizeWorkProbe
+             .Select(a=>new {kind=new[]{"Root","Table","Split","SplitPanel","Grid","Map","Other"}[k],wash=a,
+                 calls=wallpaperCalls[k,a],total_ms=wallpaperTicks[k,a]*1000d/Stopwatch.Frequency})).ToArray(),
+         root_cache=Enumerable.Range(0,4).Select(i=>new{code=((CacheResult)i).ToString(),count=rootCache[i]}).ToArray(),
++        root_events=rootEvents.Where(e=>e.Step>0).Select(e=>new{step=e.Step,message=e.Message,depth=e.Depth,width=e.Size.Width,height=e.Size.Height}).ToArray(),
+         deferred_panel_erases=deferredPanels
+     };
+     internal readonly struct WallpaperScope : IDisposable
+diff --git a/tests/DibMainFormTests.cs b/tests/DibMainFormTests.cs
+index 35b24a0..fecb239 100644
+--- a/tests/DibMainFormTests.cs
++++ b/tests/DibMainFormTests.cs
+@@ -69,8 +69,16 @@ internal static class DibMainFormTests
+                             await Task.Delay(40);
+                             Check(session.Active && session.Bytes <= RenderSession.MaxBytes, "ResizeKeepsBudgetAndNativePath");
+                         }
+-                        grid.FirstDisplayedScrollingRowIndex = 30;
+                         var coverage = Field<DibWindowCoverage>(form,"dibCoverage");
++                        Check(coverage.NativeRootCopies > 0, "RootUsesOwnedDcCopy");
++                        int rootCopies = coverage.EarlyCopies, nativeCopies = coverage.NativeRootCopies;
++                        coverage.UseNativeRootCopy = false;
++                        form.Size = new Size(form.Width + 101, form.Height + 67);
++                        await Task.Delay(40);
++                        Check(coverage.EarlyCopies > rootCopies && coverage.NativeRootCopies == nativeCopies && session.Active,
++                            "RootCopyUnavailableKeepsManagedFallback");
++                        coverage.UseNativeRootCopy = true;
++                        grid.FirstDisplayedScrollingRowIndex = 30;
+                         Check(coverage.EarlyCopies > 0 && coverage.ExposedCopies > 0,"NativeClientCoverageActuallyExecuted");
+                         await Task.Delay(50);
+                         Check(grid.FirstDisplayedScrollingRowIndex == 30, "NativeScrollPreserved");
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 993b445..499a97b 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -59,8 +59,8 @@ if(args.Length is 1 or 2 && args[0]=="--transparent-restore-probe-off")
+ if(args.Length is 1 or 2 && args[0]=="--root-composite-tests")
+     return RootCompositeTests.Run(args.Contains("--dpi-96"));
+ 
+-if(args.Length is >=2 and <=6 && args[0]=="--resize-pipeline-probe")
+-    return ResizePipelineProbe.Run(args[1],args.Contains("--dpi-96"),args.Contains("--slow"),args.Contains("--pixels"),args.Contains("--c54"),args.Contains("--c55"),args.Contains("--c56"),args.Contains("--c57"));
++if(args.Length is >=2 and <=7 && args[0]=="--resize-pipeline-probe")
++    return ResizePipelineProbe.Run(args[1],args.Contains("--dpi-96"),args.Contains("--slow"),args.Contains("--pixels"),args.Contains("--c54"),args.Contains("--c55"),args.Contains("--c56"),args.Contains("--c57"),args.Contains("--maximize"));
+ 
+ if(args.Contains("--dib-integration-tests")) return DibMainFormTests.Run(args.Contains("--dpi-96"),args.Contains("--cache-only"));
+ 
+diff --git a/tests/ResizePipelineProbe.cs b/tests/ResizePipelineProbe.cs
+index 2378f1e..8808131 100644
+--- a/tests/ResizePipelineProbe.cs
++++ b/tests/ResizePipelineProbe.cs
+@@ -7,11 +7,11 @@ using System.Text.Json;
+ 
+ internal static class ResizePipelineProbe
+ {
+-    internal static int Run(string label, bool dpi96, bool slow, bool pixels, bool c54=false, bool c55=false, bool c56=false, bool c57=false)
++    internal static int Run(string label, bool dpi96, bool slow, bool pixels, bool c54=false, bool c55=false, bool c56=false, bool c57=false, bool maximize=false)
+     {
+         if(label is not ("before" or "after" or "after-reuse" or "final" or "final-ready" or "off1" or "on1" or "on2" or "off2"))return 2;
+         string directory=Path.Combine(Path.GetTempPath(),"AsukaLens-C53-"+Guid.NewGuid().ToString("N"));
+-        string report=Path.Combine("artifacts",c57?"resize-pipeline-C57":c56?"resize-pipeline-C56":c55?"resize-pipeline-C55":c54?"resize-pipeline-C54":"resize-pipeline-C53",$"{label}-{(dpi96?96:144)}-{(slow?100:30)}-{(pixels?"pixels":"timing")}.json");
++        string report=Path.Combine("artifacts",c57?"resize-pipeline-C57":c56?"resize-pipeline-C56":c55?"resize-pipeline-C55":c54?"resize-pipeline-C54":"resize-pipeline-C53",$"{label}-{(dpi96?96:144)}-{(slow?100:30)}-{(pixels?"pixels":"timing")}{(maximize?"-maximize":"")}.json");
+         if(File.Exists(report)){Console.Error.WriteLine("FAIL resize pipeline report exists");return 2;}
+         Directory.CreateDirectory(directory);int result=1;bool completed=false;
+         var thread=new Thread(()=>
+@@ -21,7 +21,7 @@ internal static class ResizePipelineProbe
+                 Application.SetHighDpiMode(dpi96?HighDpiMode.DpiUnaware:HighDpiMode.PerMonitorV2);
+                 Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+                 bool opaque=c56 && label is "on1" or "on2";
+-                bool composed=c57 && label is "on1" or "on2";
++                bool composed=c57 && label is "on1" or "on2" or "after-reuse" or "final-ready" or "final" or "before" or "after";
+                 using var form=new MainForm(null,false,Path.Combine(directory,"background.dat"),dibCandidate:true,opaqueRedirectCandidate:opaque,compositionCandidate:composed);
+                 form.Shown+=async(_,_)=>
+                 {
+@@ -37,6 +37,7 @@ internal static class ResizePipelineProbe
+                         await Task.Delay(200);
+                         var coverage=(DibWindowCoverage)typeof(MainForm).GetField("dibCoverage",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(form)!;
+                         coverage.UseRootCache=c57 || c56 || label is not ("off1" or "off2");
++                        if(c57 && label=="before") coverage.UseNativeRootCopy=false;
+                         if(opaque && form.OpaqueRedirect?.Active!=true)throw new InvalidOperationException("OpaqueModeNotActive");
+                         if(composed && form.CompositionBackdrop?.Active!=true)throw new InvalidOperationException("CompositionModeNotActive");
+                         var work=new ResizeWorkProbe();ResizeWorkProbe.Current=work;
+@@ -48,17 +49,20 @@ internal static class ResizePipelineProbe
+                             await Task.Delay(slow?100:30);
+                             long now=Stopwatch.GetTimestamp();work.BeginStep(step);
+                             if(root!=null)root.Step=step;
+-                            form.Size=sizes[step-1];
++                            if(maximize)form.WindowState=step%2==1?FormWindowState.Maximized:FormWindowState.Normal;
++                            else form.Size=sizes[step-1];
+                             steps.Add(new {step,sync_ms=Stopwatch.GetElapsedTime(now).TotalMilliseconds,
+                                 gap_ms=previous==0?0:Stopwatch.GetElapsedTime(previous,now).TotalMilliseconds,width=form.Width,height=form.Height});
+                             previous=now;
+                         }
+                         await Task.Delay(200);ResizeWorkProbe.Current=null;
+                         Directory.CreateDirectory(Path.GetDirectoryName(report)!);
+-                        File.WriteAllText(report,JsonSerializer.Serialize(new {label,dpi=form.DeviceDpi,requested_interval_ms=slow?100:30,
++                        File.WriteAllText(report,JsonSerializer.Serialize(new {label,dpi=form.DeviceDpi,requested_interval_ms=slow?100:30,maximize,
+                             program_driven=true,screen_acceptance=false,diagnostic_pixel_sampling=pixels,steps,work=work.Summary(),root=root?.Summary(),
+                             session_bytes=form.Rendering!.Bytes,session_peak_bytes=form.Rendering.PeakBytes,
+-                            copy_failures=form.Rendering.CopyFailureCounts,opaque_requested=opaque,opaque_active=form.OpaqueRedirect?.Active==true,
++                            copy_failures=form.Rendering.CopyFailureCounts,root_native_copies=coverage.NativeRootCopies,
++                            root_native_fallbacks=coverage.NativeRootFallbacks,root_copies=coverage.EarlyCopies,
++                            opaque_requested=opaque,opaque_active=form.OpaqueRedirect?.Active==true,
+                             composition_requested=composed,composition_active=form.CompositionBackdrop?.Active==true,
+                             composition_publications=form.CompositionBackdrop?.Publications},new JsonSerializerOptions{WriteIndented=true}));
+                         Console.WriteLine($"PASS resize pipeline label={label}; dpi={form.DeviceDpi}; steps=12; pixel_sampling={pixels}; dropped={work.Dropped}");result=0;

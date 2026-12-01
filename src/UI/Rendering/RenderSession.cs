@@ -25,6 +25,7 @@ internal sealed class RenderSession
     }
     internal void Release(long bytes) => Bytes -= bytes;
     internal void Copied() { Copies++; failures = 0; }
+    internal void RootCopied() { Copies++; }
     internal void Failed(bool unsupported = false) { Fallbacks++; if (!unsupported) failures++; }
     internal void CopyFailed(NativeResizeFrame.CopyFailure code)
     {
@@ -75,6 +76,17 @@ internal sealed class PixelSurface : IDisposable
         native.RenderOpaque(paint);
     }
     internal bool TryPublishLayered(IntPtr ownedSource) => native?.TryPublishLayered(ownedSource) == true;
+
+    // Only for a DC acquired directly from the owning HWND. A failed root
+    // copy must not trip the child-copy circuit breaker: its managed fallback
+    // still has the same complete pixels and the caller owns ReleaseDC.
+    internal bool TryCopyToOwnedDc(IntPtr targetDc, Rectangle source)
+    {
+        if (native == null || session?.Active != true || targetDc == IntPtr.Zero) return false;
+        if (!native.TryCopyTo(targetDc, source, Point.Empty, Point.Empty)) return false;
+        session.RootCopied();
+        return true;
+    }
 
     internal bool TryCopy(Graphics target, Rectangle source, Point destination, Control? paintedControl = null)
     {

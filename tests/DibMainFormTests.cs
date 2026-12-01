@@ -69,8 +69,16 @@ internal static class DibMainFormTests
                             await Task.Delay(40);
                             Check(session.Active && session.Bytes <= RenderSession.MaxBytes, "ResizeKeepsBudgetAndNativePath");
                         }
-                        grid.FirstDisplayedScrollingRowIndex = 30;
                         var coverage = Field<DibWindowCoverage>(form,"dibCoverage");
+                        Check(coverage.NativeRootCopies > 0, "RootUsesOwnedDcCopy");
+                        int rootCopies = coverage.EarlyCopies, nativeCopies = coverage.NativeRootCopies;
+                        coverage.UseNativeRootCopy = false;
+                        form.Size = new Size(form.Width + 101, form.Height + 67);
+                        await Task.Delay(40);
+                        Check(coverage.EarlyCopies > rootCopies && coverage.NativeRootCopies == nativeCopies && session.Active,
+                            "RootCopyUnavailableKeepsManagedFallback");
+                        coverage.UseNativeRootCopy = true;
+                        grid.FirstDisplayedScrollingRowIndex = 30;
                         Check(coverage.EarlyCopies > 0 && coverage.ExposedCopies > 0,"NativeClientCoverageActuallyExecuted");
                         await Task.Delay(50);
                         Check(grid.FirstDisplayedScrollingRowIndex == 30, "NativeScrollPreserved");
