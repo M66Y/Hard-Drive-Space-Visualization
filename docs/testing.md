@@ -6,6 +6,8 @@
 
 ## C115 软件入口与逐位置分析
 
+C119 增加生产链验收入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-live-flow-tests`，以及独立进程的 `--software-entry-live-flow-tests --dpi-96`。它只复制项目自己的测试 EXE 到一次性目录，依次调用正式 `DiscoverSoftware`、点击已纳入图块、用正式扫描器扫描该目录并返回概览；核对首次未扫描、实际文件数和两种大小、三视图可用及概览摘要。该入口不代替 Windows 文件选择对话框的人工操作，也不验证个人软件的安装归属。
+
 位置发现和主窗接入先分别构建应用、测试项目，再运行：
 
 ```powershell

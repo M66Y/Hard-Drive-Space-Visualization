@@ -6,6 +6,9 @@ if (args.Length == 1 && args[0] == "--software-location-tests")
 if (args.Length is 1 or 2 && args[0] == "--software-entry-mainform-tests" &&
     (args.Length == 1 || args[1] == "--dpi-96"))
     return SoftwareEntryMainFormTests.Run(args.Contains("--dpi-96"));
+if (args.Length is 1 or 2 && args[0] == "--software-entry-live-flow-tests" &&
+    (args.Length == 1 || args[1] == "--dpi-96"))
+    return SoftwareEntryLiveFlowTests.Run(args.Contains("--dpi-96"));
 if (args.Length is 1 or 2 && args[0] == "--software-overview-ui-tests" &&
     (args.Length == 1 || args[1] == "--dpi-96"))
     return SoftwareOverviewPanelTests.Run(args.Contains("--dpi-96"));

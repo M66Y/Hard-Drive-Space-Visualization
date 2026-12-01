@@ -1,0 +1,187 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index c96d125..522e2d2 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C119：软件入口生产链在自建目录通过（2026-12-01）
++
++基线 `93ac616`。新增独立入口复制项目测试 EXE 到自建目录，正式 `DiscoverSoftware` 后概览仍未扫描；点击位置运行正式扫描器，核对单根结果、两种大小，再返回概览核数字摘要。当前 DPI 与 96 DPI 各 7 项通过，夹具清理。正式产品代码未改；Windows 系统文件选择框、个人软件归属和 Windows 10 新路径未验，不能据此写为全部 APP-01 体验通过。用户原有 `AGENTS.md`、两份路线文档及备份继续保留，不纳入本轮。[C119 记录](../../../../iterations/2026-12-01-119-software-live-flow/README.md)。
++
+ ## 当前 C118：UI 宿主超时关闭异常已纳入受控失败（2026-12-01）
+ 
+ 基线 `e37e0e3`。只改测试宿主与专项检查：`Shown` 的异步收尾若关闭窗体抛错，记录异常并退出该测试线程。独立子进程注入短预算和一次合成关闭失败后，父进程核对失败状态、线程完成、夹具清理且无未处理异常；测试项目 Release 构建零警告，完整 UI 144/96 DPI 各通过一次（约 20/18 秒）。原 90 秒总预算与单条件 8 秒不变，正式产品未改。此前 C115 超时的具体系统句柄异常未在本轮原样复现，不能据合成注入宣称所有 Windows 异步异常已消失。用户现有 `AGENTS.md`、两份路线文档及备份不并入。[C118 记录](../../../../iterations/2026-12-01-118-ui-timeout-teardown/README.md)。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 8fd943c..4107725 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C119 软件入口生产发现与真实扫描联动验收（2026-12-01）
++
++在自建临时目录中复制项目自己的测试 EXE，真实执行软件入口发现；首次打开概览时没有扫描，点击已纳入图块后由正式目录扫描器读取该目录，再返回概览核对该位置的文件大小与实际占用。当前 DPI 和 96 DPI 各通过 7 项检查，测试目录均已清理。此前 C115 的主窗检查使用预制概览与模拟扫描，本轮补足两者之间的生产链证据；Windows 文件选择对话框的人工选取、个人已装软件归属以及 Windows 10 新入口仍未由此证明。正式产品源码未改，未打包发布。[C119 记录](../iterations/2026-12-01-119-software-live-flow/README.md)
++
+ ## C118 完整 UI 测试宿主超时收尾（2026-12-01）
+ 
+ C115 的测试宿主在总预算超时后可能遇到异步窗体关闭异常；`Shown` 事件原先在 `finally` 直接 `Close()`，异常可越过事件内的捕获。现将关闭异常记为测试失败并结束该测试线程，不让它成为进程级未处理异常。独立子进程的受控超时、首次关闭异常、工作线程退出与夹具清理检查通过；正常完整 UI 回归在 144/96 DPI 各通过一次，总预算仍为 90 秒。正式软件代码、布局和扫描逻辑未改，未打包发布。[C118 记录](../iterations/2026-12-01-118-ui-timeout-teardown/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 87246d9..8300dab 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C119 增加生产链验收入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-live-flow-tests`，以及独立进程的 `--software-entry-live-flow-tests --dpi-96`。它只复制项目自己的测试 EXE 到一次性目录，依次调用正式 `DiscoverSoftware`、点击已纳入图块、用正式扫描器扫描该目录并返回概览；核对首次未扫描、实际文件数和两种大小、三视图可用及概览摘要。该入口不代替 Windows 文件选择对话框的人工操作，也不验证个人软件的安装归属。
++
+ 位置发现和主窗接入先分别构建应用、测试项目，再运行：
+ 
+ ```powershell
+diff --git a/tests/Program.cs b/tests/Program.cs
+index f972366..3095002 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -6,6 +6,9 @@ if (args.Length == 1 && args[0] == "--software-location-tests")
+ if (args.Length is 1 or 2 && args[0] == "--software-entry-mainform-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareEntryMainFormTests.Run(args.Contains("--dpi-96"));
++if (args.Length is 1 or 2 && args[0] == "--software-entry-live-flow-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return SoftwareEntryLiveFlowTests.Run(args.Contains("--dpi-96"));
+ if (args.Length is 1 or 2 && args[0] == "--software-overview-ui-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareOverviewPanelTests.Run(args.Contains("--dpi-96"));
+diff --git a/tests/SoftwareEntryLiveFlowTests.cs b/tests/SoftwareEntryLiveFlowTests.cs
+new file mode 100644
+index 0000000..b4d7b82
+--- /dev/null
++++ b/tests/SoftwareEntryLiveFlowTests.cs
+@@ -0,0 +1,126 @@
++using System.Reflection;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++// Exercises the production discovery and scanner together using only a copy
++// of this project's own executable in a disposable, self-created directory.
++internal static class SoftwareEntryLiveFlowTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    internal static int Run(bool dpi96)
++    {
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-live-" + Guid.NewGuid().ToString("N"));
++        string executable = Path.Combine(fixture, "AsukaLensFlowFixture.exe");
++        string data = Path.Combine(fixture, "sample.bin");
++        Directory.CreateDirectory(fixture);
++        File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), executable);
++        File.WriteAllBytes(data, new byte[4096]);
++        int checks = 0;
++        string? failure = null;
++        var worker = new Thread(() =>
++        {
++            MainForm? form = null;
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false)
++                {
++                    ShowInTaskbar = false
++                };
++                form.Shown += async (_, _) =>
++                {
++                    try
++                    {
++                        await (Task)Invoke("DiscoverSoftware", executable, Array.Empty<string>())!;
++                        var overview = Field<SoftwareOverview>("selectedSoftware");
++                        var panel = Field<SoftwareOverviewPanel>("softwarePanel");
++                        Check(form.IsSoftwareOverviewVisible && Field<ScanResult?>("scan") == null,
++                            "DiscoveryShowsOverviewWithoutScanning");
++                        Check(overview.ExecutablePath == executable && overview.Locations.Any(location =>
++                            location.Path == fixture && location.CanScan), "ProductionDiscoveryIncludesSelectedEntryDirectory");
++                        Check(Stat("logicalCard").Value == "—" && Stat("allocatedCard").Value == "—" &&
++                            Stat("logicalCard").Caption == "未扫描" && Stat("allocatedCard").Caption == "未扫描",
++                            "OverviewSizesRemainUnscannedBeforeClick");
++
++                        var tile = ((List<SoftwareLocationTile>)typeof(SoftwareOverviewPanel)
++                            .GetField("tileControls", Hidden)!.GetValue(panel)!)[0];
++                        typeof(SoftwareLocationTile).GetMethod("OnClick", Hidden)!.Invoke(tile, [EventArgs.Empty]);
++                        await Wait(() => Field<ScanResult?>("scan") != null &&
++                            Field<CancellationTokenSource?>("scanCancellation") == null,
++                            "ClickedLocationDidNotFinishRealScan");
++                        var result = Field<ScanResult>("scan");
++                        Check(!form.IsSoftwareOverviewVisible && result.Root.Path == fixture &&
++                            result.Root.FileCount == 2 && result.Skipped == 0,
++                            "ClickRunsRealSingleRootScanner");
++                        Check(result.Root.Size == new FileInfo(executable).Length + 4096 &&
++                            result.Root.UnknownAllocationFiles == 0, "RealScanReportsBothFilesAndKnownAllocation");
++                        Check(Field<NavigationPanel>("navigation").WorkspaceEnabled,
++                            "RealResultEnablesExistingWorkspace");
++
++                        Invoke("ShowSoftwareOverview");
++                        Check(form.IsSoftwareOverviewVisible && Stat("logicalCard").Value == SizeFormat.Bytes(result.Root.Size) &&
++                            Stat("allocatedCard").Value == SizeFormat.Bytes(result.Root.AllocatedSize),
++                            "ReturningToOverviewShowsOnlyScannedLocationNumbers");
++                        StatCard Stat(string name) => (StatCard)typeof(SoftwareOverviewPanel).GetField(name, Hidden)!.GetValue(panel)!;
++                    }
++                    catch (Exception error)
++                    {
++                        failure = error is Failure failed ? failed.Code :
++                            "Unexpected_" + (error is TargetInvocationException { InnerException: { } inner }
++                                ? inner.GetType().Name : error.GetType().Name);
++                    }
++                    finally { form.Close(); }
++                };
++                Application.Run(form);
++
++                T Field<T>(string name) => (T)typeof(MainForm).GetField(name, Hidden)!.GetValue(form)!;
++                object? Invoke(string name, params object?[] arguments) =>
++                    typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments);
++                void Check(bool condition, string code)
++                {
++                    checks++;
++                    if (!condition) throw new Failure(code);
++                }
++                async Task Wait(Func<bool> ready, string code)
++                {
++                    DateTime deadline = DateTime.UtcNow.AddSeconds(15);
++                    while (!ready())
++                    {
++                        if (DateTime.UtcNow >= deadline) throw new Failure(code);
++                        await Task.Delay(20);
++                    }
++                }
++            }
++            catch (Exception error) { failure = "Worker_" + error.GetType().Name; }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(45));
++        if (!finished) failure = "WorkerDeadline";
++        if (finished)
++        {
++            string absolute = Path.GetFullPath(fixture);
++            if (absolute.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) &&
++                Path.GetFileName(absolute).StartsWith("AsukaLens-software-live-", StringComparison.Ordinal) &&
++                !Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                    .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                Directory.Delete(absolute, true);
++        }
++        if (failure != null)
++        {
++            Console.Error.WriteLine($"FAIL software live flow code={failure}; checks={checks}; dpi96={dpi96}; worker_finished={finished}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software live flow checks={checks}; dpi96={dpi96}; fixture_clean=True");
++        return 0;
++    }
++
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}
