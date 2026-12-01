@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="..\src\AppInfo.cs" Link="AppInfo.cs" />
     <Compile Include="..\src\AppDataLocation.cs" Link="AppDataLocation.cs" />
+    <Compile Include="..\src\SoftwareAnalysis\**\*.cs" Link="SoftwareAnalysis\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\src\Diagnostics\**\*.cs" Link="Diagnostics\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\src\Scanning\**\*.cs" Link="Scanning\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\src\Monitoring\**\*.cs" Link="Monitoring\%(RecursiveDir)%(Filename)%(Extension)" />
@@ -28,6 +29,7 @@
     <Compile Include="..\FileKinds.cs" Link="FileKinds.cs" />
     <Compile Include="..\ViewQuery.cs" Link="ViewQuery.cs" />
     <Compile Include="..\MainForm.cs" Link="MainForm.cs" />
+    <Compile Include="..\MainForm.Software.cs" Link="MainForm.Software.cs" />
     <Compile Include="..\TreemapControl.cs" Link="TreemapControl.cs" />
     <Compile Include="..\ScanProgressControl.cs" Link="ScanProgressControl.cs" />
     <Compile Include="..\Theme.cs" Link="Theme.cs" />

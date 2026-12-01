@@ -1,5 +1,21 @@
 # 开发验证与可选基准
 
+## C115 软件入口与逐位置分析
+
+位置发现和主窗接入先分别构建应用、测试项目，再运行：
+
+```powershell
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-mainform-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-mainform-tests --dpi-96
+```
+
+位置发现检查使用合成安装记录、自建空 EXE 与快捷方式，不启动目标程序或读取个人软件目录；核精确路径、安装线索、共享/重叠、广域根、重解析和拒绝纳入。概览检查“归属依据”与“未扫描／部分／失败”独立显示，不用固定图块面积暗示占用比例，不跨根相加实际占用。主窗检查从旧文件夹结果进入概览、F5 不误扫旧根、主动进入位置、取消后恢复旧结果，以及单位置两种大小。再按受影响范围跑 `--ui-regression`、`--stage-three-ui-tests`、`--workspace-layout-tests`、`--selection-linkage-tests` 两档，并观察真实常用/最小窗口；合成通过不等于个人已装软件或跨屏已验收。
+
+完整 UI 回归包含多次实际自建目录扫描和窗口切换，总限时为 90 秒，单个条件等待仍限 8 秒。C115 首次运行撞到原 45 秒总限时，在长路径阶段超时且没有业务断言失败；超时后测试窗口异步收尾可能触发句柄异常。这条宿主收尾竞态待单独修复，不能把超时或异常写成产品通过，也不据此提高产品性能结论。
+
 ## C107 自有目录普通扫描逐文件读取计量
 
 测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口只创建自身归属的一万文件平坦／100 目录夹具，用四次交替暖缓存样本量预枚举 `TryReadSnapshot`、相同打开参数的句柄打开/关闭代理、`DiskScanner(1)` 完整扫描。读取结果写入预分配数组，停表后核身份、两种大小、链接、修改时间、写入中状态；完整扫描也核相同指纹、跳过／未知及预取消。三段**范围重叠，不可相减**，也不能当作冷盘／个人目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 初版记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md) · [C107 修正记录](../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)

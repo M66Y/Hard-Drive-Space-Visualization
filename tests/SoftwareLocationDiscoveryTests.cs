@@ -1,0 +1,137 @@
+using DiskAtlas.SoftwareAnalysis;
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+internal static class SoftwareLocationDiscoveryTests
+{
+    public static int Run()
+    {
+        int passed = 0;
+        void Check(bool condition, string name)
+        {
+            if (!condition) throw new InvalidOperationException(name);
+            passed++;
+        }
+
+        try
+        {
+            const string exe = @"X:\DemoApps\DemoEditor\DemoEditor.exe";
+            const string install = @"X:\DemoApps\DemoEditor";
+            static bool Eligible(string path) =>
+                !string.Equals(path, @"X:\", StringComparison.OrdinalIgnoreCase) &&
+                !path.Contains("Blocked", StringComparison.OrdinalIgnoreCase);
+
+            var overview = SoftwareLocationDiscovery.Build(exe,
+                [new("Demo Editor", install, '"' + exe + "\",0"),
+                 new("Unrelated", @"X:\Other", @"X:\Other\Other.exe")],
+                [@"X:\DemoData\Editor", @"X:\DemoApps\DemoEditor\Cache", @"X:\Blocked", @"X:\"], Eligible);
+            Check(overview.DisplayName == "Demo Editor" && overview.ExecutablePath == exe, "exact EXE icon identifies display name");
+            Check(overview.Locations[0].Kind == SoftwareLocationKind.InstallDirectory && overview.Locations[0].CanScan &&
+                overview.Locations[0].Status == SoftwareLocationStatus.Verified, "only exact icon and contained EXE verify install root");
+            Check(overview.Locations.Any(item => item.Kind == SoftwareLocationKind.UserAdded && item.CanScan &&
+                item.Path == @"X:\DemoData\Editor"), "explicit disjoint user directory is separately scannable");
+            Check(overview.Locations.Any(item => item.Path == @"X:\DemoApps\DemoEditor\Cache" && !item.CanScan),
+                "nested user directory is never counted twice");
+            Check(overview.Locations.Any(item => item.Path == @"X:\Blocked" && !item.CanScan),
+                "ineligible user directory is not scannable");
+            Check(overview.Locations.Any(item => item.Path == @"X:\" && !item.CanScan),
+                "broad user root remains unscannable");
+            Check(overview.Locations.All(item => !item.Path.StartsWith(@"X:\Other", StringComparison.OrdinalIgnoreCase)),
+                "unrelated registry entry is not associated by name");
+
+            var portable = SoftwareLocationDiscovery.Build(exe, [], null, Eligible);
+            Check(portable.Locations.Count == 1 && portable.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
+                portable.Locations[0].CanScan, "portable EXE scans selected entry directory without claiming install ownership");
+            Check(portable.DisplayName == "DemoEditor", "portable display name comes from selected EXE");
+
+            var weak = SoftwareLocationDiscovery.Build(exe,
+                [new("Editor", @"X:\DemoApps", null), new("Editor", @"X:\Other", exe)], null, Eligible);
+            Check(weak.Locations[0].Kind == SoftwareLocationKind.EntryDirectory, "parent-only install record cannot verify ownership");
+            Check(weak.Locations.Any(item => item.Path == @"X:\DemoApps" &&
+                item.Status == SoftwareLocationStatus.NeedsConfirmation && !item.CanScan),
+                "weak registry location stays candidate only");
+
+            var shared = SoftwareLocationDiscovery.Build(exe,
+                [new("Editor A", @"X:\DemoApps", exe), new("Editor B", @"X:\DemoApps", @"X:\Elsewhere\Other.exe")], null, Eligible);
+            Check(shared.Locations[0].Kind == SoftwareLocationKind.EntryDirectory, "shared install root does not become verified root");
+            Check(shared.Locations[0].Evidence.Contains("多个安装记录", StringComparison.Ordinal),
+                "entry directory describes shared installation evidence");
+            Check(shared.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
+                "multiple product records mark shared root unscannable");
+
+            var nestedOtherProduct = SoftwareLocationDiscovery.Build(exe,
+                [new("Editor A", @"X:\DemoApps", exe),
+                 new("Other Product", @"X:\DemoApps\OtherProduct", @"X:\DemoApps\OtherProduct\Other.exe")], null, Eligible);
+            Check(nestedOtherProduct.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
+                nestedOtherProduct.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
+                "parent install root containing another product is not assigned to selected EXE");
+
+            var ambiguous = SoftwareLocationDiscovery.Build(exe,
+                [new("Editor A", @"X:\DemoApps", exe), new("Editor B", install, exe)], null, Eligible);
+            Check(ambiguous.Locations[0].Kind == SoftwareLocationKind.EntryDirectory,
+                "multiple exact but different roots cannot determine install ownership");
+            Check(ambiguous.Locations.Count(item => item.Kind is SoftwareLocationKind.Candidate or SoftwareLocationKind.Shared) == 1 &&
+                ambiguous.Locations.Where(item => item.Kind is SoftwareLocationKind.Candidate or SoftwareLocationKind.Shared).All(item => !item.CanScan),
+                "overlapping entry root is not duplicated as candidate");
+
+            bool rejected = false;
+            try { SoftwareLocationDiscovery.Build(@"X:\DemoApps\DemoEditor\data.dll", [], null, Eligible); }
+            catch (ArgumentException) { rejected = true; }
+            Check(rejected, "non-EXE selection is rejected");
+            Check(SoftwarePathSafety.Contains(@"X:\A", @"X:\A\Child\x.exe") &&
+                !SoftwarePathSafety.Contains(@"X:\A", @"X:\Another\x.exe"), "path containment respects separator boundary");
+            Check(SoftwarePathSafety.Overlaps(@"X:\A", @"X:\A\Child") &&
+                !SoftwarePathSafety.Overlaps(@"X:\A", @"X:\B"), "overlap handles nesting without false siblings");
+            Check(SoftwarePathSafety.IsBroadRoot(@"X:\Downloads", @"X:\Downloads") &&
+                !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp", @"X:\Downloads"),
+                "redirected Downloads root is excluded without rejecting its dedicated child directory");
+
+            string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-link-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(fixture);
+            try
+            {
+                string target = Path.Combine(fixture, "DemoEditor.exe");
+                string link = Path.Combine(fixture, "DemoEditor.lnk");
+                File.WriteAllBytes(target, []);
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!;
+                object shell = Activator.CreateInstance(shellType)!;
+                object? shortcut = null;
+                try
+                {
+                    shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, [link])!;
+                    Type shortcutType = shortcut.GetType();
+                    shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, [target]);
+                    shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, []);
+                }
+                finally
+                {
+                    if (shortcut is not null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut);
+                    if (Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell);
+                }
+                Check(File.Exists(link) && SoftwareLinkResolver.GetRawExecutablePath(link) == target,
+                    "shortcut target is read without launching synthetic EXE");
+                File.Delete(link);
+                File.Delete(target);
+            }
+            finally
+            {
+                // The fixture owns a single directory and two named files; never recurse.
+                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe" })
+                {
+                    string owned = Path.Combine(fixture, file);
+                    if (File.Exists(owned)) File.Delete(owned);
+                }
+                Directory.Delete(fixture);
+            }
+
+            Console.WriteLine($"PASS software location discovery: {passed} synthetic checks");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine("FAIL software location discovery: " +
+                (error is InvalidOperationException ? error.Message : error.GetType().Name));
+            return 1;
+        }
+    }
+}

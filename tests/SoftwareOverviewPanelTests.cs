@@ -1,0 +1,218 @@
+using DiskAtlas;
+using DiskAtlas.SoftwareAnalysis;
+using System.Reflection;
+
+internal static class SoftwareOverviewPanelTests
+{
+    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    internal static int Run(bool dpi96)
+    {
+        int checks = 0;
+        string? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using var image = Wallpaper.Load();
+                using var form = new Form
+                {
+                    Text = "AsukaLens · 软件概览合成测试", ShowInTaskbar = false,
+                    StartPosition = FormStartPosition.Manual, Location = new Point(10, 10),
+                    ClientSize = new Size(1100, 780), BackgroundImage = image, BackColor = Theme.Background
+                };
+                using var overviewPanel = new SoftwareOverviewPanel { Dock = DockStyle.Fill };
+                form.Controls.Add(overviewPanel);
+                form.Shown += (_, _) =>
+                {
+                    try
+                    {
+                        void Check(bool condition, string name)
+                        {
+                            if (!condition) throw new InvalidOperationException(name);
+                            checks++;
+                        }
+                        T Field<T>(string name) => (T)typeof(SoftwareOverviewPanel).GetField(name, Hidden)!.GetValue(overviewPanel)!;
+
+                        SoftwareLocation? requested = null;
+                        int requestCount = 0;
+                        overviewPanel.LocationRequested += value => { requested = value; requestCount++; };
+
+                        const string exe = @"X:\DemoApps\DemoEditor\DemoEditor.exe";
+                        const string install = @"X:\DemoApps\DemoEditor";
+                        const string data = @"X:\DemoData\Editor";
+                        var installLocation = new SoftwareLocation(install, "安装位置", SoftwareLocationKind.InstallDirectory,
+                            SoftwareLocationStatus.Verified, "安装记录中的位置包含所选程序。", true);
+                        var dataLocation = new SoftwareLocation(data, "用户数据", SoftwareLocationKind.UserAdded,
+                            SoftwareLocationStatus.UserProvided, "由用户主动补充。", true);
+                        var candidate = new SoftwareLocation(@"X:\PotentialCache", "缓存候选", SoftwareLocationKind.Candidate,
+                            SoftwareLocationStatus.NeedsConfirmation, "只有线索，未证明归属。", false);
+                        var shared = new SoftwareLocation(@"X:\Shared", "共享组件", SoftwareLocationKind.Shared,
+                            SoftwareLocationStatus.Shared, "其他软件也引用此位置。", false);
+                        var first = new SoftwareOverview("DemoEditor", exe,
+                            [installLocation, candidate, shared]);
+                        overviewPanel.SetOverview(first);
+                        form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
+                        var grid = Field<WallpaperGrid>("locations");
+                        var enter = Field<ActionButton>("enterLocation");
+                        var logical = Field<StatCard>("logicalCard");
+                        var allocated = Field<StatCard>("allocatedCard");
+                        var included = Field<StatCard>("includedCard");
+                        var pending = Field<StatCard>("pendingCard");
+                        var evidence = Field<NoHoverLabel>("evidence");
+                        Check(included.Value == "1" && pending.Value == "2" && grid.RowCount == 3,
+                            "UnscannedOverviewSeparatesIncludedAndUnincluded");
+                        Check(logical.Value == "—" && allocated.Value == "—" && logical.Caption == "未扫描" && enter.Enabled,
+                            "UnscannedLocationDoesNotInventSizes");
+                        Check(overviewPanel.SelectedLocation?.Path == install &&
+                            overviewPanel.SelectedLocation.Status == SoftwareLocationStatus.Verified,
+                            "VerifiedEntrySelectedWithoutClaimingWholeSoftware");
+
+                        Check(requestCount == 0, "SelectingSoftwareDoesNotStartLocationScan");
+                        var tile = Field<List<SoftwareLocationTile>>("tileControls")[0];
+                        typeof(SoftwareLocationTile).GetMethod("OnClick", Hidden)!.Invoke(tile, [EventArgs.Empty]);
+                        Check(requestCount == 1 && ReferenceEquals(requested, installLocation),
+                            "ClickingIncludedTileRequestsOnlyThatLocation");
+
+                        int addRequests = 0, backRequests = 0, folderRequests = 0, softwareRequests = 0;
+                        overviewPanel.AddLocationRequested += () => addRequests++;
+                        overviewPanel.BackToFolderRequested += () => backRequests++;
+                        overviewPanel.ChooseFolderRequested += () => folderRequests++;
+                        overviewPanel.ChooseSoftwareRequested += () => softwareRequests++;
+                        enter.PerformClick();
+                        Check(requestCount == 2 && ReferenceEquals(requested, installLocation),
+                            "EnterUsesOnlySelectedEligibleLocation");
+                        Field<ActionButton>("addLocation").PerformClick();
+                        Field<ActionButton>("chooseFolder").PerformClick();
+                        Field<ActionButton>("chooseSoftware").PerformClick();
+                        Check(addRequests == 1 && folderRequests == 1 && softwareRequests == 1,
+                            "ExplicitEntryActionsStayIndependent");
+
+                        grid.CurrentCell = grid.Rows[1].Cells[0];
+                        Application.DoEvents();
+                        Check(overviewPanel.SelectedLocation?.Path == candidate.Path && !enter.Enabled &&
+                            logical.Value == "—" && allocated.Value == "—", "CandidateCannotScanOrBorrowPriorSizes");
+                        Check(requestCount == 2, "ProgrammaticSelectionDoesNotStartLocationScan");
+                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
+                            [new DataGridViewCellEventArgs(0, 1)]);
+                        Check(requestCount == 2, "ClickingUnconfirmedCandidateDoesNotStartScan");
+                        enter.PerformClick();
+                        Check(requestCount == 2 && evidence.Text.Contains("未证明归属"),
+                            "CandidateIsInformationalOnly");
+                        grid.CurrentCell = grid.Rows[2].Cells[0];
+                        Application.DoEvents();
+                        Check(overviewPanel.SelectedLocation?.Path == shared.Path && !enter.Enabled,
+                            "SharedLocationCannotScan");
+                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
+                            [new DataGridViewCellEventArgs(0, 2)]);
+                        Check(requestCount == 2, "ClickingSharedLocationDoesNotStartScan");
+                        grid.Focus();
+                        typeof(DataGridView).GetMethod("OnKeyDown", Hidden)!.Invoke(grid, [new KeyEventArgs(Keys.Up)]);
+                        Application.DoEvents();
+                        Check(requestCount == 2, "KeyboardSelectionDoesNotStartLocationScan");
+                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
+                            [new DataGridViewCellEventArgs(0, 0)]);
+                        Check(requestCount == 3 && ReferenceEquals(requested, installLocation),
+                            "ClickingIncludedListRowRequestsOnlyThatLocation");
+
+                        overviewPanel.HasFolderResult = true;
+                        Field<ActionButton>("backToFolder").PerformClick();
+                        Check(backRequests == 1 && Field<ActionButton>("backToFolder").Visible,
+                            "PriorFolderResultHasReturnAction");
+                        overviewPanel.HasFolderResult = false;
+                        Check(!Field<ActionButton>("backToFolder").Visible,
+                            "NoPriorFolderResultHidesReturnAction");
+
+                        grid.CurrentCell = grid.Rows[0].Cells[0];
+                        var root = new DiskEntry(install, true)
+                        {
+                            Size = 2L * 1024 * 1024,
+                            AllocatedSize = 1024 * 1024,
+                            FileCount = 8,
+                            FolderCount = 2
+                        };
+                        overviewPanel.SetLocationScanState(install, "扫描中");
+                        Check(evidence.Text.Contains("扫描中") && logical.Value == "—", "PendingScanDoesNotPretendComplete");
+                        overviewPanel.SetLocationResult(install, new ScanResult(root, TimeSpan.FromMilliseconds(30), 0, []));
+                        Check(logical.Value == SizeFormat.Bytes(root.Size) && allocated.Value == SizeFormat.Bytes(root.AllocatedSize),
+                            "OneLocationShowsBothIndependentSizeMetrics");
+                        Check(logical.Caption.Contains("上次扫描") && !evidence.Text.Contains("扫描中"),
+                            "CompletedLocationIsLabelledHistoricalSummary");
+
+                        overviewPanel.SetLocationScanState(install, "已取消");
+                        Check(evidence.Text.Contains("已取消") && evidence.Text.Contains("上次扫描摘要") &&
+                            logical.Value == SizeFormat.Bytes(root.Size), "CancellationKeepsOldNumbersWithoutClaimingNewCompletion");
+                        overviewPanel.SetLocationScanState(install, "失败");
+                        Check(evidence.Text.Contains("失败") && logical.Caption.Contains("上次扫描"),
+                            "FailureKeepsOldNumbersClearlyHistorical");
+
+                        var partial = new DiskEntry(install, true)
+                        {
+                            Size = 3L * 1024 * 1024,
+                            AllocatedSize = 2L * 1024 * 1024,
+                            FileCount = 10,
+                            UnknownAllocationFiles = 1,
+                            Incomplete = true
+                        };
+                        overviewPanel.SetLocationResult(install, new ScanResult(partial, TimeSpan.FromMilliseconds(40), 2, []));
+                        Check(logical.Caption.Contains("部分结果") && allocated.Caption.Contains("占用未知") &&
+                            allocated.Value == $"已知 {SizeFormat.Bytes(partial.AllocatedSize)}＋未知", "PartialAndUnknownAllocationRemainExplicit");
+
+                        var expanded = new SoftwareOverview("DemoEditor", exe,
+                            [installLocation, dataLocation, candidate, shared]);
+                        overviewPanel.SetOverview(expanded);
+                        Check(logical.Value == SizeFormat.Bytes(partial.Size) && allocated.Value == $"已知 {SizeFormat.Bytes(partial.AllocatedSize)}＋未知" &&
+                            included.Value == "2" && grid.RowCount == 4, "SameExecutableAddedLocationKeepsNumericSummary");
+                        grid.CurrentCell = grid.Rows[1].Cells[0];
+                        Check(overviewPanel.SelectedLocation?.Path == data && logical.Value == "—" && allocated.Value == "—",
+                            "UserAddedPositionStartsUnscanned");
+                        var changed = new SoftwareOverview("AnotherEditor", @"X:\Other\AnotherEditor.exe", [
+                            new SoftwareLocation(@"X:\Other", "入口目录", SoftwareLocationKind.EntryDirectory,
+                                SoftwareLocationStatus.Verified, "由选中程序定位。", true)]);
+                        overviewPanel.SetOverview(changed);
+                        Check(logical.Value == "—" && allocated.Value == "—" && included.Caption.Contains("0 处") &&
+                            overviewPanel.SelectedLocation?.Path == @"X:\Other", "DifferentExecutableClearsPriorSummary");
+
+                        overviewPanel.ClearOverview();
+                        Check(overviewPanel.SelectedLocation == null && grid.RowCount == 0 && !enter.Enabled &&
+                            !Field<ActionButton>("addLocation").Enabled && logical.Value == "—", "LeavingSoftwareFlowClearsPrivateModelAndSummary");
+
+                        Size large = form.ClientSize;
+                        foreach (Size target in new[] { new Size(880, 680), new Size(1100, 780), new Size(880, 680) })
+                        {
+                            form.ClientSize = target;
+                            form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
+                            var map = Field<WallpaperTable>("tiles");
+                            var footer = enter.Parent!;
+                            Check(map.Width > 200 && map.Height > 100 && grid.Width > 200 && grid.Height > 100 &&
+                                footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
+                                "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
+                        }
+                    }
+                    catch (Exception error) { failure = error.Message; }
+                    finally { form.Close(); }
+                };
+                Application.Run(form);
+            }
+            catch (Exception error) { failure = error.Message; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+        if (!thread.Join(TimeSpan.FromSeconds(40)))
+        {
+            Console.Error.WriteLine("FAIL software overview UI: timed out");
+            return 1;
+        }
+        if (failure != null)
+        {
+            Console.Error.WriteLine($"FAIL software overview UI: {failure}; checks={checks}; dpi96={dpi96}");
+            return 1;
+        }
+        Console.WriteLine($"PASS software overview UI: checks={checks}; dpi96={dpi96}; synthetic=True");
+        return 0;
+    }
+}

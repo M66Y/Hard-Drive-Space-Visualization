@@ -643,6 +643,12 @@ internal sealed class NavigationPanel : Control
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string RootPath { get; set; } = "从一个文件夹开始探索";
     public event Action<int>? Navigate;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal bool WorkspaceEnabled
+    {
+        get => buttons.All(button => button.Enabled);
+        set { foreach (var button in buttons) button.Enabled = value; }
+    }
     public NavigationPanel()
     {
         DoubleBuffered = true; BackColor = Theme.Sidebar; TabStop = false;

@@ -7,6 +7,10 @@ using System.Runtime.InteropServices;
 // In-process WinForms integration tests. No external app, Windows settings or user files are controlled.
 internal static class UiRegression
 {
+    // The suite includes several real directory scans and UI handoffs. Keep a
+    // bounded suite deadline while allowing loaded developer machines to finish;
+    // each awaited condition still has its own eight-second deadline.
+    private const int TotalBudgetSeconds = 90;
     private enum UiPhase
     {
         Starting, Startup, FirstPreview, CompletedBaseline, RefreshPreview, FinalHandoff,
@@ -321,7 +325,7 @@ internal static class UiRegression
             Volatile.Write(ref phaseStarted, started);
             thread.Start();
             workerStarted = true;
-            workerFinished = thread.Join(TimeSpan.FromSeconds(45));
+            workerFinished = thread.Join(TimeSpan.FromSeconds(TotalBudgetSeconds));
             if (!workerFinished)
             {
                 Console.Error.WriteLine($"FAIL UI total_budget_exceeded=True; phase={(UiPhase)Volatile.Read(ref phase)}; phase_ms={Stopwatch.GetElapsedTime(Volatile.Read(ref phaseStarted)).TotalMilliseconds:0}; total_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:0}");

@@ -33,6 +33,7 @@ Get the SDK or runtime from [Microsoft](https://dotnet.microsoft.com/en-us/downl
 | Feature | What it does |
 | --- | --- |
 | Choose a scan folder | Folder picker, drag-and-drop, or a startup path argument |
+| Start from an application (source build) | Select an EXE or shortcut and inspect separately attributed locations. Nothing is scanned on selection; each included location enters the existing views only after you choose it |
 | Space treemap | See size by area; double-click folders to explore deeper |
 | File list | Names, sizes and details; search, sort and 1,000-item pages |
 | Largest files | Filter the current folder and descendants by name, extension and logical-size threshold, then show the largest 500 matches |
@@ -43,6 +44,8 @@ Get the SDK or runtime from [Microsoft](https://dotnet.microsoft.com/en-us/downl
 Also includes Automatic / Low-impact / High-speed strategies, live partial previews, cancellation and result recovery, NTFS journal-assisted refresh, local background cropping and accent colors, and [local diagnostics and problem notes](docs/diagnostics.md) (Chinese).
 
 The current source build adds size/extension filters and display preferences: background strength (40–100%, with 100% retaining the current appearance), original/clearer category colors, and comfortable/compact spacing without smaller fonts. Use **筛选** in Largest files and **背景设置 → 显示** for display options. Apply saves; Cancel restores the previous appearance. These additions are not included in the older release packages. See the [behavior and limits](docs/display-and-large-file-filters.md) (Chinese).
+
+The development build also adds a read-only **software occupancy overview**. **选择软件** (Choose software) accepts a local EXE or shortcut, shows the basis for its entry directory, a verified install location, user-added locations, and unconfirmed or shared candidates. It never runs the selected app or an uninstall command. Included locations start as **not scanned**. Clicking an included location or **进入此位置分析** (Analyze this location) opens the existing treemap, largest-files, file-types, search and size-metric views. The overview keeps only per-location numeric summaries after scanning; it does not add allocated space across roots or claim to know the app's complete footprint. See [scope and limits](docs/software-occupancy.md) (Chinese). This entry is not in the v1.5.0 release.
 
 The stage-two build adds [linked treemap selection, list location and item details](docs/selection-linkage.md) (Chinese). Selecting an internal file keeps the overview; the explicit list action enters its parent. Full paths and allocation notes are available in the details dialog. Stage-three large-file filters and display preferences are also implemented and accepted by the maintainer on the current computer. All three UI phases are closed; these changes are not in a new Release.
 
@@ -59,6 +62,8 @@ Ordinary startup in the development build now uses the accepted **C57 compositio
 3. Switch between **空间分布 / 大文件 / 文件类型** (Treemap / Largest files / File types), then search or sort.
 4. Use **统计口径** (Size metric) to switch between logical size and allocated space. Select an item for details; double-click a file or use the locate button to open Explorer.
 5. Press **F5** after files change; **Ctrl+F5** forces a complete scan.
+
+To start from an application, choose **选择软件** (Choose software), select an EXE or shortcut, and review the location evidence. **添加位置** (Add location) accepts a directory you know is related to the app. Included locations remain “未扫描” (Not scanned) until you click a location tile or list row; the **进入此位置分析** button also starts its scan. Return to the overview for its two size figures. Unconfirmed and shared candidates are not scanned automatically. F5 on the overview cannot rescan a previously selected folder.
 
 | Shortcut | Action |
 | --- | --- |
@@ -106,7 +111,8 @@ The application does not automatically upload files, paths, images or logs. Mini
 
 ## Planned work and limits
 
-- **Three UI phases completed:** visual/rendering polish, linked chart/list/details, and large-file filters/display preferences have local maintainer acceptance. The next proposed focus is end-to-end NTFS performance validation; custom workspaces remain deferred.
+- **Three UI phases completed:** visual/rendering polish, linked chart/list/details, and large-file filters/display preferences have local maintainer acceptance. Custom workspaces remain deferred.
+- **Software entry awaiting acceptance:** the source build now has read-only per-location analysis. Wider data/cache attribution, Store apps, cleanup suggestions and file deletion are outside this round.
 - **Future release acceptance:** v1.5.0 is published. Later versions still need a new freeze, packages and acceptance; existing clean-environment gaps remain recorded. See the [release guide](docs/releasing.md) (Chinese).
 - **After the initial version (P2):** High-speed mode is not consistently faster than Automatic. Nonblocking restructuring and additional visual polish are deferred to the same stage.
 - **Current limits:** Automatic chooses concurrency by device, without load adaptation. If the change journal is unavailable, refresh still verifies metadata for all directories and files and may not be much faster. The cache exists only within the current process.
@@ -123,6 +129,7 @@ AsukaLens/
 ├─ ScanCoordinator.cs        Refresh and cache coordination
 ├─ src/Diagnostics/          Local diagnostics and problem notes
 ├─ src/Scanning/             Directory concurrency and experimental NTFS scan
+├─ src/SoftwareAnalysis/     Read-only software entry and location evidence
 ├─ src/UI/                   Components, layout coordination and bounded rendering
 ├─ src/Monitoring/           Physical disk sampling and activity panel
 ├─ assets/                   Default theme, icons and provenance

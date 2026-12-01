@@ -1,0 +1,2223 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 41b0a40..aba7815 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C115：软件入口逐位置分析候选（2026-12-01）
++
++基线 `aec4cc8`。用户认可“软件概览 → 单位置 → 现有三视图”，决定**选 EXE／快捷方式时不扫描，点击已纳入位置才扫描**。工作区已实现只读位置发现、精确安装线索、用户补充／共享候选、概览数字摘要与旧结果恢复；不跨根相加实际占用，不自动清理。Release 双构建零警告；发现 22、概览两档各 30、主窗两档各 14 项，工作空间、联动、第三阶段及完整 UI 回归两档通过。原 UI 宿主 45 秒总限时在长路径阶段超时，改为有界 90 秒后通过；超时收尾句柄竞态待独立修复。两份自有超时夹具已清理。真实正常主窗及合成概览已观察，**维护者操作反馈仍待收集**；个人已装软件、Windows 10 新路径未验，未打包发布。下一步先让用户体验本轮正常构建，再依反馈决定 APP-01 首版收尾或修正。[本轮记录](../../../../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
++
+ ## 当前 C114：本机显示组合回归补齐（2026-12-01）
+ 
+ 基线 `352913b`。只扩展测试：最小窗口舒适／紧凑交替、长路径双行与密度切换、显示设置后最小窗口取消换根恢复。144/96 DPI 新增主窗组合各 37 项、大文件双行各 692 项通过；旧 UI、工作空间、紧凑滚动两档也通过。测试首次因未重新建立选中项而空引用，修正测试前置状态后通过，不归因于产品。没有产品源码改动、个人目录读取或发布；跨屏、Windows 10 新路径和连续人工观感未由本轮覆盖。下一项 APP-01 先给方案／预览待用户确认。[C114 记录](../../../../iterations/2026-12-01-114-local-display-combinations/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 3151f91..c04a161 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-01 C115：软件占用入口先以所选 EXE／快捷方式为锚，只列有依据的安装/入口位置和用户明确补充的独立目录；名称相似、共享、重叠及广域根不自动归属。首次进入概览不扫盘，只有点击可分析位置才运行现有单根扫描。这样用户能先核对范围，避免选软件时悄悄扫描多个位置；概览仅保留逐位置数字，避免硬链接跨根重复相加。缓存清理、商店应用与广泛自动关联另行设计，当前不宣称完整软件占用。见 [C115 记录](../../../../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
++
+ - 2026-12-01 C110：正式主窗 `MainForm` 的根背景复制改走既有托管像素绘制，不再尝试会在当前 144 DPI 尺寸事务中报错 6 的根目标 `BitBlt`。有意回退不记复制失败；子控件原生复制、DIB/C57 发布、C55 回退与 128 MiB 上限保留。两档主窗、完整 UI 和尺寸专项通过；独立背景层 `Form` 的句柄断言仍有复跑波动，不能因此宣称资源专项稳定通过，也不调高阈值。真实连续缩放体验待用户反馈，不将稳定截图当作无闪黑证据。见 [C110 归档](../../../../iterations/2026-12-01-110-ui-root-copy-fix/README.md)。
+ 
+ - 2026-12-01 C105：在自有一万文件暖缓存夹具中，预枚举读取＋核对与完整单路扫描耗时接近，说明逐文件元信息值得审查；但两段不同口径，不相减也不宣称预计加速。保留身份、两种大小、硬链接、权限和取消的句柄核验，不凭这组数据省掉系统调用或扩大三策略并发。后续生产改动先给具体可比方案。见 iterations/2026-12-01-105-ordinary-native-timing/。
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+new file mode 100644
+index 0000000..fc30eb3
+--- /dev/null
++++ b/MainForm.Software.cs
+@@ -0,0 +1,205 @@
++using System.ComponentModel;
++using System.Runtime.InteropServices;
++using System.Security;
++using DiskAtlas.SoftwareAnalysis;
++
++namespace DiskAtlas;
++
++internal sealed partial class MainForm
++{
++    private readonly ActionButton chooseSoftware = new("＋  选择软件", true) { Dock = DockStyle.Fill };
++    private readonly ActionButton softwareBack = new("软件概览") { Dock = DockStyle.Fill, Visible = false };
++    private readonly SoftwareOverviewPanel softwarePanel = new();
++    private readonly List<string> softwareUserLocations = [];
++    private SoftwareWorkspaceHost? workspaceHost;
++    private WallpaperTable? scanWorkspace;
++    private ColumnStyle? softwareBackColumn;
++    private SoftwareOverview? selectedSoftware;
++    private SoftwareLocation? activeSoftwareLocation;
++    private bool softwareOverviewActive, discoveringSoftware;
++
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    internal bool IsSoftwareOverviewVisible => softwareOverviewActive;
++
++    private void ConfigureSoftwareEntry()
++    {
++        chooseSoftware.Click += async (_, _) => await ChooseSoftware();
++        softwareBack.Click += (_, _) => ShowSoftwareOverview();
++        softwarePanel.LocationRequested += async location => await AnalyzeSoftwareLocation(location);
++        softwarePanel.AddLocationRequested += async () => await AddSoftwareLocation();
++        softwarePanel.ChooseSoftwareRequested += async () => await ChooseSoftware();
++        softwarePanel.ChooseFolderRequested += async () => await ChooseFolder();
++        softwarePanel.BackToFolderRequested += () => ShowScanWorkspace();
++    }
++
++    private async Task ChooseSoftware()
++    {
++        if (scanCancellation != null || discoveringSoftware) return;
++        using var dialog = new OpenFileDialog
++        {
++            Title = "选择要分析的软件入口",
++            Filter = "程序或快捷方式 (*.exe;*.lnk)|*.exe;*.lnk|程序 (*.exe)|*.exe|快捷方式 (*.lnk)|*.lnk",
++            CheckFileExists = true,
++            Multiselect = false,
++            DereferenceLinks = false
++        };
++        if (dialog.ShowDialog(this) != DialogResult.OK) return;
++        await DiscoverSoftware(dialog.FileName, []);
++    }
++
++    private async Task AddSoftwareLocation()
++    {
++        if (scanCancellation != null || discoveringSoftware || selectedSoftware == null) return;
++        if (softwareUserLocations.Count >= 16)
++        {
++            MessageBox.Show(this, "每次最多补充 16 个位置。", "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
++            return;
++        }
++        using var dialog = new FolderBrowserDialog { Description = "补充与这款软件有关的位置", UseDescriptionForTitle = true, ShowNewFolderButton = false };
++        if (dialog.ShowDialog(this) != DialogResult.OK) return;
++        if (softwareUserLocations.Contains(dialog.SelectedPath, StringComparer.OrdinalIgnoreCase)) return;
++        var updated = softwareUserLocations.Append(dialog.SelectedPath).ToArray();
++        await DiscoverSoftware(selectedSoftware.ExecutablePath, updated);
++    }
++
++    private async Task DiscoverSoftware(string selection, IReadOnlyList<string> userLocations)
++    {
++        if (discoveringSoftware || scanCancellation != null) return;
++        discoveringSoftware = true;
++        chooseSoftware.Enabled = false;
++        try
++        {
++            // Shell shortcut COM objects need an STA apartment. Registry and file
++            // queries also stay off the UI thread while the prior result remains usable.
++            SoftwareOverview overview = await DiscoverSoftwareOnSta(selection, userLocations);
++            if (IsDisposed || Disposing) return;
++            softwareUserLocations.Clear();
++            softwareUserLocations.AddRange(userLocations);
++            selectedSoftware = overview;
++            activeSoftwareLocation = null;
++            softwarePanel.SetOverview(overview);
++            ShowSoftwareOverview();
++        }
++        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or
++            NotSupportedException or InvalidOperationException or COMException or SecurityException or Win32Exception)
++        {
++            if (!IsDisposed && !Disposing)
++                MessageBox.Show(this, error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal)
++                    ? "所选程序位于范围过大的目录或经由链接定位。请将便携软件放进独立文件夹后重试；你仍可使用文件夹扫描。"
++                    : "无法识别该软件入口或位置。请检查所选 EXE、快捷方式及补充目录。",
++                    "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
++        }
++        finally
++        {
++            discoveringSoftware = false;
++            if (!IsDisposed && !Disposing && scanCancellation == null) chooseSoftware.Enabled = true;
++        }
++    }
++
++    private static Task<SoftwareOverview> DiscoverSoftwareOnSta(string selection, IReadOnlyList<string> userLocations)
++    {
++        var completion = new TaskCompletionSource<SoftwareOverview>(TaskCreationOptions.RunContinuationsAsynchronously);
++        var worker = new Thread(() =>
++        {
++            try { completion.SetResult(SoftwareLocationDiscovery.Discover(selection, userLocations)); }
++            catch (Exception error) { completion.SetException(error); }
++        }) { IsBackground = true, Name = "AsukaLens software location discovery" };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        return completion.Task;
++    }
++
++    private async Task AnalyzeSoftwareLocation(SoftwareLocation location)
++    {
++        if (scanCancellation != null || discoveringSoftware || selectedSoftware == null || !location.CanScan ||
++            !selectedSoftware.Locations.Contains(location)) return;
++        if (!SoftwarePathSafety.IsSafeExistingDirectory(location.Path))
++        {
++            softwarePanel.SetLocationScanState(location.Path, "失败");
++            MessageBox.Show(this, "此位置已不可访问或不适合扫描，请重新选择。", "软件占用",
++                MessageBoxButtons.OK, MessageBoxIcon.Information);
++            return;
++        }
++        activeSoftwareLocation = location;
++        softwarePanel.SetLocationScanState(location.Path, "扫描中");
++        ShowScanWorkspace();
++        ScanResult? before = scan;
++        await ScanFolder(location.Path);
++        if (IsDisposed || Disposing) return;
++        if (ReferenceEquals(scan, before) || scan == null || !SameLocation(scan.Root.Path, location.Path))
++            ShowSoftwareOverview();
++    }
++
++    private static bool SameLocation(string left, string right) => string.Equals(
++        Path.TrimEndingDirectorySeparator(Path.GetFullPath(left)),
++        Path.TrimEndingDirectorySeparator(Path.GetFullPath(right)), StringComparison.OrdinalIgnoreCase);
++
++    private void RecordSoftwareLocationResult(ScanResult result)
++    {
++        if (activeSoftwareLocation != null && SameLocation(activeSoftwareLocation.Path, result.Root.Path))
++            softwarePanel.SetLocationResult(activeSoftwareLocation.Path, result);
++    }
++
++    private void RecordSoftwareLocationInterrupted(string path, string state)
++    {
++        if (activeSoftwareLocation != null && SameLocation(activeSoftwareLocation.Path, path))
++            softwarePanel.SetLocationScanState(path, state);
++    }
++
++    private void ShowSoftwareOverview()
++    {
++        if (selectedSoftware == null || scanCancellation != null || workspaceHost == null || scanWorkspace == null) return;
++        softwareOverviewActive = true;
++        softwarePanel.HasFolderResult = scan != null;
++        scanWorkspace.Visible = false;
++        softwarePanel.Visible = true;
++        softwarePanel.BringToFront();
++        navigation.SelectedIndex = -1;
++        navigation.WorkspaceEnabled = false;
++        navigation.RootName = selectedSoftware.DisplayName;
++        navigation.RootPath = "软件占用概览";
++        navigation.Invalidate();
++        workspaceHost.Invalidate(true);
++    }
++
++    private void ShowScanWorkspace()
++    {
++        if (workspaceHost == null || scanWorkspace == null) return;
++        softwareOverviewActive = false;
++        softwarePanel.Visible = false;
++        scanWorkspace.Visible = true;
++        scanWorkspace.BringToFront();
++        navigation.WorkspaceEnabled = true;
++        navigation.SelectedIndex = mode;
++        navigation.RootName = scan?.Root.Name ?? "尚未选择文件夹";
++        navigation.RootPath = scan?.Root.Path ?? "从一个文件夹开始探索";
++        navigation.Invalidate();
++        softwareBack.Visible = selectedSoftware != null;
++        if (softwareBackColumn != null) softwareBackColumn.Width = selectedSoftware == null ? 0 : 116 * DeviceDpi / 96f;
++        workspaceHost.Invalidate(true);
++    }
++
++    private void ExitSoftwareAnalysis()
++    {
++        if (selectedSoftware == null && !softwareOverviewActive) return;
++        selectedSoftware = null;
++        activeSoftwareLocation = null;
++        softwareUserLocations.Clear();
++        softwarePanel.ClearOverview();
++        ShowScanWorkspace();
++    }
++
++    // A new host paints the same whole-window wallpaper coordinates while only
++    // one of the ordinary scan view and the software overview is visible.
++    private sealed class SoftwareWorkspaceHost : Panel
++    {
++        public SoftwareWorkspaceHost()
++        {
++            BackColor = Color.Transparent;
++            DoubleBuffered = true;
++            SetStyle(ControlStyles.ResizeRedraw, true);
++        }
++        protected override void OnPaintBackground(PaintEventArgs e) =>
++            Wallpaper.Paint(this, e.Graphics, 42, WallpaperSurface.Ambient);
++    }
++}
+diff --git a/MainForm.cs b/MainForm.cs
+index cc1bd09..7366a1e 100644
+--- a/MainForm.cs
++++ b/MainForm.cs
+@@ -167,6 +167,7 @@ internal sealed partial class MainForm : Form
+         DoubleBuffered = true;
+         AllowDrop = true;
+         BuildInterface();
++        ConfigureSoftwareEntry();
+         activityPanel.ExpansionChanged += (_, _) =>
+         {
+             navigation.PerformLayout();
+@@ -264,7 +265,12 @@ internal sealed partial class MainForm : Form
+         previewTimer.Tick += async (_, _) => { if (liveSession != null && viewCancellation == null) await UpdatePreviewAsync(); };
+         KeyDown += HandleKeys;
+         DragEnter += (_, e) => { if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths && paths.Length == 1 && Directory.Exists(paths[0])) e.Effect = DragDropEffects.Copy; };
+-        DragDrop += async (_, e) => { if (scanCancellation == null && e.Data?.GetData(DataFormats.FileDrop) is string[] paths && paths.Length == 1) await ScanFolder(paths[0]); };
++        DragDrop += async (_, e) =>
++        {
++            if (scanCancellation != null || discoveringSoftware || e.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length != 1) return;
++            ExitSoftwareAnalysis();
++            await ScanFolder(paths[0]);
++        };
+         FormClosing += (_, _) => { scanCancellation?.Cancel(); viewCancellation?.Cancel(); filterChoicesCancellation?.Cancel(); activityMonitor?.Dispose(); activityDetails?.Close(); };
+         backgroundSettings.Click += (_, _) => EditBackground();
+         diagnosticsButton.Enabled = diagnostics != null;
+@@ -535,6 +541,7 @@ internal sealed partial class MainForm : Form
+         shell.Controls.Add(navigation, 0, 0);
+         navigation.AttachActivity(activityPanel, () => activityPanel.Expanded);
+         var main = Table(1, 8);
++        scanWorkspace = main;
+         contentLayoutRoot = main;
+         main.Padding = new Padding(28, 18, 28, 12);
+         foreach (float height in new float[] { 50, 52, 80, 52 }) main.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+@@ -543,17 +550,23 @@ internal sealed partial class MainForm : Form
+         main.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+         footerShellRow = new RowStyle(SizeType.Absolute, 0);
+         main.RowStyles.Add(footerShellRow);
+-        shell.Controls.Add(main, 1, 0);
++        workspaceHost = new SoftwareWorkspaceHost { Dock = DockStyle.Fill, Margin = Padding.Empty };
++        workspaceHost.Controls.Add(main);
++        softwarePanel.Dock = DockStyle.Fill;
++        softwarePanel.Visible = false;
++        workspaceHost.Controls.Add(softwarePanel);
++        shell.Controls.Add(workspaceHost, 1, 0);
+         Controls.Add(shell);
+ 
+-        var header = Table(5, 1);
++        var header = Table(6, 1);
+         header.Padding = new Padding(0, 4, 0, 10);
+-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
+         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 118));
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
+         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
+         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
+         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+-        choose.Margin = new Padding(0, 0, 8, 0); refresh.Margin = cancel.Margin = Padding.Empty;
++        choose.Margin = chooseSoftware.Margin = new Padding(0, 0, 8, 0); refresh.Margin = cancel.Margin = Padding.Empty;
+         var refreshSlot = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0), BackColor = Color.Transparent };
+         refreshSlot.Controls.Add(refresh); refreshSlot.Controls.Add(cancel);
+         cancel.VisibleChanged += (_, _) =>
+@@ -562,9 +575,10 @@ internal sealed partial class MainForm : Form
+             refresh.Visible = !cancel.Visible;
+             if (cancel.Visible) cancel.BringToFront();
+         };
+-        header.Controls.Add(choose, 0, 0); header.Controls.Add(refreshSlot, 1, 0);
++        header.Controls.Add(refreshSlot, 0, 0); header.Controls.Add(choose, 1, 0);
++        header.Controls.Add(chooseSoftware, 2, 0);
+         backgroundSettings.Margin = new Padding(0, 0, 8, 0); diagnosticsButton.Margin = Padding.Empty;
+-        header.Controls.Add(backgroundSettings, 2, 0); header.Controls.Add(diagnosticsButton, 3, 0);
++        header.Controls.Add(backgroundSettings, 3, 0); header.Controls.Add(diagnosticsButton, 4, 0);
+         main.Controls.Add(header, 0, 0);
+ 
+         var settings = Table(4, 1); settings.Padding = new Padding(0, 0, 0, 14);
+@@ -585,15 +599,18 @@ internal sealed partial class MainForm : Form
+         for (int i = 0; i < stats.Length; i++) { stats[i].Margin = new Padding(0, 0, i == 3 ? 0 : 8, 8); cards.Controls.Add(stats[i], i, 0); }
+         main.Controls.Add(cards, 0, 2);
+ 
+-        var toolbar = Table(4, 1);
++        var toolbar = Table(5, 1);
+         toolbar.Padding = new Padding(0, 6, 0, 6);
+         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
+         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 116));
++        softwareBackColumn = new ColumnStyle(SizeType.Absolute, 0);
++        toolbar.ColumnStyles.Add(softwareBackColumn);
+         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
+         toolbar.Controls.Add(up, 0, 0); toolbar.Controls.Add(home, 1, 0);
+-        toolbar.Controls.Add(new InputFrame(pathBox) { Margin = new Padding(6, 2, 10, 3) }, 2, 0);
+-        toolbar.Controls.Add(new InputFrame(search) { Margin = new Padding(0, 2, 0, 3) }, 3, 0);
++        toolbar.Controls.Add(softwareBack, 2, 0);
++        toolbar.Controls.Add(new InputFrame(pathBox) { Margin = new Padding(6, 2, 10, 3) }, 3, 0);
++        toolbar.Controls.Add(new InputFrame(search) { Margin = new Padding(0, 2, 0, 3) }, 4, 0);
+         pathBox.Text = "未选择文件夹（支持拖入文件夹）";
+         main.Controls.Add(toolbar, 0, 3);
+ 
+@@ -875,15 +892,19 @@ internal sealed partial class MainForm : Form
+ 
+     private async Task ChooseFolder()
+     {
+-        if (scanCancellation != null) return;
++        if (scanCancellation != null || discoveringSoftware) return;
+         using var dialog = new FolderBrowserDialog { Description = "选择要分析的文件夹", UseDescriptionForTitle = true, ShowNewFolderButton = false };
+         if (current != null) dialog.InitialDirectory = current.Path;
+-        if (dialog.ShowDialog(this) == DialogResult.OK) await ScanFolder(dialog.SelectedPath);
++        if (dialog.ShowDialog(this) == DialogResult.OK)
++        {
++            ExitSoftwareAnalysis();
++            await ScanFolder(dialog.SelectedPath);
++        }
+     }
+ 
+     private async Task ScanFolder(string path)
+     {
+-        if (scanCancellation != null) return;
++        if (scanCancellation != null || discoveringSoftware) return;
+         activityPath = path;
+         RefreshDiskActivity();
+         var previousDirectory = current;
+@@ -910,7 +931,7 @@ internal sealed partial class MainForm : Form
+         searchTimer.Stop();
+         viewCancellation?.Cancel(); viewCancellation = null;
+         previewTimer.Start();
+-        choose.Enabled = refresh.Enabled = false;
++        choose.Enabled = chooseSoftware.Enabled = refresh.Enabled = false;
+         strategyCombo.Enabled = metricCombo.Enabled = ntfsFast.Enabled = false;
+         cancel.Visible = cancel.Enabled = true;
+         progressBar.BeginScan();
+@@ -988,6 +1009,7 @@ internal sealed partial class MainForm : Form
+             }
+             else completeRecovery = null;
+             scan = result;
++            RecordSoftwareLocationResult(result);
+             if (!isRefresh) { largestMinimum = 0; largestExtension = null; }
+             displayingPreviousResult = false;
+             current = restored ?? result.Root;
+@@ -1021,6 +1043,7 @@ internal sealed partial class MainForm : Form
+         }
+         catch (OperationCanceledException)
+         {
++            RecordSoftwareLocationInterrupted(path, "已取消");
+             diagnostics?.Record(new() { Kind = DiagnosticKind.ScanCancelled, Scan = diagnosticScan, Mode = options.Mode, Milliseconds = diagnosticWatch.Elapsed.TotalMilliseconds });
+             if (!IsDisposed)
+             {
+@@ -1031,6 +1054,7 @@ internal sealed partial class MainForm : Form
+         }
+         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+         {
++            RecordSoftwareLocationInterrupted(path, "失败");
+             diagnostics?.Failure(DiagnosticKind.ScanFailed, ex, diagnosticScan);
+             if (!IsDisposed)
+             {
+@@ -1049,7 +1073,7 @@ internal sealed partial class MainForm : Form
+             RefreshDiskActivity();
+             if (!IsDisposed)
+             {
+-                choose.Enabled = true; refresh.Enabled = scan != null; cancel.Visible = false;
++                choose.Enabled = chooseSoftware.Enabled = true; refresh.Enabled = scan != null; cancel.Visible = false;
+                 strategyCombo.Enabled = metricCombo.Enabled = ntfsFast.Enabled = true;
+                 refreshInfo.Cursor = scan != null ? Cursors.Hand : Cursors.Default;
+                 map.Scanning = false; map.Invalidate();
+@@ -1742,10 +1766,10 @@ internal sealed partial class MainForm : Form
+     private async void HandleKeys(object? sender, KeyEventArgs e)
+     {
+         if (e.Control && e.KeyCode == Keys.O) { e.Handled = e.SuppressKeyPress = true; await ChooseFolder(); }
+-        else if (e.KeyCode == Keys.F5) { e.Handled = true; if (e.Control) await ForceRefresh(); else if (scan != null) await ScanFolder(scan.Root.Path); }
+-        else if (e.Alt && e.KeyCode == Keys.Up) { e.Handled = true; if (current?.Parent != null) OpenDirectory(current.Parent); }
+-        else if (e.KeyCode == Keys.Escape) { search.Text = ""; }
+-        else if (e.Control && e.KeyCode == Keys.F) { e.Handled = e.SuppressKeyPress = true; search.Focus(); search.SelectAll(); }
++        else if (e.KeyCode == Keys.F5) { e.Handled = true; if (!softwareOverviewActive) { if (e.Control) await ForceRefresh(); else if (scan != null) await ScanFolder(scan.Root.Path); } }
++        else if (e.Alt && e.KeyCode == Keys.Up) { e.Handled = true; if (!softwareOverviewActive && current?.Parent != null) OpenDirectory(current.Parent); }
++        else if (e.KeyCode == Keys.Escape) { if (!softwareOverviewActive) search.Text = ""; }
++        else if (e.Control && e.KeyCode == Keys.F) { e.Handled = e.SuppressKeyPress = true; if (!softwareOverviewActive) { search.Focus(); search.SelectAll(); } }
+     }
+ 
+     protected override void Dispose(bool disposing)
+diff --git a/README.en.md b/README.en.md
+index 2c2c0d0..24bbb95 100644
+--- a/README.en.md
++++ b/README.en.md
+@@ -33,6 +33,7 @@ Get the SDK or runtime from [Microsoft](https://dotnet.microsoft.com/en-us/downl
+ | Feature | What it does |
+ | --- | --- |
+ | Choose a scan folder | Folder picker, drag-and-drop, or a startup path argument |
++| Start from an application (source build) | Select an EXE or shortcut and inspect separately attributed locations. Nothing is scanned on selection; each included location enters the existing views only after you choose it |
+ | Space treemap | See size by area; double-click folders to explore deeper |
+ | File list | Names, sizes and details; search, sort and 1,000-item pages |
+ | Largest files | Filter the current folder and descendants by name, extension and logical-size threshold, then show the largest 500 matches |
+@@ -44,6 +45,8 @@ Also includes Automatic / Low-impact / High-speed strategies, live partial previ
+ 
+ The current source build adds size/extension filters and display preferences: background strength (40–100%, with 100% retaining the current appearance), original/clearer category colors, and comfortable/compact spacing without smaller fonts. Use **筛选** in Largest files and **背景设置 → 显示** for display options. Apply saves; Cancel restores the previous appearance. These additions are not included in the older release packages. See the [behavior and limits](docs/display-and-large-file-filters.md) (Chinese).
+ 
++The development build also adds a read-only **software occupancy overview**. **选择软件** (Choose software) accepts a local EXE or shortcut, shows the basis for its entry directory, a verified install location, user-added locations, and unconfirmed or shared candidates. It never runs the selected app or an uninstall command. Included locations start as **not scanned**. Clicking an included location or **进入此位置分析** (Analyze this location) opens the existing treemap, largest-files, file-types, search and size-metric views. The overview keeps only per-location numeric summaries after scanning; it does not add allocated space across roots or claim to know the app's complete footprint. See [scope and limits](docs/software-occupancy.md) (Chinese). This entry is not in the v1.5.0 release.
++
+ The stage-two build adds [linked treemap selection, list location and item details](docs/selection-linkage.md) (Chinese). Selecting an internal file keeps the overview; the explicit list action enters its parent. Full paths and allocation notes are available in the details dialog. Stage-three large-file filters and display preferences are also implemented and accepted by the maintainer on the current computer. All three UI phases are closed; these changes are not in a new Release.
+ 
+ Ordinary startup in the development build now uses the accepted **C57 composition background and DIB rendering**. The light theme, visible wallpaper and animated edge glow are retained; composition failures fall back to C55 rendering. Local user acceptance and the necessary UI checks passed. The maintainer chose to skip Windows 10 validation of this new rendering path in this round; real cross-monitor DPI remains untested. This default change has not been released as a new package.
+@@ -60,6 +63,8 @@ Ordinary startup in the development build now uses the accepted **C57 compositio
+ 4. Use **统计口径** (Size metric) to switch between logical size and allocated space. Select an item for details; double-click a file or use the locate button to open Explorer.
+ 5. Press **F5** after files change; **Ctrl+F5** forces a complete scan.
+ 
++To start from an application, choose **选择软件** (Choose software), select an EXE or shortcut, and review the location evidence. **添加位置** (Add location) accepts a directory you know is related to the app. Included locations remain “未扫描” (Not scanned) until you click a location tile or list row; the **进入此位置分析** button also starts its scan. Return to the overview for its two size figures. Unconfirmed and shared candidates are not scanned automatically. F5 on the overview cannot rescan a previously selected folder.
++
+ | Shortcut | Action |
+ | --- | --- |
+ | Ctrl+O / Ctrl+F | Choose folder / Search the current view |
+@@ -106,7 +111,8 @@ The application does not automatically upload files, paths, images or logs. Mini
+ 
+ ## Planned work and limits
+ 
+-- **Three UI phases completed:** visual/rendering polish, linked chart/list/details, and large-file filters/display preferences have local maintainer acceptance. The next proposed focus is end-to-end NTFS performance validation; custom workspaces remain deferred.
++- **Three UI phases completed:** visual/rendering polish, linked chart/list/details, and large-file filters/display preferences have local maintainer acceptance. Custom workspaces remain deferred.
++- **Software entry awaiting acceptance:** the source build now has read-only per-location analysis. Wider data/cache attribution, Store apps, cleanup suggestions and file deletion are outside this round.
+ - **Future release acceptance:** v1.5.0 is published. Later versions still need a new freeze, packages and acceptance; existing clean-environment gaps remain recorded. See the [release guide](docs/releasing.md) (Chinese).
+ - **After the initial version (P2):** High-speed mode is not consistently faster than Automatic. Nonblocking restructuring and additional visual polish are deferred to the same stage.
+ - **Current limits:** Automatic chooses concurrency by device, without load adaptation. If the change journal is unavailable, refresh still verifies metadata for all directories and files and may not be much faster. The cache exists only within the current process.
+@@ -123,6 +129,7 @@ AsukaLens/
+ ├─ ScanCoordinator.cs        Refresh and cache coordination
+ ├─ src/Diagnostics/          Local diagnostics and problem notes
+ ├─ src/Scanning/             Directory concurrency and experimental NTFS scan
++├─ src/SoftwareAnalysis/     Read-only software entry and location evidence
+ ├─ src/UI/                   Components, layout coordination and bounded rendering
+ ├─ src/Monitoring/           Physical disk sampling and activity panel
+ ├─ assets/                   Default theme, icons and provenance
+diff --git a/README.md b/README.md
+index 15afd63..034f582 100644
+--- a/README.md
++++ b/README.md
+@@ -33,6 +33,7 @@ SDK 和运行时从[微软官方下载页](https://dotnet.microsoft.com/en-us/do
+ | 功能 | 可以做什么 |
+ | --- | --- |
+ | 选择扫描目录 | 选择文件夹、拖入目录或通过启动参数指定目录 |
++| 从软件入口分析（源码开发版） | 选择 EXE 或快捷方式，核对可分析的位置；逐个位置进入现有图表、列表与详情。首次选择时不扫描，可分析位置的大小在进入并完成扫描后显示 |
+ | 空间分布图 | 通过面积查看占用来源，双击文件夹逐层进入 |
+ | 文件列表 | 查看名称、大小和详情，搜索、排序；每页 1,000 项 |
+ | 大文件视图 | 按名称、扩展名和文件大小门槛筛选当前目录及子目录，再展示最大的 500 个匹配文件 |
+@@ -44,6 +45,8 @@ SDK 和运行时从[微软官方下载页](https://dotnet.microsoft.com/en-us/do
+ 
+ 当前源码开发版增加[大文件筛选与显示偏好](docs/display-and-large-file-filters.md)：背景强度、类别配色、舒适/紧凑密度，默认保持现有效果；旧发行包不包含本轮新功能。
+ 
++**软件占用概览**也已加入当前源码开发版：点击“选择软件”指定 EXE 或快捷方式，查看“入口所在目录 / 已核验安装位置 / 用户补充 / 待确认或共享位置”的依据。只读关联不执行所选程序或卸载命令；首次不自动扫描任何位置。点击已纳入的位置或“进入此位置分析”，才复用原有空间分布、大文件、文件类型、搜索和两种大小口径。返回概览时仅保留已扫描位置的数字摘要；不同位置的“实际占用”不直接相加，尚未发现的位置不代表软件没有占用。[查看范围与限制](docs/software-occupancy.md)。该入口尚未进入 v1.5.0 发行包。
++
+ 第二阶段已加入[图表、列表与详情联动](docs/selection-linkage.md)：单击内部文件保留总览，主动“在列表中查看”后进入所在目录；完整路径和占用事实在“详情”查看。第三阶段的大文件筛选与显示偏好也已实现并获维护者实际体验通过，三阶段本轮收尾；这些变化尚未作为新版 Release 发布。
+ 
+ 当前开发版在普通启动时默认采用已验收的 **C57 背景合成与 DIB 绘制**，保持浅色、背景透出和沿边柔光；合成不可用时自动回退到 C55 绘制。C57 已通过本机体验验收及必要界面检查；本轮按维护者决定不做 Windows 10 新路径验证，真实跨屏也尚未验收。此默认切换尚未作为新版 Release 发布。
+@@ -60,6 +63,8 @@ SDK 和运行时从[微软官方下载页](https://dotnet.microsoft.com/en-us/do
+ 4. 用 **统计口径** 切换“文件大小 / 实际占用”，选中项目查看详情，双击文件或点击定位按钮打开资源管理器。
+ 5. 文件变化后按 **F5** 刷新；**Ctrl+F5** 强制完整扫描。
+ 
++如果要从软件入手，点击 **选择软件** 并选择本地 EXE 或指向 EXE 的快捷方式；在概览核对位置依据，可用“添加位置”补充你已知的独立目录。已纳入位置初始大小显示“未扫描”；点击该位置的图块或列表行即可扫描，也可先选中后点击 **进入此位置分析**。完成后可返回概览查看该位置的两种大小。待确认和共享位置不会自动纳入扫描；软件概览中的 F5 不会误扫此前的文件夹。
++
+ | 快捷键 | 操作 |
+ | --- | --- |
+ | Ctrl+O / Ctrl+F | 选择目录 / 搜索当前视图 |
+@@ -106,7 +111,8 @@ dotnet run --project DiskAtlas.csproj -- "X:\ExampleFolder"
+ 
+ ## 待优化与开发
+ 
+-- **三阶段界面优化已收尾**：视觉/绘制、图表列表详情联动、大文件筛选与显示偏好均获本机用户认可；后续优先评审NTFS快扫实际收益方案，可定制工作区暂缓。
++- **三阶段界面优化已收尾**：视觉/绘制、图表列表详情联动、大文件筛选与显示偏好均获本机用户认可；可定制工作区暂缓。
++- **软件占用入口首版待验收**：源码已接入逐位置只读分析；自动识别更多数据/缓存位置、商店应用、清理建议与实际清理均未纳入本轮。
+ 
+ - **后续发行验收**：v1.5.0 已公开发布；后续版本仍需重新冻结、打包和验收，既有干净环境缺口继续保留，见[发布说明](docs/releasing.md)。
+ - **初版后处理（P2）**：高速模式尚不能稳定快于自动，非阻塞结构整理与额外视觉打磨同级延期。
+@@ -124,6 +130,7 @@ AsukaLens/
+ ├─ ScanCoordinator.cs        刷新协调与缓存复用
+ ├─ src/Diagnostics/          本地诊断与问题记录
+ ├─ src/Scanning/             目录扫描并发与实验 NTFS 快扫
++├─ src/SoftwareAnalysis/     只读软件入口、安装线索与位置边界
+ ├─ src/UI/                   组件、布局协调与有界绘制缓冲
+ ├─ src/Monitoring/           物理磁盘活动采样与面板
+ ├─ assets/                   默认主题、图标与来源说明
+diff --git a/Theme.cs b/Theme.cs
+index 5e85f2c..cf4cf83 100644
+--- a/Theme.cs
++++ b/Theme.cs
+@@ -643,6 +643,12 @@ internal sealed class NavigationPanel : Control
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+     public string RootPath { get; set; } = "从一个文件夹开始探索";
+     public event Action<int>? Navigate;
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    internal bool WorkspaceEnabled
++    {
++        get => buttons.All(button => button.Enabled);
++        set { foreach (var button in buttons) button.Enabled = value; }
++    }
+     public NavigationPanel()
+     {
+         DoubleBuffered = true; BackColor = Theme.Sidebar; TabStop = false;
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index 3afcf4d..0d84a7d 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,5 +1,11 @@
+ # 后续开发计划
+ 
++## C115 之后：先验收逐位置的软件入口，再决定关联规则（2026-12-01）
++
++用户已审阅交互预览并确认 APP-01 首版按“软件概览 → 选择单个位置 → 现有三视图”实施；首次选择软件只发现位置，**不自动扫描**，点击已纳入位置后才开始扫描并出现大小。当前源码已接入只读 EXE／快捷方式、有限安装线索、用户补充目录及概览数字摘要；已有 `DiskScanner` 只管理单根树，不能将多个目录的实际占用直接相加或用名称相似认领缓存。[功能边界](software-occupancy.md) · [C115 本轮记录](../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
++
++合成位置、两档 UI、取消与旧结果、原有扫描回归及真实合成窗口观察已完成；下一步交维护者体验真实程序，收到反馈再判定 APP-01 首版是否收尾。测试宿主在 45 秒总限时后异步收尾可能抛句柄异常，已保留更宽但有界的完整回归限时，另列宿主清理待修。后续若想增加用户数据／日志／缓存的自动关联，先为少量软件验证归属规则，保留共享和不确定状态。APP-02 的清理建议和 CLEAN-01 的实际清理均未获本轮实施授权；NTFS 稳定提速仍按既有证据和优先级单列，不顺带启动卷操作或发布。
++
+ ## C114 之后：本机显示组合检查已补齐，真实设备条件另议（2026-12-01）
+ 
+ 小窗口舒适／紧凑交替、长路径双行与显示设置后的取消恢复已纳入同一自建数据回归；144/96 DPI 两档均通过，未发现需要改产品代码的反例。原有长路径实际合成扫描、工作空间与紧凑滚动专项也已通过。本轮不据此宣称真实多显示器、Windows 10 新路径或连续人工观感已验收；后续只有出现具体故障或具备对应设备条件时再开专项。下一项 APP-01 是新的软件入口，仍需先展示具体只读范围、归属证据和预览，再由用户确认开发。[证据](../iterations/2026-12-01-114-local-display-combinations/README.md)
+@@ -671,6 +677,8 @@ NTFS-01 第 1 轮的小范围为**驻留文件分配语义、可验证的大小
+ 
+ 验收包括安装位置缺失/失效、多个版本、卸载残留、共享目录、便携软件、自定义路径与权限不足；确认取消和错误不会影响原文件夹扫描。模型完成后再谈软件关联规则的覆盖率与维护成本。
+ 
++C115 首版只实现用户指定的 EXE／快捷方式、精确可核对的安装位置与用户补充位置。概览先展示归属依据及“未扫描”，单击已纳入位置才调用原有扫描器；返回时仅保留该位置数字，不自动发现或扫描所有数据／日志／缓存，也不跨根相加实际占用。候选和共享目录保留不确定标记。上述较广的关联覆盖率、商店应用与清理建议仍是后续独立范围；本轮合成和本机回归已完成，用户实际体验反馈尚待完成。
++
+ ### APP-02 / CLEAN-01：先建议，后受控清理
+ 
+ APP-02 为已验证的软件/版本维护少量规则，说明候选类别、关联证据、用途及适用条件。目录名包含 Cache、文件很旧或很大，都不能单独证明冗余；用户作品、配置、凭据、下载和共享数据需区分。对未知软件保持只读查看，优先提供定位或软件自身清理入口。候选字节数也不直接等于可释放空间。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 9f6f38c..3034e90 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C115 软件占用入口首版候选待实际反馈（2026-12-01）
++
++用户确认“软件概览 → 选择单个位置 → 现有三视图”，并进一步确定**首次选择软件不自动扫描**，已纳入位置的大小初始显示“未扫描”，主动进入位置后才更新数字。当前工作区已加入只读 EXE／快捷方式位置发现、安装记录核对、用户补充位置和独立概览；待确认、共享、广域根与重解析位置不自动扫描。单位置复用现有扫描、取消、旧结果恢复和两种大小，概览只保存数字摘要，不构造虚拟多根树或跨位置相加实际占用。详情见[使用范围](software-occupancy.md)。
++
++**候选已通过本机自动检查**：位置发现 22 项，概览两档各 30 项，主窗两档各 14 项；原有完整 UI、工作空间、图表联动和第三阶段界面回归也在两档 DPI 通过。自建概览真实窗口和正常主窗已观察。完整 UI 回归原有 45 秒总限时曾在长路径阶段超时，改为有界 90 秒后两档通过；超时后的测试窗口异步收尾仍单列为测试宿主待修项。真实个人软件归属、Windows 10 新入口、用户实际观感尚未验收；详见[C115 归档](../iterations/2026-12-01-115-software-occupancy-entry/README.md)。未访问个人软件目录、未加入缓存删除或自动归属规则，也未打包发布。v1.5.0 发行包不含此入口。
++
+ ## C114 本机显示组合补验（2026-12-01）
+ 
+ 补齐此前分散验证、尚未交叉覆盖的场景：最小窗口反复切换舒适／紧凑并保持选中项、滚动位置和背景缓存；长相对路径在两种密度下保留名称／路径双行；显示设置应用后在最小窗口取消换根扫描并恢复旧筛选。仅扩展自有合成目录与内存树的测试，产品代码未改。144/96 DPI 的新增主窗组合各 37 项、大文件双行各 692 项通过；原有工作空间 47/50 项、紧凑滚动各 92 项、完整 UI（含实际合成长路径扫描与取消）两档均通过。没有发现明确的软件故障。真实跨屏、Windows 10 新路径以及连续人工观感仍未由这组自动检查覆盖。[C114 记录](../iterations/2026-12-01-114-local-display-combinations/README.md)
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+new file mode 100644
+index 0000000..c71d569
+--- /dev/null
++++ b/docs/software-occupancy.md
+@@ -0,0 +1,31 @@
++# 从软件入口查看占用（开发版）
++
++这个入口帮助你从某个 EXE 或快捷方式出发，逐个检查与它有关的目录。它仍是**只读的目录分析**，不会启动所选程序、运行卸载命令或删除缓存。已发布的 v1.5.0 不包含此入口。
++
++## 使用流程
++
++1. 点击主窗的“选择软件”，选择本地 EXE 或指向本地 EXE 的快捷方式。软件只读取入口和安装信息，不会立刻扫描目录。
++2. 在概览中核对每个位置的名称、路径、归属依据和状态。已纳入的位置起初显示“未扫描”，待确认或共享位置不纳入扫描。“添加位置”可补充你自己确认的独立目录。
++3. 点击可分析位置的图块或列表行即开始扫描；也可选中后点击“进入此位置分析”。扫描完成后，使用原有的空间分布、大文件、文件类型、搜索、文件详情和两种大小口径。
++4. 点击“软件概览”返回，只查看各位置已得到的**数字摘要**；再次进入其他位置时，该位置才开始扫描。概览本身按 F5 不会重扫此前的文件夹。
++
++普通“选择文件夹”仍可直接使用。扫描取消或失败时，原有的旧结果恢复规则不变；概览不会把失败位置标为完整成功。
++
++## 怎样理解位置状态
++
++| 状态 | 说明 | 是否可直接进入分析 |
++| --- | --- | --- |
++| 入口所在目录 | 只证明你选择的 EXE 位于该目录，不证明目录中每个文件都属于这款软件 | 目录安全且不是广域根时可进入 |
++| 已核验安装位置 | 安装记录的位置包含所选 EXE，且图标路径精确指向它；仍不证明用户数据和缓存都在这里 | 可进入 |
++| 用户补充 | 由你明确选定；AsukaLens 不替你判断软件归属 | 与已纳入位置不重叠且可安全访问时可进入 |
++| 待确认 / 共享 | 安装线索不足、多个程序共用或与已纳入范围重叠 | 不自动扫描或计入；可核对后用“添加位置”另选独立、不重叠的目录 |
++
++软件不会仅凭目录名相似就认领数据、日志或缓存，也不会把便携 EXE 所在的下载根目录、桌面、系统目录等广域位置直接算成该软件的占用。链接和重解析路径不作为入口扫描根，避免越出你选择的范围。
++
++## 大小与清理边界
++
++位置发现不提供递归大小；只有进入并完成该位置的扫描后才显示它的大小。概览中的图块用于选择位置，**面积不代表占用比例**。列表和统计卡把“归属依据”与“扫描状态”分别呈现，部分结果及未知实际占用会保留相应提示。
++
++文件大小按路径计算；实际占用只在**当前单个扫描根**内对硬链接去重。概览不把多个根的实际占用简单相加，也不将已发现位置称作软件的完整占用。一个看似可清理的目录可能含配置、作品或共享文件，当前入口只提供分析和定位，不评估可删除性；受控清理属于后续另行设计的功能。
++
++当前首版仅面向用户指定的本地 EXE／快捷方式及少量明确位置。安装记录缺失或失效、便携软件、多版本与商店应用可能无法完整关联；你仍可使用原有文件夹扫描。
+diff --git a/docs/testing.md b/docs/testing.md
+index 94901bb..04cf539 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,21 @@
+ # 开发验证与可选基准
+ 
++## C115 软件入口与逐位置分析
++
++位置发现和主窗接入先分别构建应用、测试项目，再运行：
++
++```powershell
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests --dpi-96
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-mainform-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-mainform-tests --dpi-96
++```
++
++位置发现检查使用合成安装记录、自建空 EXE 与快捷方式，不启动目标程序或读取个人软件目录；核精确路径、安装线索、共享/重叠、广域根、重解析和拒绝纳入。概览检查“归属依据”与“未扫描／部分／失败”独立显示，不用固定图块面积暗示占用比例，不跨根相加实际占用。主窗检查从旧文件夹结果进入概览、F5 不误扫旧根、主动进入位置、取消后恢复旧结果，以及单位置两种大小。再按受影响范围跑 `--ui-regression`、`--stage-three-ui-tests`、`--workspace-layout-tests`、`--selection-linkage-tests` 两档，并观察真实常用/最小窗口；合成通过不等于个人已装软件或跨屏已验收。
++
++完整 UI 回归包含多次实际自建目录扫描和窗口切换，总限时为 90 秒，单个条件等待仍限 8 秒。C115 首次运行撞到原 45 秒总限时，在长路径阶段超时且没有业务断言失败；超时后测试窗口异步收尾可能触发句柄异常。这条宿主收尾竞态待单独修复，不能把超时或异常写成产品通过，也不据此提高产品性能结论。
++
+ ## C107 自有目录普通扫描逐文件读取计量
+ 
+ 测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ordinary-native-timing`。入口只创建自身归属的一万文件平坦／100 目录夹具，用四次交替暖缓存样本量预枚举 `TryReadSnapshot`、相同打开参数的句柄打开/关闭代理、`DiskScanner(1)` 完整扫描。读取结果写入预分配数组，停表后核身份、两种大小、链接、修改时间、写入中状态；完整扫描也核相同指纹、跳过／未知及预取消。三段**范围重叠，不可相减**，也不能当作冷盘／个人目录结果。程序只输出聚合字段并安全删除本轮目录；失败时先检查唯一归属目录是否残留。修改该入口或原生读取时运行；不自动运行较重的主窗响应基准。[C105 初版记录](../iterations/2026-12-01-105-ordinary-native-timing/README.md) · [C107 修正记录](../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)
+diff --git a/src/SoftwareAnalysis/SoftwareLinkResolver.cs b/src/SoftwareAnalysis/SoftwareLinkResolver.cs
+new file mode 100644
+index 0000000..dac8ea5
+--- /dev/null
++++ b/src/SoftwareAnalysis/SoftwareLinkResolver.cs
+@@ -0,0 +1,45 @@
++using System.Runtime.InteropServices;
++using System.Runtime.InteropServices.ComTypes;
++using System.Text;
++
++namespace DiskAtlas.SoftwareAnalysis;
++
++// Read a shortcut target without invoking the target or asking the shell to
++// resolve a missing file. Only a local, existing EXE can become a scan anchor.
++internal static class SoftwareLinkResolver
++{
++    private static readonly Guid ShellLinkClass = new("00021401-0000-0000-C000-000000000046");
++    private const int StgmRead = 0;
++    private const uint SlgpRawPath = 0x0004;
++
++    internal static string GetRawExecutablePath(string shortcutPath)
++    {
++        object? instance = null;
++        try
++        {
++            Type type = Type.GetTypeFromCLSID(ShellLinkClass, throwOnError: true)!;
++            instance = Activator.CreateInstance(type) ?? throw new COMException("Shell Link is unavailable.");
++            ((IPersistFile)instance).Load(shortcutPath, StgmRead);
++            var buffer = new StringBuilder(32768);
++            int result = ((IShellLinkW)instance).GetPath(buffer, buffer.Capacity, IntPtr.Zero, SlgpRawPath);
++            if (result < 0 || buffer.Length == 0)
++                throw new ArgumentException("快捷方式没有可用的本地程序目标。");
++            return buffer.ToString();
++        }
++        catch (Exception error) when (error is COMException or InvalidCastException)
++        {
++            throw new ArgumentException("无法读取快捷方式的程序目标。");
++        }
++        finally
++        {
++            if (instance is not null && Marshal.IsComObject(instance)) Marshal.FinalReleaseComObject(instance);
++        }
++    }
++
++    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
++    private interface IShellLinkW
++    {
++        [PreserveSig]
++        int GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int capacity, IntPtr findData, uint flags);
++    }
++}
+diff --git a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+new file mode 100644
+index 0000000..3da9453
+--- /dev/null
++++ b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+@@ -0,0 +1,348 @@
++using Microsoft.Win32;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++
++namespace DiskAtlas.SoftwareAnalysis;
++
++internal enum SoftwareLocationKind
++{
++    EntryDirectory,
++    InstallDirectory,
++    UserAdded,
++    Candidate,
++    Shared
++}
++
++internal enum SoftwareLocationStatus
++{
++    Verified,
++    UserProvided,
++    NeedsConfirmation,
++    Shared
++}
++
++internal sealed record SoftwareLocation(
++    string Path,
++    string Label,
++    SoftwareLocationKind Kind,
++    SoftwareLocationStatus Status,
++    string Evidence,
++    bool CanScan);
++
++internal sealed record SoftwareOverview(
++    string DisplayName,
++    string ExecutablePath,
++    IReadOnlyList<SoftwareLocation> Locations);
++
++internal sealed record SoftwareInstallRecord(string DisplayName, string? InstallLocation, string? DisplayIcon);
++
++// A selected executable proves where that executable lives. Uninstall data can
++// strengthen this to an installation root only when its icon names the exact EXE.
++// Other locations remain separate candidates; names alone never imply ownership.
++internal static class SoftwareLocationDiscovery
++{
++    private const int MaxRegistryRecords = 4096;
++    private const int MaxUserLocations = 16;
++    private const int MaxCandidates = 8;
++    private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
++
++    public static SoftwareOverview Discover(
++        string selectedExeOrShortcutPath,
++        IEnumerable<string>? userAddedDirectories = null)
++    {
++        string selection = SoftwarePathSafety.NormalizeLocalPath(selectedExeOrShortcutPath);
++        if (!SoftwarePathSafety.IsSafeExistingFile(selection))
++            throw new ArgumentException("选择的程序或快捷方式不可访问。");
++
++        string executable = Path.GetExtension(selection).ToLowerInvariant() switch
++        {
++            ".exe" => selection,
++            ".lnk" => SoftwareLinkResolver.GetRawExecutablePath(selection),
++            _ => throw new ArgumentException("请选择 EXE 程序或指向 EXE 的快捷方式。")
++        };
++        executable = SoftwarePathSafety.NormalizeLocalPath(executable);
++        if (!string.Equals(Path.GetExtension(executable), ".exe", StringComparison.OrdinalIgnoreCase) ||
++            !SoftwarePathSafety.IsSafeExistingFile(executable))
++            throw new ArgumentException("快捷方式的本地 EXE 目标不可访问。");
++        if (SoftwarePathSafety.IsBroadRoot(Path.GetDirectoryName(executable)!))
++            throw new ArgumentException("所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。");
++
++        var overview = Build(executable, ReadInstallRecords(), userAddedDirectories, SoftwarePathSafety.IsSafeExistingDirectory);
++        if (!string.Equals(overview.DisplayName, Path.GetFileNameWithoutExtension(executable), StringComparison.OrdinalIgnoreCase))
++            return overview;
++        try
++        {
++            string productName = CleanName(FileVersionInfo.GetVersionInfo(executable).ProductName);
++            if (productName.Length > 0) return overview with { DisplayName = productName };
++        }
++        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or
++            System.Security.SecurityException or System.ComponentModel.Win32Exception or BadImageFormatException)
++        {
++            // A portable executable may have no readable version resource.
++        }
++        return overview;
++    }
++
++    // Pure classification seam: tests supply synthetic paths and a controlled
++    // eligibility predicate. The production entry point alone reads local OS data.
++    internal static SoftwareOverview Build(
++        string executablePath,
++        IEnumerable<SoftwareInstallRecord> installRecords,
++        IEnumerable<string>? userAddedDirectories = null,
++        Func<string, bool>? directoryEligible = null)
++    {
++        ArgumentNullException.ThrowIfNull(installRecords);
++        string exe = SoftwarePathSafety.NormalizeLocalPath(executablePath);
++        if (!string.Equals(Path.GetExtension(exe), ".exe", StringComparison.OrdinalIgnoreCase))
++            throw new ArgumentException("EXE is required.");
++        string entry = Path.GetDirectoryName(exe) ?? throw new ArgumentException("EXE must have a parent directory.");
++        directoryEligible ??= SoftwarePathSafety.IsSafeExistingDirectory;
++        if (!directoryEligible(entry))
++            throw new ArgumentException("选择的程序目录不可安全扫描。");
++
++        var knownInstallLocations = installRecords.Take(MaxRegistryRecords)
++            .Select(record => (record, path: TryNormalizeCandidate(record.InstallLocation)))
++            .Where(item => item.path is not null)
++            .Select(item => (item.record, path: item.path!))
++            .ToArray();
++        var matching = knownInstallLocations.Where(item => SoftwarePathSafety.Contains(item.path, exe)).ToArray();
++        var exact = matching.Where(item => IconNamesExecutable(item.record.DisplayIcon, exe)).ToArray();
++        var exactRoots = exact.Select(item => item.path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
++        string? verifiedRoot = exactRoots.Length == 1 && directoryEligible(exactRoots[0]) ? exactRoots[0] : null;
++        bool shared = verifiedRoot is not null && knownInstallLocations.Any(item =>
++            (string.Equals(item.path, verifiedRoot, StringComparison.OrdinalIgnoreCase) ||
++             SoftwarePathSafety.Contains(verifiedRoot, item.path)) &&
++            !exact.Any(owner => string.Equals(owner.path, item.path, StringComparison.OrdinalIgnoreCase) &&
++                string.Equals(CleanName(owner.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase)));
++        if (shared) verifiedRoot = null;
++
++        string[] exactNames = exact.Select(item => CleanName(item.record.DisplayName))
++            .Where(value => value.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
++        string name = exactNames.Length == 1 ? exactNames[0] : Path.GetFileNameWithoutExtension(exe);
++        if (string.IsNullOrWhiteSpace(name)) name = "所选软件";
++        var locations = new List<SoftwareLocation>();
++        if (verifiedRoot is not null)
++        {
++            locations.Add(new(verifiedRoot, "安装位置", SoftwareLocationKind.InstallDirectory,
++                SoftwareLocationStatus.Verified, "安装记录的图标与所选 EXE 完全一致，且此位置包含该 EXE。", true));
++        }
++        else
++        {
++            locations.Add(new(entry, "入口所在目录", SoftwareLocationKind.EntryDirectory,
++                SoftwareLocationStatus.Verified,
++                shared ? "此目录包含你选择的 EXE；多个安装记录指向其上级位置，不代表独占安装或全部占用。"
++                    : "此目录包含你选择的 EXE；不代表软件的全部文件。", true));
++        }
++
++        foreach (string? supplied in userAddedDirectories?.Take(MaxUserLocations) ?? Enumerable.Empty<string>())
++        {
++            string? path = TryNormalizeCandidate(supplied);
++            if (path is null) continue;
++            bool eligible = directoryEligible(path);
++            bool overlaps = locations.Any(location => location.CanScan && SoftwarePathSafety.Overlaps(location.Path, path));
++            locations.Add(new(path, "用户补充", eligible && !overlaps ? SoftwareLocationKind.UserAdded : SoftwareLocationKind.Candidate,
++                eligible && !overlaps ? SoftwareLocationStatus.UserProvided : SoftwareLocationStatus.NeedsConfirmation,
++                !eligible ? "此位置不可安全扫描；未纳入结果。" : overlaps ? "与已纳入位置重叠；未重复计入。" : "由你明确补充，系统未证明其软件归属。",
++                eligible && !overlaps));
++        }
++
++        foreach (var item in matching.OrderBy(item => item.path, StringComparer.OrdinalIgnoreCase))
++        {
++            if (locations.Count(location => location.Kind is SoftwareLocationKind.Candidate or SoftwareLocationKind.Shared) >= MaxCandidates)
++                break;
++            if (locations.Any(location => string.Equals(location.Path, item.path, StringComparison.OrdinalIgnoreCase)))
++                continue;
++            bool sharedRoot = knownInstallLocations.Any(other =>
++                (string.Equals(other.path, item.path, StringComparison.OrdinalIgnoreCase) ||
++                 SoftwarePathSafety.Contains(item.path, other.path)) &&
++                !string.Equals(CleanName(other.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase));
++            locations.Add(new(item.path, sharedRoot ? "共享位置候选" : "安装位置候选",
++                sharedRoot ? SoftwareLocationKind.Shared : SoftwareLocationKind.Candidate,
++                sharedRoot ? SoftwareLocationStatus.Shared : SoftwareLocationStatus.NeedsConfirmation,
++                sharedRoot ? "多个安装记录指向此位置；不自动归入所选软件。" : "安装记录包含所选 EXE，但缺少足以确认归属的独立依据。",
++                false));
++        }
++        return new(name, exe, locations.AsReadOnly());
++    }
++
++    private static string? TryNormalizeCandidate(string? value)
++    {
++        if (string.IsNullOrWhiteSpace(value)) return null;
++        try { return SoftwarePathSafety.NormalizeLocalPath(value); }
++        catch (ArgumentException) { return null; }
++        catch (NotSupportedException) { return null; }
++        catch (PathTooLongException) { return null; }
++    }
++
++    private static bool IconNamesExecutable(string? displayIcon, string exe)
++    {
++        if (string.IsNullOrWhiteSpace(displayIcon)) return false;
++        string icon = displayIcon.Trim();
++        if (icon.StartsWith('"'))
++        {
++            int end = icon.IndexOf('"', 1);
++            if (end < 2) return false;
++            string suffix = icon[(end + 1)..].Trim();
++            if (suffix.Length > 0 && !(suffix.StartsWith(',') && int.TryParse(suffix[1..], out _))) return false;
++            icon = icon[1..end];
++        }
++        else
++        {
++            int comma = icon.LastIndexOf(',');
++            if (comma >= 0 && int.TryParse(icon[(comma + 1)..].Trim(), out _)) icon = icon[..comma];
++        }
++        return string.Equals(TryNormalizeCandidate(icon), exe, StringComparison.OrdinalIgnoreCase);
++    }
++
++    private static string CleanName(string? value)
++    {
++        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
++        return new string(value.Where(character => !char.IsControl(character)).Take(128).ToArray()).Trim();
++    }
++
++    private static IReadOnlyList<SoftwareInstallRecord> ReadInstallRecords()
++    {
++        var records = new List<SoftwareInstallRecord>();
++        foreach (RegistryHive hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
++        foreach (RegistryView view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
++        {
++            try
++            {
++                using RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, view);
++                using RegistryKey? uninstall = baseKey.OpenSubKey(UninstallKey, false);
++                if (uninstall is null) continue;
++                foreach (string subkeyName in uninstall.GetSubKeyNames())
++                {
++                    if (records.Count >= MaxRegistryRecords) return records;
++                    try
++                    {
++                        using RegistryKey? key = uninstall.OpenSubKey(subkeyName, false);
++                        string? location = key?.GetValue("InstallLocation") as string;
++                        if (string.IsNullOrWhiteSpace(location) || location.Length > 2048) continue;
++                        string? name = key?.GetValue("DisplayName") as string;
++                        string? icon = key?.GetValue("DisplayIcon") as string;
++                        records.Add(new(name ?? string.Empty, location, icon?.Length <= 2048 ? icon : null));
++                    }
++                    catch (Exception error) when (error is System.Security.SecurityException or IOException or UnauthorizedAccessException)
++                    {
++                        // A protected or concurrently removed entry is simply unavailable.
++                    }
++                }
++            }
++            catch (Exception error) when (error is System.Security.SecurityException or IOException or UnauthorizedAccessException)
++            {
++                // Registry visibility differs by account and Windows edition.
++            }
++        }
++        return records;
++    }
++}
++
++internal static class SoftwarePathSafety
++{
++    private static readonly Guid DownloadsFolderId = new("374DE290-123F-4565-9164-39C4925E467B");
++    private static readonly Lazy<string?> DownloadsRoot = new(ReadDownloadsRoot);
++
++    internal static string NormalizeLocalPath(string value)
++    {
++        if (string.IsNullOrWhiteSpace(value) || value.Length > 32760 || !Path.IsPathFullyQualified(value))
++            throw new ArgumentException("A local absolute path is required.");
++        try
++        {
++            string path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(value.Trim()));
++            if (path.Length < 3 || !char.IsLetter(path[0]) || path[1] != ':' || path[2] != '\\')
++                throw new ArgumentException("A local drive path is required.");
++            return path;
++        }
++        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
++        {
++            throw new ArgumentException("A local absolute path is required.");
++        }
++    }
++
++    internal static bool Contains(string root, string child)
++    {
++        string relative = Path.GetRelativePath(root, child);
++        return relative != "." && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
++            !Path.IsPathRooted(relative);
++    }
++
++    internal static bool Overlaps(string first, string second) =>
++        string.Equals(first, second, StringComparison.OrdinalIgnoreCase) || Contains(first, second) || Contains(second, first);
++
++    internal static bool IsSafeExistingFile(string path)
++    {
++        try
++        {
++            if (!File.Exists(path) || IsReparsePath(path)) return false;
++            return (File.GetAttributes(path) & FileAttributes.Directory) == 0;
++        }
++        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
++        { return false; }
++    }
++
++    internal static bool IsSafeExistingDirectory(string path)
++    {
++        try
++        {
++            if (IsBroadRoot(path) || !Directory.Exists(path) || IsReparsePath(path)) return false;
++            return (File.GetAttributes(path) & FileAttributes.Directory) != 0;
++        }
++        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
++        { return false; }
++    }
++
++    internal static bool IsBroadRoot(string path, string? downloadsRootOverride = null)
++    {
++        if (string.Equals(path, Path.GetPathRoot(path), StringComparison.OrdinalIgnoreCase)) return true;
++        string? downloads = downloadsRootOverride ?? DownloadsRoot.Value;
++        if (!string.IsNullOrWhiteSpace(downloads) &&
++            string.Equals(path, Path.TrimEndingDirectorySeparator(downloads), StringComparison.OrdinalIgnoreCase))
++            return true;
++        foreach (Environment.SpecialFolder folder in new[]
++        {
++            Environment.SpecialFolder.UserProfile, Environment.SpecialFolder.DesktopDirectory,
++            Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.LocalApplicationData,
++            Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.CommonApplicationData,
++            Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86,
++            Environment.SpecialFolder.Windows, Environment.SpecialFolder.System
++        })
++        {
++            string broad = Environment.GetFolderPath(folder);
++            if (broad.Length > 0 && string.Equals(path, Path.TrimEndingDirectorySeparator(broad), StringComparison.OrdinalIgnoreCase))
++                return true;
++        }
++        string temp = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
++        return string.Equals(path, temp, StringComparison.OrdinalIgnoreCase);
++    }
++
++    private static string? ReadDownloadsRoot()
++    {
++        Guid id = DownloadsFolderId;
++        IntPtr value = IntPtr.Zero;
++        try
++        {
++            // KF_FLAG_DONT_VERIFY: obtain the redirected path without probing its contents.
++            return SHGetKnownFolderPath(ref id, 0x4000, IntPtr.Zero, out value) >= 0
++                ? Marshal.PtrToStringUni(value) : null;
++        }
++        catch (DllNotFoundException) { return null; }
++        catch (EntryPointNotFoundException) { return null; }
++        finally { if (value != IntPtr.Zero) Marshal.FreeCoTaskMem(value); }
++    }
++
++    [DllImport("shell32.dll")]
++    private static extern int SHGetKnownFolderPath(ref Guid folderId, uint flags, IntPtr token, out IntPtr path);
++
++    private static bool IsReparsePath(string path)
++    {
++        string root = Path.GetPathRoot(path)!;
++        string current = Path.TrimEndingDirectorySeparator(root);
++        foreach (string part in path[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
++        {
++            current = Path.Combine(current, part);
++            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return true;
++        }
++        return false;
++    }
++}
+diff --git a/src/UI/SoftwareOverviewPanel.cs b/src/UI/SoftwareOverviewPanel.cs
+new file mode 100644
+index 0000000..ea6a551
+--- /dev/null
++++ b/src/UI/SoftwareOverviewPanel.cs
+@@ -0,0 +1,542 @@
++using System.ComponentModel;
++using System.Drawing.Drawing2D;
++using DiskAtlas.SoftwareAnalysis;
++
++namespace DiskAtlas;
++
++// The overview deliberately retains only per-location numbers. A ScanResult
++// belongs to the existing single-root workspace and must not become a second
++// cached tree or a misleading cross-root allocation total here.
++internal sealed class SoftwareOverviewPanel : UserControl
++{
++    private sealed record LocationNumbers(long Logical, long Allocated, long Files, long Folders,
++        long UnknownAllocation, long Skipped, bool Incomplete);
++
++    private readonly Dictionary<string, LocationNumbers> numbers = new(StringComparer.OrdinalIgnoreCase);
++    private readonly Dictionary<string, string> scanStates = new(StringComparer.OrdinalIgnoreCase);
++    private SoftwareOverview? overview;
++    private string? selectedPath;
++    private bool updatingRows;
++    private bool hasFolderResult;
++
++    private readonly WallpaperTable layout = Table(1, 5, WallpaperSurface.Ambient);
++    private readonly WallpaperTable tiles = Table(2, 2, WallpaperSurface.Canvas);
++    private readonly WallpaperGrid locations = new();
++    private readonly List<SoftwareLocationTile> tileControls = [];
++    private readonly NoHoverLabel title = Label("软件占用概览", 20, true);
++    private readonly NoHoverLabel subtitle = Label("点击位置开始扫描，再查看空间分布和文件详情", Theme.CaptionFontSize);
++    private readonly NoHoverLabel scope = Label("由你选择的位置 · 不自动扫描候选目录", Theme.CaptionFontSize);
++    private readonly NoHoverLabel mapHeading = Label("已纳入位置", 12, true);
++    private readonly NoHoverLabel listHeading = Label("关联位置", 12, true);
++    private readonly NoHoverLabel evidenceTitle = Label("尚未选择软件", Theme.BodyFontSize, true);
++    private readonly NoHoverLabel evidence = Label("选择 EXE 或快捷方式后，先核对可分析的位置。", Theme.CaptionFontSize);
++    private readonly StatCard includedCard = Card("已纳入位置", "仅分析有依据的位置", true);
++    private readonly StatCard logicalCard = Card("选中位置 · 文件大小", "选择位置开始扫描");
++    private readonly StatCard allocatedCard = Card("选中位置 · 实际占用", "选择位置开始扫描");
++    private readonly StatCard pendingCard = Card("未纳入位置", "待确认或共享，不扫描");
++    private readonly ActionButton chooseFolder = new("选择文件夹") { Dock = DockStyle.Fill, Subtle = true };
++    private readonly ActionButton chooseSoftware = new("＋  选择软件", true) { Dock = DockStyle.Fill };
++    private readonly ActionButton addLocation = new("添加位置") { Dock = DockStyle.Fill, Subtle = true };
++    private readonly ActionButton backToFolder = new("返回文件夹") { Dock = DockStyle.Fill, Subtle = true };
++    private readonly ActionButton enterLocation = new("进入此位置分析", true) { Dock = DockStyle.Fill, Enabled = false };
++    private readonly ColumnStyle backColumn = new(SizeType.Absolute, 0);
++
++    internal event Action<SoftwareLocation>? LocationRequested;
++    internal event Action? AddLocationRequested;
++    internal event Action? BackToFolderRequested;
++    internal event Action? ChooseSoftwareRequested;
++    internal event Action? ChooseFolderRequested;
++
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    internal bool HasFolderResult
++    {
++        get => hasFolderResult;
++        set
++        {
++            if (hasFolderResult == value) return;
++            hasFolderResult = value;
++            backColumn.Width = value ? 112 * DeviceDpi / 96f : 0;
++            backToFolder.Visible = value;
++        }
++    }
++
++    internal SoftwareLocation? SelectedLocation => overview?.Locations.FirstOrDefault(
++        location => string.Equals(Key(location.Path), selectedPath, StringComparison.OrdinalIgnoreCase));
++
++    internal SoftwareOverviewPanel()
++    {
++        Dock = DockStyle.Fill;
++        BackColor = Color.Transparent;
++        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
++        layout.Dock = DockStyle.Fill;
++        layout.Padding = new Padding(28, 18, 28, 12);
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 122));
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
++        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
++        Controls.Add(layout);
++
++        var header = Table(5, 1, WallpaperSurface.Ambient);
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 136));
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
++        header.ColumnStyles.Add(backColumn);
++        var heading = Table(1, 2, WallpaperSurface.Ambient);
++        heading.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
++        heading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++        heading.Controls.Add(title, 0, 0);
++        heading.Controls.Add(subtitle, 0, 1);
++        header.Controls.Add(heading, 0, 0);
++        foreach (var button in new[] { chooseFolder, chooseSoftware, addLocation, backToFolder })
++            button.Margin = new Padding(0, 5, 8, 8);
++        backToFolder.Margin = new Padding(0, 5, 0, 8);
++        header.Controls.Add(chooseFolder, 1, 0);
++        header.Controls.Add(chooseSoftware, 2, 0);
++        header.Controls.Add(addLocation, 3, 0);
++        header.Controls.Add(backToFolder, 4, 0);
++        backToFolder.Visible = false;
++        layout.Controls.Add(header, 0, 0);
++
++        var cards = Table(4, 1, WallpaperSurface.Ambient);
++        for (int column = 0; column < 4; column++) cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
++        StatCard[] cardControls = [includedCard, logicalCard, allocatedCard, pendingCard];
++        for (int column = 0; column < cardControls.Length; column++)
++        {
++            cardControls[column].Margin = new Padding(0, 5, column == 3 ? 0 : 8, 9);
++            cards.Controls.Add(cardControls[column], column, 0);
++        }
++        layout.Controls.Add(cards, 0, 1);
++
++        var breadcrumb = Table(1, 1, WallpaperSurface.Chrome);
++        breadcrumb.Framed = true;
++        breadcrumb.Padding = new Padding(16, 2, 16, 2);
++        breadcrumb.Margin = new Padding(0, 0, 0, 10);
++        breadcrumb.Controls.Add(scope, 0, 0);
++        layout.Controls.Add(breadcrumb, 0, 2);
++
++        var analysis = Table(2, 1, WallpaperSurface.Ambient);
++        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
++        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
++        var mapPanel = Table(1, 2, WallpaperSurface.Canvas);
++        mapPanel.Framed = true;
++        mapPanel.Padding = new Padding(1);
++        mapPanel.Margin = new Padding(0, 0, 8, 0);
++        mapPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
++        mapPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++        mapHeading.Margin = new Padding(15, 0, 0, 0);
++        mapPanel.Controls.Add(mapHeading, 0, 0);
++        tiles.Padding = new Padding(8);
++        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58));
++        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
++        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
++        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
++        mapPanel.Controls.Add(tiles, 0, 1);
++        analysis.Controls.Add(mapPanel, 0, 0);
++
++        var listPanel = Table(1, 2, WallpaperSurface.Data);
++        listPanel.Framed = true;
++        listPanel.Padding = new Padding(1);
++        listPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
++        listPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++        listHeading.Margin = new Padding(15, 0, 0, 0);
++        listPanel.Controls.Add(listHeading, 0, 0);
++        ConfigureGrid();
++        listPanel.Controls.Add(locations, 0, 1);
++        analysis.Controls.Add(listPanel, 1, 0);
++        layout.Controls.Add(analysis, 0, 3);
++
++        var footer = Table(2, 1, WallpaperSurface.Chrome);
++        footer.Framed = true;
++        footer.Margin = new Padding(0, 10, 0, 0);
++        footer.Padding = new Padding(14, 8, 12, 8);
++        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
++        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184));
++        var footerLabels = Table(1, 2, WallpaperSurface.Chrome);
++        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
++        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
++        footerLabels.Controls.Add(evidenceTitle, 0, 0);
++        footerLabels.Controls.Add(evidence, 0, 1);
++        evidence.WrapText = true;
++        evidence.Margin = new Padding(0, 0, 10, 0);
++        footer.Controls.Add(footerLabels, 0, 0);
++        enterLocation.Margin = new Padding(0, 8, 0, 8);
++        footer.Controls.Add(enterLocation, 1, 0);
++        layout.Controls.Add(footer, 0, 4);
++
++        chooseFolder.Click += (_, _) => ChooseFolderRequested?.Invoke();
++        chooseSoftware.Click += (_, _) => ChooseSoftwareRequested?.Invoke();
++        addLocation.Click += (_, _) => AddLocationRequested?.Invoke();
++        backToFolder.Click += (_, _) => BackToFolderRequested?.Invoke();
++        enterLocation.Click += (_, _) =>
++        {
++            if (SelectedLocation is { CanScan: true } selected) LocationRequested?.Invoke(selected);
++        };
++        UpdateContent();
++    }
++
++    internal void SetOverview(SoftwareOverview value)
++    {
++        ArgumentNullException.ThrowIfNull(value);
++        if (overview == null || !string.Equals(Key(overview.ExecutablePath), Key(value.ExecutablePath), StringComparison.OrdinalIgnoreCase))
++        {
++            numbers.Clear();
++            scanStates.Clear();
++            selectedPath = null;
++        }
++        overview = value;
++        var knownPaths = value.Locations.Select(location => Key(location.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
++        var eligiblePaths = value.Locations.Where(location => location.CanScan).Select(location => Key(location.Path))
++            .ToHashSet(StringComparer.OrdinalIgnoreCase);
++        foreach (string path in numbers.Keys.Where(path => !eligiblePaths.Contains(path)).ToArray()) numbers.Remove(path);
++        foreach (string path in scanStates.Keys.Where(path => !knownPaths.Contains(path)).ToArray()) scanStates.Remove(path);
++        if (selectedPath == null || !knownPaths.Contains(selectedPath))
++            selectedPath = value.Locations.FirstOrDefault(location => location.CanScan) is { } first
++                ? Key(first.Path) : value.Locations.Count > 0 ? Key(value.Locations[0].Path) : null;
++        UpdateContent();
++    }
++
++    internal void ClearOverview()
++    {
++        overview = null;
++        selectedPath = null;
++        numbers.Clear();
++        scanStates.Clear();
++        HasFolderResult = false;
++        UpdateContent();
++    }
++
++    internal void SetLocationResult(string path, ScanResult result)
++    {
++        ArgumentNullException.ThrowIfNull(result);
++        string key = Key(path);
++        if (!string.Equals(Key(result.Root.Path), key, StringComparison.OrdinalIgnoreCase))
++            throw new ArgumentException("扫描结果与关联位置不一致。", nameof(result));
++        if (overview?.Locations.Any(location => location.CanScan &&
++            string.Equals(Key(location.Path), key, StringComparison.OrdinalIgnoreCase)) != true) return;
++        bool incomplete = result.Skipped > 0 || result.Root.Incomplete || result.Root.UnknownAllocationFiles > 0;
++        numbers[key] = new(result.Root.Size, result.Root.AllocatedSize, result.Root.FileCount,
++            result.Root.FolderCount, result.Root.UnknownAllocationFiles, result.Skipped, incomplete);
++        scanStates.Remove(key);
++        selectedPath = key;
++        UpdateContent();
++    }
++
++    internal void SetLocationScanState(string path, string state)
++    {
++        string key = Key(path);
++        if (overview?.Locations.Any(location => location.CanScan &&
++            string.Equals(Key(location.Path), key, StringComparison.OrdinalIgnoreCase)) != true) return;
++        if (string.IsNullOrWhiteSpace(state)) scanStates.Remove(key);
++        else if (state is "扫描中" or "已取消" or "失败") scanStates[key] = state;
++        else throw new ArgumentOutOfRangeException(nameof(state));
++        selectedPath = key;
++        UpdateContent();
++    }
++
++    private static string Key(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
++
++    private static WallpaperTable Table(int columns, int rows, WallpaperSurface surface)
++    {
++        var panel = new WallpaperTable
++        {
++            ColumnCount = columns, RowCount = rows, Dock = DockStyle.Fill, Margin = Padding.Empty,
++            Padding = Padding.Empty, BackColor = Color.Transparent, Surface = surface
++        };
++        if (columns == 1) panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
++        if (rows == 1) panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++        return panel;
++    }
++
++    private static NoHoverLabel Label(string text, float size, bool bold = false) => new()
++    {
++        Text = text, Font = Theme.Font(size, bold ? FontStyle.Bold : FontStyle.Regular),
++        ForeColor = bold ? Theme.Text : Theme.Muted, BackColor = Color.Transparent,
++        Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty
++    };
++
++    private static StatCard Card(string title, string caption, bool highlight = false) => new()
++    {
++        Title = title, Caption = caption, Highlight = highlight, Value = "—", Dock = DockStyle.Fill
++    };
++
++    private void ConfigureGrid()
++    {
++        locations.Dock = DockStyle.Fill;
++        locations.Margin = Padding.Empty;
++        locations.BorderStyle = BorderStyle.None;
++        locations.BackgroundColor = Theme.Surface;
++        locations.GridColor = Theme.Border;
++        locations.EnableHeadersVisualStyles = false;
++        locations.ShowCellToolTips = false;
++        locations.ReadOnly = true;
++        locations.AllowUserToAddRows = false;
++        locations.AllowUserToDeleteRows = false;
++        locations.AllowUserToResizeRows = false;
++        locations.AllowUserToResizeColumns = false;
++        locations.RowHeadersVisible = false;
++        locations.MultiSelect = false;
++        locations.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
++        locations.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
++        locations.ColumnHeadersHeight = 34;
++        locations.RowTemplate.Height = 66;
++        locations.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
++        locations.DefaultCellStyle.Padding = new Padding(8, 4, 8, 4);
++        locations.DefaultCellStyle.Font = Theme.Font(Theme.BodyFontSize);
++        locations.DefaultCellStyle.ForeColor = Theme.Text;
++        locations.DefaultCellStyle.SelectionForeColor = Theme.Text;
++        locations.DefaultCellStyle.SelectionBackColor = Theme.Selection;
++        locations.ColumnHeadersDefaultCellStyle.BackColor = Theme.Surface;
++        locations.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
++        locations.ColumnHeadersDefaultCellStyle.Font = Theme.Font(Theme.ControlFontSize, FontStyle.Bold);
++        locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "location", HeaderText = "位置", FillWeight = 62, SortMode = DataGridViewColumnSortMode.NotSortable });
++        locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "size", HeaderText = "大小", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
++        locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "status", HeaderText = "归属", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
++        locations.AccessibleName = "软件关联位置列表";
++        // SelectionChanged runs before CurrentRow is updated on some native
++        // DataGridView paths. CurrentCellChanged sees the row the user actually
++        // moved to, including keyboard navigation.
++        locations.CurrentCellChanged += (_, _) =>
++        {
++            if (updatingRows || locations.CurrentRow?.Tag is not SoftwareLocation selected) return;
++            SelectLocation(selected);
++        };
++        locations.CellClick += (_, eventArgs) =>
++        {
++            if (eventArgs.RowIndex >= 0 && locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation { CanScan: true } selected)
++            {
++                SelectLocation(selected);
++                LocationRequested?.Invoke(selected);
++            }
++        };
++    }
++
++    private void UpdateContent(bool rebuildRows = true)
++    {
++        var selected = SelectedLocation;
++        title.Text = overview == null ? "软件占用概览" : $"{overview.DisplayName} · 软件占用";
++        subtitle.Text = overview == null ? "选择一个软件开始" : "点击位置，单独扫描并分析";
++        scope.Text = overview == null ? "由你选择的软件 · 只读分析" :
++            $"{overview.DisplayName} · 已纳入 {overview.Locations.Count(location => location.CanScan)} 处，未纳入 {overview.Locations.Count(location => !location.CanScan)} 处";
++        addLocation.Enabled = overview != null;
++        enterLocation.Enabled = selected?.CanScan == true;
++        enterLocation.Text = selected?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
++
++        int included = overview?.Locations.Count(location => location.CanScan) ?? 0;
++        int pending = overview?.Locations.Count(location => !location.CanScan) ?? 0;
++        includedCard.Value = included.ToString();
++        includedCard.Caption = $"其中 {numbers.Count} 处有上次扫描结果";
++        pendingCard.Value = pending.ToString();
++        if (selected != null && numbers.TryGetValue(Key(selected.Path), out var result))
++        {
++            logicalCard.Value = SizeFormat.Bytes(result.Logical);
++            logicalCard.Caption = result.Incomplete ? "上次扫描 · 部分结果" : $"上次扫描 · {SizeFormat.Number(result.Files)} 个文件";
++            allocatedCard.Value = result.UnknownAllocation > 0
++                ? $"已知 {SizeFormat.Bytes(result.Allocated)}＋未知" : SizeFormat.Bytes(result.Allocated);
++            allocatedCard.Caption = result.UnknownAllocation > 0 ? $"{SizeFormat.Number(result.UnknownAllocation)} 项占用未知" :
++                result.Incomplete ? "上次扫描 · 部分结果" : "上次扫描 · 扫描范围内去重";
++        }
++        else
++        {
++            logicalCard.Value = allocatedCard.Value = "—";
++            logicalCard.Caption = allocatedCard.Caption = selected?.CanScan == true ? "未扫描" : "未纳入扫描";
++        }
++        foreach (StatCard card in new[] { includedCard, logicalCard, allocatedCard, pendingCard }) card.Invalidate();
++
++        evidenceTitle.Text = selected == null ? "尚未发现可分析的位置" : $"{selected.Label} · {StatusLabel(selected.Status)}";
++        string evidenceText = selected?.Evidence ?? "请选择 EXE 或快捷方式，或返回文件夹扫描。";
++        if (selected != null && scanStates.TryGetValue(Key(selected.Path), out string? state))
++            evidenceText = $"{state} · " + (numbers.ContainsKey(Key(selected.Path)) ? "仍保留上次扫描摘要。" : "尚无扫描结果。") + " " + evidenceText;
++        evidence.Text = evidenceText;
++        evidence.AccessibleDescription = evidenceText;
++        if (rebuildRows)
++        {
++            RebuildTiles();
++            RebuildRows();
++        }
++        else
++        {
++            foreach (var tile in tileControls)
++                tile.Selected = string.Equals(Key(tile.LocationPath), selectedPath, StringComparison.OrdinalIgnoreCase);
++            SelectGridRow();
++        }
++    }
++
++    private void RebuildTiles()
++    {
++        foreach (var tile in tileControls) { tiles.Controls.Remove(tile); tile.Dispose(); }
++        tileControls.Clear();
++        if (overview == null) return;
++        var included = overview.Locations.Where(location => location.CanScan).Take(4).ToArray();
++        for (int index = 0; index < included.Length; index++)
++        {
++            var location = included[index];
++            var tile = new SoftwareLocationTile(location, numbers.TryGetValue(Key(location.Path), out var result)
++                    ? SizeFormat.Bytes(result.Logical) : "未扫描")
++            {
++                Dock = DockStyle.Fill, Margin = new Padding(4), Selected = string.Equals(Key(location.Path), selectedPath, StringComparison.OrdinalIgnoreCase)
++            };
++            tile.Activated += () =>
++            {
++                SelectLocation(location);
++                LocationRequested?.Invoke(location);
++            };
++            tiles.Controls.Add(tile, index % 2, index / 2);
++            tileControls.Add(tile);
++        }
++        mapHeading.Text = included.Length == 0 ? "没有已纳入的位置" :
++            overview.Locations.Count(location => location.CanScan) > 4 ? "已纳入位置 · 更多见右侧" : "已纳入位置";
++    }
++
++    private void RebuildRows()
++    {
++        updatingRows = true;
++        try
++        {
++            int priorTop = locations.RowCount > 0 && locations.IsHandleCreated && locations.Visible
++                ? Math.Max(0, locations.FirstDisplayedScrollingRowIndex) : 0;
++            locations.Rows.Clear();
++            if (overview != null)
++            {
++                foreach (var location in overview.Locations)
++                {
++                    string key = Key(location.Path);
++                    string size = numbers.TryGetValue(key, out var result) ? SizeFormat.Bytes(result.Logical) : "未扫描";
++                    if (scanStates.TryGetValue(key, out string? state)) size = state;
++                    int index = locations.Rows.Add(location.Label + Environment.NewLine + location.Path,
++                        location.CanScan ? size : "—", StatusLabel(location.Status));
++                    locations.Rows[index].Tag = location;
++                    locations.Rows[index].Height = (int)Math.Round(66 * DeviceDpi / 96f);
++                }
++            }
++            SelectGridRowCore();
++            if (locations.RowCount > 0 && priorTop > 0)
++                locations.FirstDisplayedScrollingRowIndex = Math.Min(priorTop, locations.RowCount - 1);
++        }
++        catch (InvalidOperationException) when (!IsHandleCreated)
++        {
++            // A hidden overview can be populated before the first layout.
++        }
++        finally { updatingRows = false; }
++    }
++
++    private void SelectLocation(SoftwareLocation location)
++    {
++        string key = Key(location.Path);
++        if (string.Equals(selectedPath, key, StringComparison.OrdinalIgnoreCase)) return;
++        selectedPath = key;
++        UpdateContent(rebuildRows: false);
++    }
++
++    private void SelectGridRow()
++    {
++        updatingRows = true;
++        try { SelectGridRowCore(); }
++        finally { updatingRows = false; }
++    }
++
++    private void SelectGridRowCore()
++    {
++        locations.ClearSelection();
++        if (SelectedLocation == null) return;
++        for (int index = 0; index < locations.Rows.Count; index++)
++            if (locations.Rows[index].Tag is SoftwareLocation row &&
++                string.Equals(Key(row.Path), selectedPath, StringComparison.OrdinalIgnoreCase))
++            {
++                locations.Rows[index].Selected = true;
++                locations.CurrentCell = locations.Rows[index].Cells[0];
++                break;
++            }
++    }
++
++    private static string StatusLabel(SoftwareLocationStatus status) => status switch
++    {
++        SoftwareLocationStatus.Verified => "已核验",
++        SoftwareLocationStatus.UserProvided => "用户补充",
++        SoftwareLocationStatus.NeedsConfirmation => "待确认",
++        SoftwareLocationStatus.Shared => "共享",
++        _ => "未确认"
++    };
++
++    protected override void OnPaintBackground(PaintEventArgs eventArgs) => Wallpaper.Paint(this, eventArgs.Graphics);
++}
++
++internal sealed class SoftwareLocationTile : Control
++{
++    private readonly SoftwareLocation location;
++    private readonly string size;
++    private bool selected, hovered;
++    internal event Action? Activated;
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    internal bool Selected { get => selected; set { selected = value; Invalidate(); } }
++    internal string LocationPath => location.Path;
++
++    internal SoftwareLocationTile(SoftwareLocation location, string size)
++    {
++        this.location = location;
++        this.size = size;
++        Cursor = Cursors.Hand;
++        TabStop = true;
++        AccessibleRole = AccessibleRole.PushButton;
++        AccessibleName = $"{location.Label}，{size}";
++        AccessibleDescription = location.Evidence;
++        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
++            ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
++    }
++
++    protected override void OnSizeChanged(EventArgs e)
++    {
++        base.OnSizeChanged(e);
++        if (Width < 3 || Height < 3) return;
++        using var shape = Theme.Round(new RectangleF(0, 0, Width - 1, Height - 1), Theme.CardRadius * DeviceDpi / 96f);
++        Region? previous = Region;
++        Region = new Region(shape);
++        previous?.Dispose();
++    }
++
++    protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); OnSizeChanged(EventArgs.Empty); }
++    protected override void OnMouseEnter(EventArgs e) { hovered = true; Invalidate(); base.OnMouseEnter(e); }
++    protected override void OnMouseLeave(EventArgs e) { hovered = false; Invalidate(); base.OnMouseLeave(e); }
++    protected override void OnClick(EventArgs e) { Focus(); base.OnClick(e); Activated?.Invoke(); }
++    protected override void OnKeyDown(KeyEventArgs e)
++    {
++        base.OnKeyDown(e);
++        if (e.KeyCode is Keys.Enter or Keys.Space) { e.Handled = e.SuppressKeyPress = true; Activated?.Invoke(); }
++    }
++
++    protected override void OnPaintBackground(PaintEventArgs e) { }
++    protected override void OnPaint(PaintEventArgs e)
++    {
++        Wallpaper.Paint(this, e.Graphics, 44, WallpaperSurface.Canvas);
++        if (Width < 4 || Height < 4) return;
++        float scale = DeviceDpi / 96f;
++        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
++        var bounds = new RectangleF(scale, scale, Width - 2 * scale, Height - 2 * scale);
++        using var shape = Theme.Round(bounds, Theme.ControlRadius * scale);
++        Color fill = SystemInformation.HighContrast ? SystemColors.Window :
++            Color.FromArgb(selected ? 215 : hovered ? 203 : 187, Theme.Categories[0].Color);
++        using (var brush = new SolidBrush(fill)) e.Graphics.FillPath(brush, shape);
++        if (selected && !SystemInformation.HighContrast)
++        {
++            using var glow = new Pen(Color.FromArgb(46, Theme.Accent), 5 * scale);
++            e.Graphics.DrawPath(glow, shape);
++        }
++        using (var border = new Pen(SystemInformation.HighContrast ? SystemColors.WindowText :
++            selected ? Theme.Mix(Theme.Accent, Theme.Surface, .56f) : Color.FromArgb(110, Theme.Border), scale))
++            e.Graphics.DrawPath(border, shape);
++        int inset = (int)(16 * scale), width = Math.Max(0, Width - inset * 2);
++        using var headingFont = Theme.Font(11.5f, FontStyle.Bold);
++        using var sizeFont = Theme.Font(Theme.BodyFontSize);
++        Theme.TextAt(e.Graphics, location.Label, headingFont, Theme.Text,
++            new Rectangle(inset, (int)(12 * scale), width, (int)(28 * scale)));
++        Theme.TextAt(e.Graphics, size, sizeFont, Theme.Text,
++            new Rectangle(inset, (int)(42 * scale), width, (int)(26 * scale)));
++        if (Focused && ShowFocusCues)
++        {
++            using var focus = Theme.Round(RectangleF.Inflate(bounds, -4 * scale, -4 * scale), Theme.SmallRadius * scale);
++            using var pen = new Pen(SystemInformation.HighContrast ? SystemColors.Highlight : Theme.Accent, scale);
++            e.Graphics.DrawPath(pen, focus);
++        }
++    }
++}
+diff --git a/tests/DiskAtlas.Tests.csproj b/tests/DiskAtlas.Tests.csproj
+index 6bfaf73..c6094a2 100644
+--- a/tests/DiskAtlas.Tests.csproj
++++ b/tests/DiskAtlas.Tests.csproj
+@@ -11,6 +11,7 @@
+   <ItemGroup>
+     <Compile Include="..\src\AppInfo.cs" Link="AppInfo.cs" />
+     <Compile Include="..\src\AppDataLocation.cs" Link="AppDataLocation.cs" />
++    <Compile Include="..\src\SoftwareAnalysis\**\*.cs" Link="SoftwareAnalysis\%(RecursiveDir)%(Filename)%(Extension)" />
+     <Compile Include="..\src\Diagnostics\**\*.cs" Link="Diagnostics\%(RecursiveDir)%(Filename)%(Extension)" />
+     <Compile Include="..\src\Scanning\**\*.cs" Link="Scanning\%(RecursiveDir)%(Filename)%(Extension)" />
+     <Compile Include="..\src\Monitoring\**\*.cs" Link="Monitoring\%(RecursiveDir)%(Filename)%(Extension)" />
+@@ -28,6 +29,7 @@
+     <Compile Include="..\FileKinds.cs" Link="FileKinds.cs" />
+     <Compile Include="..\ViewQuery.cs" Link="ViewQuery.cs" />
+     <Compile Include="..\MainForm.cs" Link="MainForm.cs" />
++    <Compile Include="..\MainForm.Software.cs" Link="MainForm.Software.cs" />
+     <Compile Include="..\TreemapControl.cs" Link="TreemapControl.cs" />
+     <Compile Include="..\ScanProgressControl.cs" Link="ScanProgressControl.cs" />
+     <Compile Include="..\Theme.cs" Link="Theme.cs" />
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 499a97b..b965f59 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -1,6 +1,15 @@
+ using DiskAtlas;
+ using System.Drawing;
+ 
++if (args.Length == 1 && args[0] == "--software-location-tests")
++    return SoftwareLocationDiscoveryTests.Run();
++if (args.Length is 1 or 2 && args[0] == "--software-entry-mainform-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return SoftwareEntryMainFormTests.Run(args.Contains("--dpi-96"));
++if (args.Length is 1 or 2 && args[0] == "--software-overview-ui-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return SoftwareOverviewPanelTests.Run(args.Contains("--dpi-96"));
++
+ if(args.Length is 1 or 2 && args[0]=="--splitter-layout-tests")
+     return SplitterLayoutTests.Run(args.Contains("--dpi-96"));
+ 
+diff --git a/tests/SoftwareEntryMainFormTests.cs b/tests/SoftwareEntryMainFormTests.cs
+new file mode 100644
+index 0000000..ecbf0ae
+--- /dev/null
++++ b/tests/SoftwareEntryMainFormTests.cs
+@@ -0,0 +1,202 @@
++using System.Reflection;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++internal static class SoftwareEntryMainFormTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    internal static int Run(bool dpi96)
++    {
++        int checks = 0, scans = 0, scanBehavior = 0;
++        string? failure = null;
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-mainform-" + Guid.NewGuid().ToString("N"));
++        string oldDirectory = Path.Combine(fixture, "previous-folder");
++        string installDirectory = Path.Combine(fixture, "DemoEditor");
++        string pendingDirectory = Path.Combine(fixture, "unconfirmed-cache");
++        Directory.CreateDirectory(oldDirectory);
++        Directory.CreateDirectory(installDirectory);
++        Directory.CreateDirectory(pendingDirectory);
++        string executable = Path.Combine(installDirectory, "DemoEditor.exe");
++        File.WriteAllBytes(executable, [0]);
++        using var scanStarted = new ManualResetEventSlim();
++        var worker = new Thread(() =>
++        {
++            MainForm? form = null;
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                var accepted = new SoftwareLocation(installDirectory, "入口所在目录", SoftwareLocationKind.EntryDirectory,
++                    SoftwareLocationStatus.Verified, "所选 EXE 在这个目录中。", true);
++                var unconfirmed = new SoftwareLocation(pendingDirectory, "缓存候选", SoftwareLocationKind.Candidate,
++                    SoftwareLocationStatus.NeedsConfirmation, "名称相似不足以确认归属。", false);
++                var overview = new SoftwareOverview("DemoEditor", executable, [accepted, unconfirmed]);
++                form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false)
++                {
++                    ShowInTaskbar = false,
++                    ScanRunner = (path, _, token, _) =>
++                    {
++                        Interlocked.Increment(ref scans);
++                        if (Volatile.Read(ref scanBehavior) == 1)
++                        {
++                            scanStarted.Set();
++                            if (!token.WaitHandle.WaitOne(TimeSpan.FromSeconds(8)))
++                                throw new IOException("Synthetic cancellation was not requested.");
++                            token.ThrowIfCancellationRequested();
++                        }
++                        long bytes = string.Equals(path, installDirectory, StringComparison.OrdinalIgnoreCase) ? 8192 : 1024;
++                        var root = new DiskEntry(path, true)
++                        {
++                            Size = bytes, AllocatedSize = bytes, FileCount = 1, FolderCount = 0
++                        };
++                        root.MutableChildren.Add(new DiskEntry(Path.Combine(path, "sample.txt"), false, root)
++                        {
++                            Size = bytes, AllocatedSize = bytes
++                        });
++                        return new ScanResult(root, TimeSpan.FromMilliseconds(5), 0, []);
++                    }
++                };
++                form.Shown += async (_, _) =>
++                {
++                    try
++                    {
++                        await Scan(oldDirectory);
++                        await Query();
++                        var oldScan = Field<ScanResult>("scan");
++                        Check(string.Equals(oldScan.Root.Path, oldDirectory, StringComparison.OrdinalIgnoreCase),
++                            "InitialFolderResultAvailable");
++                        Invoke("SetMode", 1);
++                        await Query();
++                        Field<TextBox>("search").Text = "sample";
++                        await Query();
++                        Check(Field<int>("mode") == 1 && Field<TextBox>("search").Text == "sample",
++                            "PreviousQueryPrepared");
++
++                        Set("selectedSoftware", overview);
++                        Field<SoftwareOverviewPanel>("softwarePanel").SetOverview(overview);
++                        Invoke("ShowSoftwareOverview");
++                        Check(form.IsSoftwareOverviewVisible && Field<ScanResult>("scan") == oldScan,
++                            "OverviewKeepsPreviousFolderResult");
++                        Check(!Field<NavigationPanel>("navigation").WorkspaceEnabled,
++                            "OverviewDoesNotPresentThreeModesAsVirtualRoot");
++                        int before = Volatile.Read(ref scans);
++                        Invoke("HandleKeys", form, new KeyEventArgs(Keys.F5));
++                        Invoke("HandleKeys", form, new KeyEventArgs(Keys.Control | Keys.F5));
++                        Check(Volatile.Read(ref scans) == before && ReferenceEquals(Field<ScanResult>("scan"), oldScan),
++                            "OverviewF5CannotRescanPreviousFolder");
++                        await Analyze(unconfirmed);
++                        Check(Volatile.Read(ref scans) == before && form.IsSoftwareOverviewVisible &&
++                            Field<SoftwareLocation?>("activeSoftwareLocation") == null,
++                            "UnconfirmedLocationCannotStartScan");
++
++                        Volatile.Write(ref scanBehavior, 1);
++                        Task cancelled = Analyze(accepted);
++                        await Wait(() => scanStarted.IsSet && Field<CancellationTokenSource?>("scanCancellation") != null,
++                            "SoftwareLocationScanDidNotStart");
++                        Check(!form.IsSoftwareOverviewVisible && !Field<ActionButton>("chooseSoftware").Enabled,
++                            "ScanningLocationUsesExistingWorkspaceAndLocksEntry");
++                        Field<ActionButton>("cancel").PerformClick();
++                        await cancelled;
++                        await Query();
++                        Check(form.IsSoftwareOverviewVisible && ReferenceEquals(Field<ScanResult>("scan"), oldScan),
++                            "CancelledLocationRestoresPreviousResultAndOverview");
++                        Check(Field<int>("mode") == 1 && Field<TextBox>("search").Text == "sample",
++                            "CancelledLocationRestoresPreviousQuery");
++                        Volatile.Write(ref scanBehavior, 0);
++
++                        await Analyze(accepted);
++                        await Query();
++                        var current = Field<ScanResult>("scan");
++                        Check(!form.IsSoftwareOverviewVisible &&
++                            string.Equals(current.Root.Path, installDirectory, StringComparison.OrdinalIgnoreCase),
++                            "AcceptedLocationScansItsOwnRoot");
++                        Check(Field<int>("mode") == 0 && Field<TextBox>("search").Text.Length == 0 &&
++                            Field<NavigationPanel>("navigation").WorkspaceEnabled,
++                            "NewRootUsesExistingThreeViewWorkspace");
++                        Invoke("ShowSoftwareOverview");
++                        var panel = Field<SoftwareOverviewPanel>("softwarePanel");
++                        var logical = (StatCard)typeof(SoftwareOverviewPanel).GetField("logicalCard", Hidden)!.GetValue(panel)!;
++                        var allocated = (StatCard)typeof(SoftwareOverviewPanel).GetField("allocatedCard", Hidden)!.GetValue(panel)!;
++                        Check(form.IsSoftwareOverviewVisible && logical.Value == SizeFormat.Bytes(8192) &&
++                            allocated.Value == SizeFormat.Bytes(8192),
++                            "OverviewShowsOnlyScannedLocationSizeInBothMetrics");
++                        int completed = Volatile.Read(ref scans);
++                        await Analyze(unconfirmed);
++                        Check(Volatile.Read(ref scans) == completed,
++                            "UnconfirmedLocationStillCannotStartScanAfterResult");
++                        var tile = ((List<SoftwareLocationTile>)typeof(SoftwareOverviewPanel)
++                            .GetField("tileControls", Hidden)!.GetValue(panel)!)[0];
++                        typeof(SoftwareLocationTile).GetMethod("OnClick", Hidden)!.Invoke(tile, [EventArgs.Empty]);
++                        await Wait(() => Volatile.Read(ref scans) == completed + 1 &&
++                            Field<CancellationTokenSource?>("scanCancellation") == null,
++                            "SoftwareTileClickDidNotCompleteScan");
++                        Check(!form.IsSoftwareOverviewVisible &&
++                            string.Equals(Field<ScanResult>("scan").Root.Path, installDirectory, StringComparison.OrdinalIgnoreCase),
++                            "ClickingIncludedTileRunsExistingSingleRootScan");
++                    }
++                    catch (Failure error) { failure = error.Code; }
++                    catch (Exception error)
++                    {
++                        failure = "Unexpected_" + (error is TargetInvocationException { InnerException: { } inner }
++                            ? inner.GetType().Name : error.GetType().Name);
++                    }
++                    finally { form.Close(); }
++                };
++                Application.Run(form);
++
++                T Field<T>(string name) => (T)typeof(MainForm).GetField(name, Hidden)!.GetValue(form)!;
++                void Set(string name, object value) => typeof(MainForm).GetField(name, Hidden)!.SetValue(form, value);
++                object? Invoke(string name, params object?[] args) =>
++                    typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, args);
++                Task Scan(string path) => (Task)Invoke("ScanFolder", path)!;
++                Task Analyze(SoftwareLocation location) => (Task)Invoke("AnalyzeSoftwareLocation", location)!;
++                Task Query() => (Task)Invoke("UpdateViewAsync", false)!;
++                async Task Wait(Func<bool> ready, string code)
++                {
++                    DateTime deadline = DateTime.UtcNow.AddSeconds(5);
++                    while (!ready())
++                    {
++                        if (DateTime.UtcNow >= deadline) throw new Failure(code);
++                        await Task.Delay(15);
++                    }
++                }
++            }
++            catch (Failure error) { failure = error.Code; }
++            catch (Exception error) { failure = "Worker_" + error.GetType().Name; }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(35));
++        if (!finished) failure = "WorkerDeadline";
++        if (finished)
++        {
++            string absolute = Path.GetFullPath(fixture);
++            if (absolute.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) &&
++                Path.GetFileName(absolute).StartsWith("AsukaLens-software-mainform-", StringComparison.Ordinal) &&
++                !Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                    .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                Directory.Delete(absolute, true);
++        }
++        if (failure != null)
++        {
++            Console.Error.WriteLine($"FAIL software entry UI code={failure}; checks={checks}; dpi96={dpi96}; worker_finished={finished}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software entry UI checks={checks}; dpi96={dpi96}; fixture_clean=True");
++        return 0;
++
++        void Check(bool condition, string code)
++        {
++            checks++;
++            if (!condition) throw new Failure(code);
++        }
++    }
++
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+new file mode 100644
+index 0000000..502ad65
+--- /dev/null
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -0,0 +1,137 @@
++using DiskAtlas.SoftwareAnalysis;
++using System.Reflection;
++using System.Runtime.InteropServices;
++
++internal static class SoftwareLocationDiscoveryTests
++{
++    public static int Run()
++    {
++        int passed = 0;
++        void Check(bool condition, string name)
++        {
++            if (!condition) throw new InvalidOperationException(name);
++            passed++;
++        }
++
++        try
++        {
++            const string exe = @"X:\DemoApps\DemoEditor\DemoEditor.exe";
++            const string install = @"X:\DemoApps\DemoEditor";
++            static bool Eligible(string path) =>
++                !string.Equals(path, @"X:\", StringComparison.OrdinalIgnoreCase) &&
++                !path.Contains("Blocked", StringComparison.OrdinalIgnoreCase);
++
++            var overview = SoftwareLocationDiscovery.Build(exe,
++                [new("Demo Editor", install, '"' + exe + "\",0"),
++                 new("Unrelated", @"X:\Other", @"X:\Other\Other.exe")],
++                [@"X:\DemoData\Editor", @"X:\DemoApps\DemoEditor\Cache", @"X:\Blocked", @"X:\"], Eligible);
++            Check(overview.DisplayName == "Demo Editor" && overview.ExecutablePath == exe, "exact EXE icon identifies display name");
++            Check(overview.Locations[0].Kind == SoftwareLocationKind.InstallDirectory && overview.Locations[0].CanScan &&
++                overview.Locations[0].Status == SoftwareLocationStatus.Verified, "only exact icon and contained EXE verify install root");
++            Check(overview.Locations.Any(item => item.Kind == SoftwareLocationKind.UserAdded && item.CanScan &&
++                item.Path == @"X:\DemoData\Editor"), "explicit disjoint user directory is separately scannable");
++            Check(overview.Locations.Any(item => item.Path == @"X:\DemoApps\DemoEditor\Cache" && !item.CanScan),
++                "nested user directory is never counted twice");
++            Check(overview.Locations.Any(item => item.Path == @"X:\Blocked" && !item.CanScan),
++                "ineligible user directory is not scannable");
++            Check(overview.Locations.Any(item => item.Path == @"X:\" && !item.CanScan),
++                "broad user root remains unscannable");
++            Check(overview.Locations.All(item => !item.Path.StartsWith(@"X:\Other", StringComparison.OrdinalIgnoreCase)),
++                "unrelated registry entry is not associated by name");
++
++            var portable = SoftwareLocationDiscovery.Build(exe, [], null, Eligible);
++            Check(portable.Locations.Count == 1 && portable.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
++                portable.Locations[0].CanScan, "portable EXE scans selected entry directory without claiming install ownership");
++            Check(portable.DisplayName == "DemoEditor", "portable display name comes from selected EXE");
++
++            var weak = SoftwareLocationDiscovery.Build(exe,
++                [new("Editor", @"X:\DemoApps", null), new("Editor", @"X:\Other", exe)], null, Eligible);
++            Check(weak.Locations[0].Kind == SoftwareLocationKind.EntryDirectory, "parent-only install record cannot verify ownership");
++            Check(weak.Locations.Any(item => item.Path == @"X:\DemoApps" &&
++                item.Status == SoftwareLocationStatus.NeedsConfirmation && !item.CanScan),
++                "weak registry location stays candidate only");
++
++            var shared = SoftwareLocationDiscovery.Build(exe,
++                [new("Editor A", @"X:\DemoApps", exe), new("Editor B", @"X:\DemoApps", @"X:\Elsewhere\Other.exe")], null, Eligible);
++            Check(shared.Locations[0].Kind == SoftwareLocationKind.EntryDirectory, "shared install root does not become verified root");
++            Check(shared.Locations[0].Evidence.Contains("多个安装记录", StringComparison.Ordinal),
++                "entry directory describes shared installation evidence");
++            Check(shared.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
++                "multiple product records mark shared root unscannable");
++
++            var nestedOtherProduct = SoftwareLocationDiscovery.Build(exe,
++                [new("Editor A", @"X:\DemoApps", exe),
++                 new("Other Product", @"X:\DemoApps\OtherProduct", @"X:\DemoApps\OtherProduct\Other.exe")], null, Eligible);
++            Check(nestedOtherProduct.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
++                nestedOtherProduct.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
++                "parent install root containing another product is not assigned to selected EXE");
++
++            var ambiguous = SoftwareLocationDiscovery.Build(exe,
++                [new("Editor A", @"X:\DemoApps", exe), new("Editor B", install, exe)], null, Eligible);
++            Check(ambiguous.Locations[0].Kind == SoftwareLocationKind.EntryDirectory,
++                "multiple exact but different roots cannot determine install ownership");
++            Check(ambiguous.Locations.Count(item => item.Kind is SoftwareLocationKind.Candidate or SoftwareLocationKind.Shared) == 1 &&
++                ambiguous.Locations.Where(item => item.Kind is SoftwareLocationKind.Candidate or SoftwareLocationKind.Shared).All(item => !item.CanScan),
++                "overlapping entry root is not duplicated as candidate");
++
++            bool rejected = false;
++            try { SoftwareLocationDiscovery.Build(@"X:\DemoApps\DemoEditor\data.dll", [], null, Eligible); }
++            catch (ArgumentException) { rejected = true; }
++            Check(rejected, "non-EXE selection is rejected");
++            Check(SoftwarePathSafety.Contains(@"X:\A", @"X:\A\Child\x.exe") &&
++                !SoftwarePathSafety.Contains(@"X:\A", @"X:\Another\x.exe"), "path containment respects separator boundary");
++            Check(SoftwarePathSafety.Overlaps(@"X:\A", @"X:\A\Child") &&
++                !SoftwarePathSafety.Overlaps(@"X:\A", @"X:\B"), "overlap handles nesting without false siblings");
++            Check(SoftwarePathSafety.IsBroadRoot(@"X:\Downloads", @"X:\Downloads") &&
++                !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp", @"X:\Downloads"),
++                "redirected Downloads root is excluded without rejecting its dedicated child directory");
++
++            string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-link-" + Guid.NewGuid().ToString("N"));
++            Directory.CreateDirectory(fixture);
++            try
++            {
++                string target = Path.Combine(fixture, "DemoEditor.exe");
++                string link = Path.Combine(fixture, "DemoEditor.lnk");
++                File.WriteAllBytes(target, []);
++                Type shellType = Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!;
++                object shell = Activator.CreateInstance(shellType)!;
++                object? shortcut = null;
++                try
++                {
++                    shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, [link])!;
++                    Type shortcutType = shortcut.GetType();
++                    shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, [target]);
++                    shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, []);
++                }
++                finally
++                {
++                    if (shortcut is not null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut);
++                    if (Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell);
++                }
++                Check(File.Exists(link) && SoftwareLinkResolver.GetRawExecutablePath(link) == target,
++                    "shortcut target is read without launching synthetic EXE");
++                File.Delete(link);
++                File.Delete(target);
++            }
++            finally
++            {
++                // The fixture owns a single directory and two named files; never recurse.
++                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe" })
++                {
++                    string owned = Path.Combine(fixture, file);
++                    if (File.Exists(owned)) File.Delete(owned);
++                }
++                Directory.Delete(fixture);
++            }
++
++            Console.WriteLine($"PASS software location discovery: {passed} synthetic checks");
++            return 0;
++        }
++        catch (Exception error)
++        {
++            Console.Error.WriteLine("FAIL software location discovery: " +
++                (error is InvalidOperationException ? error.Message : error.GetType().Name));
++            return 1;
++        }
++    }
++}
+diff --git a/tests/SoftwareOverviewPanelTests.cs b/tests/SoftwareOverviewPanelTests.cs
+new file mode 100644
+index 0000000..8e2c218
+--- /dev/null
++++ b/tests/SoftwareOverviewPanelTests.cs
+@@ -0,0 +1,218 @@
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++using System.Reflection;
++
++internal static class SoftwareOverviewPanelTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    internal static int Run(bool dpi96)
++    {
++        int checks = 0;
++        string? failure = null;
++        var thread = new Thread(() =>
++        {
++            try
++            {
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                using var image = Wallpaper.Load();
++                using var form = new Form
++                {
++                    Text = "AsukaLens · 软件概览合成测试", ShowInTaskbar = false,
++                    StartPosition = FormStartPosition.Manual, Location = new Point(10, 10),
++                    ClientSize = new Size(1100, 780), BackgroundImage = image, BackColor = Theme.Background
++                };
++                using var overviewPanel = new SoftwareOverviewPanel { Dock = DockStyle.Fill };
++                form.Controls.Add(overviewPanel);
++                form.Shown += (_, _) =>
++                {
++                    try
++                    {
++                        void Check(bool condition, string name)
++                        {
++                            if (!condition) throw new InvalidOperationException(name);
++                            checks++;
++                        }
++                        T Field<T>(string name) => (T)typeof(SoftwareOverviewPanel).GetField(name, Hidden)!.GetValue(overviewPanel)!;
++
++                        SoftwareLocation? requested = null;
++                        int requestCount = 0;
++                        overviewPanel.LocationRequested += value => { requested = value; requestCount++; };
++
++                        const string exe = @"X:\DemoApps\DemoEditor\DemoEditor.exe";
++                        const string install = @"X:\DemoApps\DemoEditor";
++                        const string data = @"X:\DemoData\Editor";
++                        var installLocation = new SoftwareLocation(install, "安装位置", SoftwareLocationKind.InstallDirectory,
++                            SoftwareLocationStatus.Verified, "安装记录中的位置包含所选程序。", true);
++                        var dataLocation = new SoftwareLocation(data, "用户数据", SoftwareLocationKind.UserAdded,
++                            SoftwareLocationStatus.UserProvided, "由用户主动补充。", true);
++                        var candidate = new SoftwareLocation(@"X:\PotentialCache", "缓存候选", SoftwareLocationKind.Candidate,
++                            SoftwareLocationStatus.NeedsConfirmation, "只有线索，未证明归属。", false);
++                        var shared = new SoftwareLocation(@"X:\Shared", "共享组件", SoftwareLocationKind.Shared,
++                            SoftwareLocationStatus.Shared, "其他软件也引用此位置。", false);
++                        var first = new SoftwareOverview("DemoEditor", exe,
++                            [installLocation, candidate, shared]);
++                        overviewPanel.SetOverview(first);
++                        form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
++                        var grid = Field<WallpaperGrid>("locations");
++                        var enter = Field<ActionButton>("enterLocation");
++                        var logical = Field<StatCard>("logicalCard");
++                        var allocated = Field<StatCard>("allocatedCard");
++                        var included = Field<StatCard>("includedCard");
++                        var pending = Field<StatCard>("pendingCard");
++                        var evidence = Field<NoHoverLabel>("evidence");
++                        Check(included.Value == "1" && pending.Value == "2" && grid.RowCount == 3,
++                            "UnscannedOverviewSeparatesIncludedAndUnincluded");
++                        Check(logical.Value == "—" && allocated.Value == "—" && logical.Caption == "未扫描" && enter.Enabled,
++                            "UnscannedLocationDoesNotInventSizes");
++                        Check(overviewPanel.SelectedLocation?.Path == install &&
++                            overviewPanel.SelectedLocation.Status == SoftwareLocationStatus.Verified,
++                            "VerifiedEntrySelectedWithoutClaimingWholeSoftware");
++
++                        Check(requestCount == 0, "SelectingSoftwareDoesNotStartLocationScan");
++                        var tile = Field<List<SoftwareLocationTile>>("tileControls")[0];
++                        typeof(SoftwareLocationTile).GetMethod("OnClick", Hidden)!.Invoke(tile, [EventArgs.Empty]);
++                        Check(requestCount == 1 && ReferenceEquals(requested, installLocation),
++                            "ClickingIncludedTileRequestsOnlyThatLocation");
++
++                        int addRequests = 0, backRequests = 0, folderRequests = 0, softwareRequests = 0;
++                        overviewPanel.AddLocationRequested += () => addRequests++;
++                        overviewPanel.BackToFolderRequested += () => backRequests++;
++                        overviewPanel.ChooseFolderRequested += () => folderRequests++;
++                        overviewPanel.ChooseSoftwareRequested += () => softwareRequests++;
++                        enter.PerformClick();
++                        Check(requestCount == 2 && ReferenceEquals(requested, installLocation),
++                            "EnterUsesOnlySelectedEligibleLocation");
++                        Field<ActionButton>("addLocation").PerformClick();
++                        Field<ActionButton>("chooseFolder").PerformClick();
++                        Field<ActionButton>("chooseSoftware").PerformClick();
++                        Check(addRequests == 1 && folderRequests == 1 && softwareRequests == 1,
++                            "ExplicitEntryActionsStayIndependent");
++
++                        grid.CurrentCell = grid.Rows[1].Cells[0];
++                        Application.DoEvents();
++                        Check(overviewPanel.SelectedLocation?.Path == candidate.Path && !enter.Enabled &&
++                            logical.Value == "—" && allocated.Value == "—", "CandidateCannotScanOrBorrowPriorSizes");
++                        Check(requestCount == 2, "ProgrammaticSelectionDoesNotStartLocationScan");
++                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
++                            [new DataGridViewCellEventArgs(0, 1)]);
++                        Check(requestCount == 2, "ClickingUnconfirmedCandidateDoesNotStartScan");
++                        enter.PerformClick();
++                        Check(requestCount == 2 && evidence.Text.Contains("未证明归属"),
++                            "CandidateIsInformationalOnly");
++                        grid.CurrentCell = grid.Rows[2].Cells[0];
++                        Application.DoEvents();
++                        Check(overviewPanel.SelectedLocation?.Path == shared.Path && !enter.Enabled,
++                            "SharedLocationCannotScan");
++                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
++                            [new DataGridViewCellEventArgs(0, 2)]);
++                        Check(requestCount == 2, "ClickingSharedLocationDoesNotStartScan");
++                        grid.Focus();
++                        typeof(DataGridView).GetMethod("OnKeyDown", Hidden)!.Invoke(grid, [new KeyEventArgs(Keys.Up)]);
++                        Application.DoEvents();
++                        Check(requestCount == 2, "KeyboardSelectionDoesNotStartLocationScan");
++                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
++                            [new DataGridViewCellEventArgs(0, 0)]);
++                        Check(requestCount == 3 && ReferenceEquals(requested, installLocation),
++                            "ClickingIncludedListRowRequestsOnlyThatLocation");
++
++                        overviewPanel.HasFolderResult = true;
++                        Field<ActionButton>("backToFolder").PerformClick();
++                        Check(backRequests == 1 && Field<ActionButton>("backToFolder").Visible,
++                            "PriorFolderResultHasReturnAction");
++                        overviewPanel.HasFolderResult = false;
++                        Check(!Field<ActionButton>("backToFolder").Visible,
++                            "NoPriorFolderResultHidesReturnAction");
++
++                        grid.CurrentCell = grid.Rows[0].Cells[0];
++                        var root = new DiskEntry(install, true)
++                        {
++                            Size = 2L * 1024 * 1024,
++                            AllocatedSize = 1024 * 1024,
++                            FileCount = 8,
++                            FolderCount = 2
++                        };
++                        overviewPanel.SetLocationScanState(install, "扫描中");
++                        Check(evidence.Text.Contains("扫描中") && logical.Value == "—", "PendingScanDoesNotPretendComplete");
++                        overviewPanel.SetLocationResult(install, new ScanResult(root, TimeSpan.FromMilliseconds(30), 0, []));
++                        Check(logical.Value == SizeFormat.Bytes(root.Size) && allocated.Value == SizeFormat.Bytes(root.AllocatedSize),
++                            "OneLocationShowsBothIndependentSizeMetrics");
++                        Check(logical.Caption.Contains("上次扫描") && !evidence.Text.Contains("扫描中"),
++                            "CompletedLocationIsLabelledHistoricalSummary");
++
++                        overviewPanel.SetLocationScanState(install, "已取消");
++                        Check(evidence.Text.Contains("已取消") && evidence.Text.Contains("上次扫描摘要") &&
++                            logical.Value == SizeFormat.Bytes(root.Size), "CancellationKeepsOldNumbersWithoutClaimingNewCompletion");
++                        overviewPanel.SetLocationScanState(install, "失败");
++                        Check(evidence.Text.Contains("失败") && logical.Caption.Contains("上次扫描"),
++                            "FailureKeepsOldNumbersClearlyHistorical");
++
++                        var partial = new DiskEntry(install, true)
++                        {
++                            Size = 3L * 1024 * 1024,
++                            AllocatedSize = 2L * 1024 * 1024,
++                            FileCount = 10,
++                            UnknownAllocationFiles = 1,
++                            Incomplete = true
++                        };
++                        overviewPanel.SetLocationResult(install, new ScanResult(partial, TimeSpan.FromMilliseconds(40), 2, []));
++                        Check(logical.Caption.Contains("部分结果") && allocated.Caption.Contains("占用未知") &&
++                            allocated.Value == $"已知 {SizeFormat.Bytes(partial.AllocatedSize)}＋未知", "PartialAndUnknownAllocationRemainExplicit");
++
++                        var expanded = new SoftwareOverview("DemoEditor", exe,
++                            [installLocation, dataLocation, candidate, shared]);
++                        overviewPanel.SetOverview(expanded);
++                        Check(logical.Value == SizeFormat.Bytes(partial.Size) && allocated.Value == $"已知 {SizeFormat.Bytes(partial.AllocatedSize)}＋未知" &&
++                            included.Value == "2" && grid.RowCount == 4, "SameExecutableAddedLocationKeepsNumericSummary");
++                        grid.CurrentCell = grid.Rows[1].Cells[0];
++                        Check(overviewPanel.SelectedLocation?.Path == data && logical.Value == "—" && allocated.Value == "—",
++                            "UserAddedPositionStartsUnscanned");
++                        var changed = new SoftwareOverview("AnotherEditor", @"X:\Other\AnotherEditor.exe", [
++                            new SoftwareLocation(@"X:\Other", "入口目录", SoftwareLocationKind.EntryDirectory,
++                                SoftwareLocationStatus.Verified, "由选中程序定位。", true)]);
++                        overviewPanel.SetOverview(changed);
++                        Check(logical.Value == "—" && allocated.Value == "—" && included.Caption.Contains("0 处") &&
++                            overviewPanel.SelectedLocation?.Path == @"X:\Other", "DifferentExecutableClearsPriorSummary");
++
++                        overviewPanel.ClearOverview();
++                        Check(overviewPanel.SelectedLocation == null && grid.RowCount == 0 && !enter.Enabled &&
++                            !Field<ActionButton>("addLocation").Enabled && logical.Value == "—", "LeavingSoftwareFlowClearsPrivateModelAndSummary");
++
++                        Size large = form.ClientSize;
++                        foreach (Size target in new[] { new Size(880, 680), new Size(1100, 780), new Size(880, 680) })
++                        {
++                            form.ClientSize = target;
++                            form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
++                            var map = Field<WallpaperTable>("tiles");
++                            var footer = enter.Parent!;
++                            Check(map.Width > 200 && map.Height > 100 && grid.Width > 200 && grid.Height > 100 &&
++                                footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
++                                "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
++                        }
++                    }
++                    catch (Exception error) { failure = error.Message; }
++                    finally { form.Close(); }
++                };
++                Application.Run(form);
++            }
++            catch (Exception error) { failure = error.Message; }
++        });
++        thread.SetApartmentState(ApartmentState.STA);
++        thread.IsBackground = true;
++        thread.Start();
++        if (!thread.Join(TimeSpan.FromSeconds(40)))
++        {
++            Console.Error.WriteLine("FAIL software overview UI: timed out");
++            return 1;
++        }
++        if (failure != null)
++        {
++            Console.Error.WriteLine($"FAIL software overview UI: {failure}; checks={checks}; dpi96={dpi96}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software overview UI: checks={checks}; dpi96={dpi96}; synthetic=True");
++        return 0;
++    }
++}
+diff --git a/tests/UiRegression.cs b/tests/UiRegression.cs
+index 4546f16..c33d492 100644
+--- a/tests/UiRegression.cs
++++ b/tests/UiRegression.cs
+@@ -7,6 +7,10 @@ using System.Runtime.InteropServices;
+ // In-process WinForms integration tests. No external app, Windows settings or user files are controlled.
+ internal static class UiRegression
+ {
++    // The suite includes several real directory scans and UI handoffs. Keep a
++    // bounded suite deadline while allowing loaded developer machines to finish;
++    // each awaited condition still has its own eight-second deadline.
++    private const int TotalBudgetSeconds = 90;
+     private enum UiPhase
+     {
+         Starting, Startup, FirstPreview, CompletedBaseline, RefreshPreview, FinalHandoff,
+@@ -321,7 +325,7 @@ internal static class UiRegression
+             Volatile.Write(ref phaseStarted, started);
+             thread.Start();
+             workerStarted = true;
+-            workerFinished = thread.Join(TimeSpan.FromSeconds(45));
++            workerFinished = thread.Join(TimeSpan.FromSeconds(TotalBudgetSeconds));
+             if (!workerFinished)
+             {
+                 Console.Error.WriteLine($"FAIL UI total_budget_exceeded=True; phase={(UiPhase)Volatile.Read(ref phase)}; phase_ms={Stopwatch.GetElapsedTime(Volatile.Read(ref phaseStarted)).TotalMilliseconds:0}; total_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:0}");

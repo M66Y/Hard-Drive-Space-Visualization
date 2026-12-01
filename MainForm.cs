@@ -167,6 +167,7 @@ internal sealed partial class MainForm : Form
         DoubleBuffered = true;
         AllowDrop = true;
         BuildInterface();
+        ConfigureSoftwareEntry();
         activityPanel.ExpansionChanged += (_, _) =>
         {
             navigation.PerformLayout();
@@ -264,7 +265,12 @@ internal sealed partial class MainForm : Form
         previewTimer.Tick += async (_, _) => { if (liveSession != null && viewCancellation == null) await UpdatePreviewAsync(); };
         KeyDown += HandleKeys;
         DragEnter += (_, e) => { if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths && paths.Length == 1 && Directory.Exists(paths[0])) e.Effect = DragDropEffects.Copy; };
-        DragDrop += async (_, e) => { if (scanCancellation == null && e.Data?.GetData(DataFormats.FileDrop) is string[] paths && paths.Length == 1) await ScanFolder(paths[0]); };
+        DragDrop += async (_, e) =>
+        {
+            if (scanCancellation != null || discoveringSoftware || e.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length != 1) return;
+            ExitSoftwareAnalysis();
+            await ScanFolder(paths[0]);
+        };
         FormClosing += (_, _) => { scanCancellation?.Cancel(); viewCancellation?.Cancel(); filterChoicesCancellation?.Cancel(); activityMonitor?.Dispose(); activityDetails?.Close(); };
         backgroundSettings.Click += (_, _) => EditBackground();
         diagnosticsButton.Enabled = diagnostics != null;
@@ -535,6 +541,7 @@ internal sealed partial class MainForm : Form
         shell.Controls.Add(navigation, 0, 0);
         navigation.AttachActivity(activityPanel, () => activityPanel.Expanded);
         var main = Table(1, 8);
+        scanWorkspace = main;
         contentLayoutRoot = main;
         main.Padding = new Padding(28, 18, 28, 12);
         foreach (float height in new float[] { 50, 52, 80, 52 }) main.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
@@ -543,17 +550,23 @@ internal sealed partial class MainForm : Form
         main.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         footerShellRow = new RowStyle(SizeType.Absolute, 0);
         main.RowStyles.Add(footerShellRow);
-        shell.Controls.Add(main, 1, 0);
+        workspaceHost = new SoftwareWorkspaceHost { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        workspaceHost.Controls.Add(main);
+        softwarePanel.Dock = DockStyle.Fill;
+        softwarePanel.Visible = false;
+        workspaceHost.Controls.Add(softwarePanel);
+        shell.Controls.Add(workspaceHost, 1, 0);
         Controls.Add(shell);
 
-        var header = Table(5, 1);
+        var header = Table(6, 1);
         header.Padding = new Padding(0, 4, 0, 10);
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 118));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        choose.Margin = new Padding(0, 0, 8, 0); refresh.Margin = cancel.Margin = Padding.Empty;
+        choose.Margin = chooseSoftware.Margin = new Padding(0, 0, 8, 0); refresh.Margin = cancel.Margin = Padding.Empty;
         var refreshSlot = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0), BackColor = Color.Transparent };
         refreshSlot.Controls.Add(refresh); refreshSlot.Controls.Add(cancel);
         cancel.VisibleChanged += (_, _) =>
@@ -562,9 +575,10 @@ internal sealed partial class MainForm : Form
             refresh.Visible = !cancel.Visible;
             if (cancel.Visible) cancel.BringToFront();
         };
-        header.Controls.Add(choose, 0, 0); header.Controls.Add(refreshSlot, 1, 0);
+        header.Controls.Add(refreshSlot, 0, 0); header.Controls.Add(choose, 1, 0);
+        header.Controls.Add(chooseSoftware, 2, 0);
         backgroundSettings.Margin = new Padding(0, 0, 8, 0); diagnosticsButton.Margin = Padding.Empty;
-        header.Controls.Add(backgroundSettings, 2, 0); header.Controls.Add(diagnosticsButton, 3, 0);
+        header.Controls.Add(backgroundSettings, 3, 0); header.Controls.Add(diagnosticsButton, 4, 0);
         main.Controls.Add(header, 0, 0);
 
         var settings = Table(4, 1); settings.Padding = new Padding(0, 0, 0, 14);
@@ -585,15 +599,18 @@ internal sealed partial class MainForm : Form
         for (int i = 0; i < stats.Length; i++) { stats[i].Margin = new Padding(0, 0, i == 3 ? 0 : 8, 8); cards.Controls.Add(stats[i], i, 0); }
         main.Controls.Add(cards, 0, 2);
 
-        var toolbar = Table(4, 1);
+        var toolbar = Table(5, 1);
         toolbar.Padding = new Padding(0, 6, 0, 6);
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 116));
+        softwareBackColumn = new ColumnStyle(SizeType.Absolute, 0);
+        toolbar.ColumnStyles.Add(softwareBackColumn);
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
         toolbar.Controls.Add(up, 0, 0); toolbar.Controls.Add(home, 1, 0);
-        toolbar.Controls.Add(new InputFrame(pathBox) { Margin = new Padding(6, 2, 10, 3) }, 2, 0);
-        toolbar.Controls.Add(new InputFrame(search) { Margin = new Padding(0, 2, 0, 3) }, 3, 0);
+        toolbar.Controls.Add(softwareBack, 2, 0);
+        toolbar.Controls.Add(new InputFrame(pathBox) { Margin = new Padding(6, 2, 10, 3) }, 3, 0);
+        toolbar.Controls.Add(new InputFrame(search) { Margin = new Padding(0, 2, 0, 3) }, 4, 0);
         pathBox.Text = "未选择文件夹（支持拖入文件夹）";
         main.Controls.Add(toolbar, 0, 3);
 
@@ -875,15 +892,19 @@ internal sealed partial class MainForm : Form
 
     private async Task ChooseFolder()
     {
-        if (scanCancellation != null) return;
+        if (scanCancellation != null || discoveringSoftware) return;
         using var dialog = new FolderBrowserDialog { Description = "选择要分析的文件夹", UseDescriptionForTitle = true, ShowNewFolderButton = false };
         if (current != null) dialog.InitialDirectory = current.Path;
-        if (dialog.ShowDialog(this) == DialogResult.OK) await ScanFolder(dialog.SelectedPath);
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            ExitSoftwareAnalysis();
+            await ScanFolder(dialog.SelectedPath);
+        }
     }
 
     private async Task ScanFolder(string path)
     {
-        if (scanCancellation != null) return;
+        if (scanCancellation != null || discoveringSoftware) return;
         activityPath = path;
         RefreshDiskActivity();
         var previousDirectory = current;
@@ -910,7 +931,7 @@ internal sealed partial class MainForm : Form
         searchTimer.Stop();
         viewCancellation?.Cancel(); viewCancellation = null;
         previewTimer.Start();
-        choose.Enabled = refresh.Enabled = false;
+        choose.Enabled = chooseSoftware.Enabled = refresh.Enabled = false;
         strategyCombo.Enabled = metricCombo.Enabled = ntfsFast.Enabled = false;
         cancel.Visible = cancel.Enabled = true;
         progressBar.BeginScan();
@@ -988,6 +1009,7 @@ internal sealed partial class MainForm : Form
             }
             else completeRecovery = null;
             scan = result;
+            RecordSoftwareLocationResult(result);
             if (!isRefresh) { largestMinimum = 0; largestExtension = null; }
             displayingPreviousResult = false;
             current = restored ?? result.Root;
@@ -1021,6 +1043,7 @@ internal sealed partial class MainForm : Form
         }
         catch (OperationCanceledException)
         {
+            RecordSoftwareLocationInterrupted(path, "已取消");
             diagnostics?.Record(new() { Kind = DiagnosticKind.ScanCancelled, Scan = diagnosticScan, Mode = options.Mode, Milliseconds = diagnosticWatch.Elapsed.TotalMilliseconds });
             if (!IsDisposed)
             {
@@ -1031,6 +1054,7 @@ internal sealed partial class MainForm : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         {
+            RecordSoftwareLocationInterrupted(path, "失败");
             diagnostics?.Failure(DiagnosticKind.ScanFailed, ex, diagnosticScan);
             if (!IsDisposed)
             {
@@ -1049,7 +1073,7 @@ internal sealed partial class MainForm : Form
             RefreshDiskActivity();
             if (!IsDisposed)
             {
-                choose.Enabled = true; refresh.Enabled = scan != null; cancel.Visible = false;
+                choose.Enabled = chooseSoftware.Enabled = true; refresh.Enabled = scan != null; cancel.Visible = false;
                 strategyCombo.Enabled = metricCombo.Enabled = ntfsFast.Enabled = true;
                 refreshInfo.Cursor = scan != null ? Cursors.Hand : Cursors.Default;
                 map.Scanning = false; map.Invalidate();
@@ -1742,10 +1766,10 @@ internal sealed partial class MainForm : Form
     private async void HandleKeys(object? sender, KeyEventArgs e)
     {
         if (e.Control && e.KeyCode == Keys.O) { e.Handled = e.SuppressKeyPress = true; await ChooseFolder(); }
-        else if (e.KeyCode == Keys.F5) { e.Handled = true; if (e.Control) await ForceRefresh(); else if (scan != null) await ScanFolder(scan.Root.Path); }
-        else if (e.Alt && e.KeyCode == Keys.Up) { e.Handled = true; if (current?.Parent != null) OpenDirectory(current.Parent); }
-        else if (e.KeyCode == Keys.Escape) { search.Text = ""; }
-        else if (e.Control && e.KeyCode == Keys.F) { e.Handled = e.SuppressKeyPress = true; search.Focus(); search.SelectAll(); }
+        else if (e.KeyCode == Keys.F5) { e.Handled = true; if (!softwareOverviewActive) { if (e.Control) await ForceRefresh(); else if (scan != null) await ScanFolder(scan.Root.Path); } }
+        else if (e.Alt && e.KeyCode == Keys.Up) { e.Handled = true; if (!softwareOverviewActive && current?.Parent != null) OpenDirectory(current.Parent); }
+        else if (e.KeyCode == Keys.Escape) { if (!softwareOverviewActive) search.Text = ""; }
+        else if (e.Control && e.KeyCode == Keys.F) { e.Handled = e.SuppressKeyPress = true; if (!softwareOverviewActive) { search.Focus(); search.SelectAll(); } }
     }
 
     protected override void Dispose(bool disposing)
