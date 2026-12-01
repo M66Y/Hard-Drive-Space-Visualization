@@ -720,6 +720,10 @@ if (args.Contains("--memory-benchmark")) return MemoryBenchmark.Run();
 if (args.Contains("--readme-preview")) return ReadmePreview.Run(args.Last());
 if (args.Length > 0 && args[0] == "--stage-one-preview") return StageOnePreview.Run(args);
 if (args.Contains("--result-info-preview")) return ResultInformationRegression.Preview();
+if (args.Length == 1 && args[0] == "--ui-timeout-teardown-child")
+    return UiRegression.Run(timeoutTeardownProbe: true);
+if (args.Length == 1 && args[0] == "--ui-timeout-teardown-tests")
+    return UiTimeoutTeardownTests.Run();
 if (args.Contains("--ui-regression")) return UiRegression.Run(args.Contains("--dpi-96"));
 if (args.Contains("--ui-functional-tests")) return UiRegression.Run(args.Contains("--dpi-96"), includeRenderCache: false);
 if (args.Contains("--visual-surface-tests")) return VisualSurfaceRegression.Run(args.Contains("--dpi-96"));

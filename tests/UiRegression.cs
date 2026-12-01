@@ -20,12 +20,14 @@ internal static class UiRegression
     private readonly record struct UiTiming(UiPhase Phase, int Step, double ElapsedMilliseconds,
         double TotalMilliseconds, int Assertion, bool Passed);
 
-    public static int Run(bool virtualized96Dpi = false, bool includeRenderCache = true)
+    public static int Run(bool virtualized96Dpi = false, bool includeRenderCache = true,
+        bool timeoutTeardownProbe = false)
     {
         string root = Path.Combine(Path.GetTempPath(), "DiskAtlas-ui-regression-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "A-child"));
-        Exception? failure = null;
+        Exception? failure = null, teardownFailure = null;
         using var stop = new CancellationTokenSource();
+        using var probeReady = new ManualResetEventSlim();
         CancellationToken stopToken = stop.Token;
         Action? requestStop = null;
         bool workerStarted = false, workerFinished = false;
@@ -87,6 +89,15 @@ internal static class UiRegression
                 Application.SetCompatibleTextRenderingDefault(false);
                 using var gate = new ScanGate();
                 using var form = new MainForm(null) { ScanRunner = gate.Scan };
+                if (timeoutTeardownProbe)
+                {
+                    int closeAttempts = 0;
+                    form.FormClosing += (_, _) =>
+                    {
+                        if (Interlocked.Increment(ref closeAttempts) == 1)
+                            throw new InvalidOperationException("Synthetic UI teardown failure");
+                    };
+                }
                 T Field<T>(string name) => (T)typeof(MainForm).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(form)!;
                 object? Invoke(string name, params object[] args) => typeof(MainForm).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(form, args);
                 Task Scan() => (Task)Invoke("ScanFolder", root)!;
@@ -158,6 +169,11 @@ internal static class UiRegression
                 {
                     try
                     {
+                        if (timeoutTeardownProbe)
+                        {
+                            probeReady.Set();
+                            await Task.Delay(Timeout.InfiniteTimeSpan, stopToken);
+                        }
                         Phase(UiPhase.Startup);
                         Check(firstClientSize == form.ClientSize && firstLocation == form.Location,
                             "Window layout moved between Load and Shown");
@@ -313,7 +329,17 @@ internal static class UiRegression
                         Phase(UiPhase.Completed);
                     }
                     catch (Exception ex) { failure = ex; }
-                    finally { gate.Release.Set(); form.Close(); }
+                    finally
+                    {
+                        gate.Release.Set();
+                        try { form.Close(); }
+                        catch (Exception closeError)
+                        {
+                            teardownFailure = closeError;
+                            failure ??= closeError;
+                            Application.ExitThread();
+                        }
+                    }
                 };
                 Application.Run(form);
                 }
@@ -325,7 +351,9 @@ internal static class UiRegression
             Volatile.Write(ref phaseStarted, started);
             thread.Start();
             workerStarted = true;
-            workerFinished = thread.Join(TimeSpan.FromSeconds(TotalBudgetSeconds));
+            if (timeoutTeardownProbe) probeReady.Wait(TimeSpan.FromSeconds(10));
+            workerFinished = thread.Join(timeoutTeardownProbe
+                ? TimeSpan.FromMilliseconds(100) : TimeSpan.FromSeconds(TotalBudgetSeconds));
             if (!workerFinished)
             {
                 Console.Error.WriteLine($"FAIL UI total_budget_exceeded=True; phase={(UiPhase)Volatile.Read(ref phase)}; phase_ms={Stopwatch.GetElapsedTime(Volatile.Read(ref phaseStarted)).TotalMilliseconds:0}; total_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:0}");
@@ -335,6 +363,8 @@ internal static class UiRegression
                 // original budget remains a failure even if teardown succeeds.
                 workerFinished = thread.Join(TimeSpan.FromSeconds(10));
                 Console.Error.WriteLine($"STOP UI worker_finished={workerFinished}; fixture_cleanup_deferred={!workerFinished}");
+                if (timeoutTeardownProbe)
+                    Console.Error.WriteLine($"STOP UI teardown_error={teardownFailure?.GetType().Name ?? "None"}");
                 return 1;
             }
             if (failure != null) throw new Exception("UI regression failed", failure);
@@ -358,7 +388,11 @@ internal static class UiRegression
             FlushTimings();
             string prefix = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar + "DiskAtlas-ui-regression-";
             if (!Path.GetFullPath(root).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) throw new Exception("Unsafe UI regression cleanup path");
-            if (!workerStarted || workerFinished) Directory.Delete(root, true);
+            if (!workerStarted || workerFinished)
+            {
+                Directory.Delete(root, true);
+                if (timeoutTeardownProbe) Console.Error.WriteLine($"CLEANUP UI fixture_clean={!Directory.Exists(root)}");
+            }
             else Console.Error.WriteLine("CLEANUP UI fixture deferred=True; worker may still own its files");
         }
     }
