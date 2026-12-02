@@ -1,0 +1,63 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index e3d7161..b4909b6 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,11 +2,12 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前收尾C140，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
++- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前收尾C141，随后修正详细使用说明的过时指引，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
+ - C138已合并推送main `f2137b5`。同EXE/真实快捷方式重选保留补充位置，异EXE不继承；单次STA解析，原资格重核、摘要机制不变。新两档14、发现38、导航各29、多位置各22、完整UI两档通过，双Release0警告；正常版artifacts/c138-normal/AsukaLens.exe已实际打开。[C138记录](../../../../iterations/2026-12-02-138-software-reselection/README.md)。
+ - C139已合并推送main 243aebf：补充列表右键解除关联，不删文件；重新发现后发布，保留旧scan/query，root不可移除，右键不扫描。移除20/概览44/导航29/用途主窗34各两档、完整UI两档18.958/17.170秒通过，双Release0警告。实际系统选择框→补充→右键移除2变1、文件8192字节仍在、自动根菜单禁用已观察。正常版artifacts/c139-normal/AsukaLens.exe留开，无截图归档。
+ - C139补反例checks7失败：移除再加同path时未扫描却可拿旧tree做用途分析；已用既有HasScanSummary门禁修复，不加新缓存/状态。最终20两档已覆盖重新扫描才恢复、自动候选重新出现不归属、16名额释放、晚到取消发布。
+-- C140分支codex/scan-close-publication-c140，基线243aebf：旧反例closed-cancel第4项失败，已将取消/IO状态写入移入现有live UI块并统一Disposing；不加catch、不动timer/诊断。关闭33/用途主窗34各两档通过，完整UI两档21.014/18.812秒退出0，双Release0警告，独立审查无阻塞。正常artifacts/c140-normal/AsukaLens.exe已实际选择自建目录，1文件8KB显示正常。待归档提交。
++- C140已合并推送main 1d415d3，基线243aebf：旧反例closed-cancel第4项失败，已将取消/IO状态写入移入现有live UI块并统一Disposing；不加catch、不动timer/诊断。关闭33/用途主窗34各两档通过，完整UI两档21.014/18.812秒退出0，双Release0警告，独立审查无阻塞。正常artifacts/c140-normal/AsukaLens.exe已实际选择自建目录，1文件8KB显示正常。归档已提交。
++- C141真实键盘菜单Down→ShiftF10→Down→Enter已解除补充关联2变1；返回原大文件/sample/8KB结果保留。双语README同步，未改源码/重跑回归。C138/139本轮旧窗正常关闭，核无进程/无重解析后清9,216,040字节重复输出；当前保留c140-normal和小演示。新发现使用说明.txt仍有悬停/标题/扫描进度旧指引，及raw只读元信息表述过窄，下一项仅按代码修说明，不重启NTFS实测。
+ - 原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 与3份日期备份属于用户改动，不覆盖或提交。当前规则默认直接推进，阶段内不重复确认；不可恢复覆盖/关键缺失信息才问。
+ ## C137 当前实现与验收
+ 
+diff --git a/README.en.md b/README.en.md
+index 24bbb95..16b9e0f 100644
+--- a/README.en.md
++++ b/README.en.md
+@@ -65,6 +65,10 @@ Ordinary startup in the development build now uses the accepted **C57 compositio
+ 
+ To start from an application, choose **选择软件** (Choose software), select an EXE or shortcut, and review the location evidence. **添加位置** (Add location) accepts a directory you know is related to the app. Included locations remain “未扫描” (Not scanned) until you click a location tile or list row; the **进入此位置分析** button also starts its scan. Return to the overview for its two size figures. Unconfirmed and shared candidates are not scanned automatically. F5 on the overview cannot rescan a previously selected folder.
+ 
++Reselecting the same EXE, or a shortcut to it, retains user-added locations and still-valid scan summaries. A different EXE does not inherit them. **返回文件夹** (Return to folder) keeps the previous scan result, view and search.
++
++To detach a user-added location, right-click its row in the associated locations list, or select it and press **Shift+F10**, then choose **移除此补充位置（不删除文件）** (Remove this added location without deleting files). Actual files remain untouched; automatic entry directories and verified install locations cannot be removed. Re-added locations show “未扫描” (Not scanned) until you explicitly scan them again.
++
+ | Shortcut | Action |
+ | --- | --- |
+ | Ctrl+O / Ctrl+F | Choose folder / Search the current view |
+diff --git a/README.md b/README.md
+index 034f582..88978f8 100644
+--- a/README.md
++++ b/README.md
+@@ -65,6 +65,10 @@ SDK 和运行时从[微软官方下载页](https://dotnet.microsoft.com/en-us/do
+ 
+ 如果要从软件入手，点击 **选择软件** 并选择本地 EXE 或指向 EXE 的快捷方式；在概览核对位置依据，可用“添加位置”补充你已知的独立目录。已纳入位置初始大小显示“未扫描”；点击该位置的图块或列表行即可扫描，也可先选中后点击 **进入此位置分析**。完成后可返回概览查看该位置的两种大小。待确认和共享位置不会自动纳入扫描；软件概览中的 F5 不会误扫此前的文件夹。
+ 
++重新选择同一 EXE 或指向它的快捷方式，会保留补充位置及仍有效的扫描摘要；选择不同 EXE 不会继承。点击 **返回文件夹** 可继续查看原扫描结果，视图与搜索条件保留。
++
++要解除关联，在关联列表右键某个补充位置，或选中后按 **Shift+F10**，选择 **移除此补充位置（不删除文件）**。该操作不删除实际文件，自动入口与已核验安装位置不能移除；重新添加的位置显示“未扫描”，需再次主动扫描。
++
+ | 快捷键 | 操作 |
+ | --- | --- |
+ | Ctrl+O / Ctrl+F | 选择目录 / 搜索当前视图 |
+diff --git a/docs/project-status.md b/docs/project-status.md
+index a0ccfdb..5ab4012 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C141 补充位置键盘菜单与返回流程已实际验收（2026-12-02）
++
++C140正常程序的自建目录流程中，外部Down选中补充位置，Shift+F10打开菜单，Down/Enter解除关联；返回后原大文件视图、sample查询和8KB结果保留，没有追加扫描。中英文README已同步重选、移除与返回方法。未改产品代码、未重复构建回归；本轮C138/C139旧窗口已正常关闭，核实归属与无运行进程后删除两份重复输出，释放9,216,040字节，当前程序仍为`artifacts/c140-normal/AsukaLens.exe`。[C141记录](../iterations/2026-12-02-141-software-menu-desktop/README.md)
++
+ ## C140 关闭窗口后不再回写软件扫描状态（2026-12-02）
+ 
+ 取消与读取失败的概览状态更新已移入现有窗口存活检查，和成功、进度发布保持相同边界；诊断、取消源与会话收尾保留。旧版关闭后取消的受控反例第4项失败，修后关闭专项144/96 DPI各33项、用途主窗各34及完整UI两档通过，双Release零警告。专项覆盖关闭后取消、IOException、成功晚到及窗口未关闭的正常取消，确认不重建销毁控件、资源释放和迟到进度隔离；不外推真实磁盘I/O取消时长。

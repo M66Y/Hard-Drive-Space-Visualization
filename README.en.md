@@ -65,6 +65,10 @@ Ordinary startup in the development build now uses the accepted **C57 compositio
 
 To start from an application, choose **选择软件** (Choose software), select an EXE or shortcut, and review the location evidence. **添加位置** (Add location) accepts a directory you know is related to the app. Included locations remain “未扫描” (Not scanned) until you click a location tile or list row; the **进入此位置分析** button also starts its scan. Return to the overview for its two size figures. Unconfirmed and shared candidates are not scanned automatically. F5 on the overview cannot rescan a previously selected folder.
 
+Reselecting the same EXE, or a shortcut to it, retains user-added locations and still-valid scan summaries. A different EXE does not inherit them. **返回文件夹** (Return to folder) keeps the previous scan result, view and search.
+
+To detach a user-added location, right-click its row in the associated locations list, or select it and press **Shift+F10**, then choose **移除此补充位置（不删除文件）** (Remove this added location without deleting files). Actual files remain untouched; automatic entry directories and verified install locations cannot be removed. Re-added locations show “未扫描” (Not scanned) until you explicitly scan them again.
+
 | Shortcut | Action |
 | --- | --- |
 | Ctrl+O / Ctrl+F | Choose folder / Search the current view |
