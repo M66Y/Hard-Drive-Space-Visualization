@@ -64,6 +64,12 @@ internal static class SoftwareDataReviewDialogTests
                             Check(dialog.grid.RowCount == 0 && dialog.SelectedEntry == null && !dialog.browse.Enabled &&
                                 !dialog.details.Enabled && !dialog.reveal.Enabled,
                                 "FullyCoveredRootHasNoUnknownFilterRowsOrActions");
+                            Check(dialog.detail.Text.Length == 0 && string.IsNullOrEmpty(dialog.detail.AccessibleDescription),
+                                "EmptyCategoryClearsVisibleAndAccessibleEvidence");
+                            dialog.filters.Single(filter => filter.Category == SoftwareDataCategory.UserData).Button.PerformClick();
+                            Check(dialog.detail.Text.Contains("whole-root v1") &&
+                                dialog.detail.AccessibleDescription == dialog.detail.Text,
+                                "ReturningToPopulatedCategoryRestoresCurrentAccessibleEvidence");
                             dialog.Close();
                         }
 

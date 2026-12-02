@@ -210,6 +210,7 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
         {
             detailTitle.Text = "此分类没有命中项";
             detail.Text = "";
+            detail.AccessibleDescription = "";
             return;
         }
         SoftwareDataFinding finding = row.Finding;

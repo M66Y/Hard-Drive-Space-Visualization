@@ -3,11 +3,11 @@
 ## 当前基线与范围（2026-12-02）
 
 - 用户本轮要求连续1小时，13:46:04–14:46:04 UTC（本地21:46:04–22:46:04）。阶段内不重复请示；保持布局/背景/动效，不发布，没有新个人目录、VHD/VSS/raw、提权或系统设置许可。
-- 起点main/origin为2e31c39；当前分支codex/software-recovery-scope-c144。C144/C145已修正并通过同一最终代码树的必要验收，正在归档提交；新正常程序artifacts/c145-normal/AsukaLens.exe实际打开，选择自建EXE→未扫描→主动扫描1文件312KB→返回双312KB摘要。旧C140仍保留。
+- 起点main/origin为2e31c39；C144/C145已合并推送main a8e763a，通过同一最终代码树的必要验收；新正常程序artifacts/c145-normal/AsukaLens.exe实际打开，选择自建EXE→未扫描→主动扫描1文件312KB→返回双312KB摘要。旧C140仍保留。
 - C144：旧恢复无条件记录会绕过移除重添后的未扫描约束，反例第4项失败。只用既有HasScanSummary限制恢复摘要，不加身份字段/缓存；恢复旧树/查询/口径不变，新扫描恢复资格。新专项144/96各12项通过，独立审查无必修项。[记录](../../../../iterations/2026-12-02-144-software-recovery-association/README.md)。
 - C145：IsBroadRoot补公共桌面和公共文档两个枚举，专用子目录不排除。旧公共桌面断言失败，修后发现46通过，仅查询已知路径字符串/合成分类，不读公共目录内容。[记录](../../../../iterations/2026-12-02-145-common-location-roots/README.md)。
 - C144/C145合并验收：双Release0警告0错误；移除20、用途主窗34、导航34、多位置22各两档；完整UI两档17.395/15.027秒退出0。首次测试构建漏既定TargetPlatformDisplayName属性失败，按文档命令修正；不改系统设置。不要重复已通过检查。
-- 下一项具体问题：用途分析ShowRow(null)清画面未清AccessibleDescription，读屏可能保留上一行依据；C146先补反例，尚未修生产。APP02仍独立候选，普通版不默认启用。
+- C146已修空分类AccessibleDescription残留：旧第12项失败，补一行清空；对话框144/96各28项、双Release0警告。正在归档；专用bin候选已打开，实际键盘检查因桌面输入冲突停止，不能宣称Esc/Tab或读屏播报通过。APP02仍独立候选，普通版不默认启用。[记录](../../../../iterations/2026-12-02-146-review-accessible-details/README.md)。
 - 用户原有AGENTS.md、docs/development-plan.md、docs/ui-design-roadmap.md与三个日期备份不覆盖、不提交；计划顶部陈旧不能顺手改用户文档。本轮只暂存明确自有文件。
 
 ## 上一小时交付索引
