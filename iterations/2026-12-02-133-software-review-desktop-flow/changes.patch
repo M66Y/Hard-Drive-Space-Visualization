@@ -1,0 +1,67 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index f0e1c5bf84f77bc4daadb9543d24b7a8845a6e07..6c6c25b210f4eba1657c5efa6f0e4b2db54e8a74 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,14 +2,19 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- 本轮从 `ebe5b8e` 接续；C130 `0907a0e`、C131/C132 `9a70366` 和补丁修正 `d9ed734` 已快进合并并推送 main。当前普通程序保留原入口，单位置用途分析只由专用候选apphost启用。
+-- 用户本轮要求连续推进2小时（14:30–16:30，中国时间）：先澄清外部键盘，再接线单位置用途分析并验证。正常界面背景/动效保持，不打包发布。本轮后续已单独获准UU入口版本及指定Roaming顶层元数据只读核对；未读正文。没有本轮VHD/VSS、原始页或系统设置改动许可。
++- 本轮从 main `0538f1e` 接续；C130–C132已推送，C131代码仍为当前候选。C133–C134只补实际操作与公开证据，提交/推送结果以Git为准。
++- 本轮用户要求继续后续任务：补当前候选最终实际流程及UU新增公开资料。保持布局/背景/动效、默认入口隐藏，不打包发布；上轮2小时和个人元数据许可已结束，本轮没有个人目录、VHD/VSS、原始页或系统设置改动许可。
+ - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
+ - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+ 
++## C133–C134 当前接续结果
++
++- C133真实候选已补最终窗口/空分类/未知数字。大文件搜索sample→概览→用途窗关闭→返回后原视图、查询和根均保留；定位实际打开Explorer父目录并蓝选正确自建根。测试Explorer已关闭，候选运行；截图含悬浮工具，未归档。没有新源码反例，不重复构建/34项专项。owner定向Escape未关闭modal，只判按钮关闭通过，不推成产品键盘故障。[记录](../../../../iterations/2026-12-02-133-software-review-desktop-flow/README.md)。
++- C134读新增官方下载/版本JSON/帮助索引和内链，仍无当前版本、精确位置与用途对应依据。公开版本不是本机版本；真实UU规则空，不反复催用户找缺失旧菜单。无新证据不重搜相同页面，不沿用个人目录许可。[记录](../../../../iterations/2026-12-02-134-uu-current-public-evidence/README.md)。
++- 默认采纳和用户体验认可仍未完成；当前可主动扫描/查看未知/定位，不等于识别UU缓存。下一步规则开发需新增精确位置与用途依据，不凭名称猜测。
+ ## C127：测试专用的数据用途分析
+ 
+-C131：单位置分析已接入独立候选，专用apphost `AsukaLens.SoftwareReviewCandidate.exe` 启用，默认普通程序隐藏。模型41、会话26、对话框两档各26、主窗两档各34通过；双Release零警告、像素4DPI8例零差异，完整UI最终两档退出0，默认路径各83/背景各7组通过。复现并修摘要恢复、零未知行、模态借图、纯黑背景可读性及worker完成/UI未更新时取消误开任务；离开概览也覆盖worker完成/UI尚未发布时点。实际自建EXE→单位置扫描→用途分析→进入目录已走通；最后文字/暗背景修改后未做人眼终验，用户按Esc停止桌面控制后未继续。最终用户接受与默认启用仍待定，不把规则为空的整根未知称作缓存识别完成。[C131记录](../../../../iterations/2026-12-02-131-software-review-integration/README.md)。
++C131：单位置分析已接入独立候选，专用apphost `AsukaLens.SoftwareReviewCandidate.exe` 启用，默认普通程序隐藏。模型41、会话26、对话框两档各26、主窗两档各34通过；双Release零警告、像素4DPI8例零差异，完整UI最终两档退出0，默认路径各83/背景各7组通过。复现并修摘要恢复、零未知行、模态借图、纯黑背景可读性及worker完成/UI未更新时取消误开任务；离开概览也覆盖worker完成/UI尚未发布时点。实际自建EXE→单位置扫描→用途分析→进入目录已走通；C131结束时最后文字/暗背景修正未实际查看，因用户Esc停止；C133已补实际操作证据。最终用户接受与默认启用仍待定，不把规则为空的整根未知称作缓存识别完成。[C131记录](../../../../iterations/2026-12-02-131-software-review-integration/README.md)。
+ 
+ C132：首个真实目标UU加速器。官方日志指南与当前菜单不符、下载位置不等于缓存；授权的顶层元数据及入口版本已成功只读核对，未读正文，原始清单/路径/数字不入库。证据不足，不写猜测规则、不清理。下一步先补当前客户端精确位置与用途来源。[UU方案](../../../../docs/uu-data-review-plan.md)与[C132记录](../../../../iterations/2026-12-02-132-uu-evidence-review/README.md)。本轮不打包发布，用户原有3文件及备份保留。
+ 具体方案见 [APP-02只读设计](../../../../docs/software-cache-review-plan.md)。模型41项纯内存检查已过，含一万节点有限输出、数字守恒、冲突换序、64/65预算及代际/规则版本失效；产品身份仅合成给定，不读取真实软件配置或接入产品。[C127记录](../../../../iterations/2026-12-02-127-software-data-review-model/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 45ad45b86f26beb2390b278cb1eb6a758b7a4d77..8ecb5364de769b3a6eff9e09f4aa9704fbdc4e39 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-02 C134：新增官网公开版本/帮助索引仍没有精确位置和用途的版本对应证据，因此不启用UU猜测规则，不把下载/日志或同名目录当缓存；不再让用户找已证实缺失的旧菜单。候选实际流程已在C133补齐，但默认采纳与用户体验认可分开。规则开发等新增可核证据，不扩大个人目录读取或重复相同搜索。见 [C134](../../../../iterations/2026-12-02-134-uu-current-public-evidence/README.md)。
++
+ - 2026-12-01 C117：软件入口不能仅凭 Windows Known Folder 识别公共下载目录。末段精确为“下载”或“Downloads”的自定义目录一律不作为单款软件的入口扫描根，其独立子目录继续可用；理由是自定义位置可能与系统记录不同，误把混合目录算成一个软件比要求用户选择专用目录更严重。任意其他命名的混合目录仍无法凭名称自动判定，C116 的手工错误文案测试不能替代生产 `Discover`；本轮补生产自建夹具。见 [C117 记录](../../../../iterations/2026-12-01-117-custom-download-entry/README.md)。
+ 
+ - 2026-12-01 C115：软件占用入口先以所选 EXE／快捷方式为锚，只列有依据的安装/入口位置和用户明确补充的独立目录；名称相似、共享、重叠及广域根不自动归属。首次进入概览不扫盘，只有点击可分析位置才运行现有单根扫描。这样用户能先核对范围，避免选软件时悄悄扫描多个位置；概览仅保留逐位置数字，避免硬链接跨根重复相加。缓存清理、商店应用与广泛自动关联另行设计，当前不宣称完整软件占用。见 [C115 记录](../../../../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 46a8a1ec749482940bed25c712b9f8187c979e2a..c78894ed446b7451cfcacc7b4f3673a7353dd13c 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C133–C134 候选实际操作补齐，UU 规则继续未知（2026-12-02）
++
++当前C131候选已实际走通自建EXE→单位置扫描→数据用途窗口；空分类动作禁用、未知行双口径与摘要一致。关闭窗口后大文件视图、搜索条件和扫描根保留；“定位文件”实际打开父目录并选中正确的演示根。未发现新的源码反例，普通入口仍隐藏，用户体验认可尚待反馈。[C133记录](../iterations/2026-12-02-133-software-review-desktop-flow/README.md)
++
++现行官网的版本数据、新帮助索引及新增内链仍不足以绑定UU当前数据位置和用途，未加真实规则。本轮只补公开研究，没有读取本机UU目录或沿用上轮个人元数据许可。[C134记录](../iterations/2026-12-02-134-uu-current-public-evidence/README.md)
++
+ ## C132 UU 首轮证据核验完成，未启用规则（2026-12-02）
+ 
+ 用户指定首款软件为UU加速器。获准的版本/顶层元数据只读核对已完成，未读正文；当前自助修复菜单缺少官方指南的日志入口，下载位置也不是缓存证据。现有资料不足以写精确用途规则，候选继续保留未知；没有新增扫描个人目录或删除能力。后续先补当前客户端对应的位置及用途来源。[专项方案](uu-data-review-plan.md) · [C132记录](../iterations/2026-12-02-132-uu-evidence-review/README.md)
+diff --git a/docs/software-data-review.md b/docs/software-data-review.md
+index d56b60ed89ced04d48b05710498736bb09f8e292..090026cce8317a7dd95863fdea5f2374b85a7fdf 100644
+--- a/docs/software-data-review.md
++++ b/docs/software-data-review.md
+@@ -22,6 +22,6 @@
+ 
+ 模型41项、请求会话26项；对话框在144/96 DPI各26项，主窗各34项。使用自建目录和内存数据，覆盖真实扫描接线、取消/过期、恢复旧结果、背景生命周期、暗背景可读性和操作回跳。完整 UI 两档、默认路径、背景和像素映射检查见[C131记录](../iterations/2026-12-02-131-software-review-integration/README.md)。
+ 
+-实际桌面已走通“选择自建 EXE→扫描单位置→用途分析→进入目录”。其后文字与暗背景修正通过自动检查；用户按 Esc 停止桌面控制后没有继续接管，最终版本的用户体验验收仍待进行。
++实际桌面已走通“选择自建 EXE→扫描单位置→用途分析→进入目录”。C131结束时，最后文字及暗背景修正后尚未实际查看；C133已在当前候选补齐最终窗口、空分类禁用动作、未知数字、关闭后保留大文件视图与搜索，以及真实资源管理器定位。没有发现需修改源码的新反例；这份本机操作证据不代替用户体验认可，普通入口仍未默认启用。[C133验收记录](../iterations/2026-12-02-133-software-review-desktop-flow/README.md)
+ 
+ 首个真实规则目标是 UU 加速器；[证据与后续边界](uu-data-review-plan.md)单独维护，不能把资料核对写成缓存识别已完成。

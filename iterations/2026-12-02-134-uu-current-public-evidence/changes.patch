@@ -1,0 +1,16 @@
+diff --git a/docs/uu-data-review-plan.md b/docs/uu-data-review-plan.md
+index 6c83559e1d509328af631d6ced9d9cc4d6cde7cc..7204c2c1c3c554e4bcc1666acf90825e2541effa 100644
+--- a/docs/uu-data-review-plan.md
++++ b/docs/uu-data-review-plan.md
+@@ -39,3 +39,11 @@ AsukaLens 的 C131 单位置用途分析仅在专用候选程序 `AsukaLens.Soft
+ - 用真实候选展示依据及定位闭环，再决定规则是否纳入；不开发删除、不打包发布。
+ 
+ 本轮记录见 [C132](../iterations/2026-12-02-132-uu-evidence-review/README.md)。
++
++## C134：现行公开资料补查（2026-12-02）
++
++另查[官方下载页](https://uu.163.com/download/)及其引用的[公开版本信息](https://uu.163.com/json/download_info.json)，当时PC字段显示6.25.2。这是官网发行信息，不是本机安装版本，也没有日志或缓存位置说明。
++
++新帮助入口[加速相关](https://uu.163.com/help/acc/)与[产品相关](https://uu.163.com/help/product/)所引用的公开索引分别列出6项与12项内容，未给出版本绑定的缓存/日志位置。另读[网吧版指南](https://uu.163.com/help/uu-internet-cafe-guide.html)、[登录问题](https://uu.163.com/help/fix-uu-login-issues.html)、[进程模式问题](https://uu.163.com/help/fix-uu-process-mode-not-working.html)，可提取内容仍未补足精确位置及用途依据。这里的结论只覆盖本次查到的资料，不能断言所有官方资料都没有说明。
++
++因此不根据公开版本号或文件名启用规则，也不再要求用户反复寻找截图里缺失的旧菜单。下一次规则开发需要新增的当前客户端位置/用途证据；没有新证据时保留现有未知分析和主动定位能力，不重复本轮搜索或扩大本机读取。公开补查没有访问个人目录、读取配置正文、下载安装器或重新核对本机版本。[C134记录](../iterations/2026-12-02-134-uu-current-public-evidence/README.md)
