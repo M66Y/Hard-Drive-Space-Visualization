@@ -1,0 +1,378 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 6c6c25b210f4eba1657c5efa6f0e4b2db54e8a74..d09055637f96980e975b69133f06da396c095ec9 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,11 +2,18 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- 本轮从 main `0538f1e` 接续；C130–C132已推送，C131代码仍为当前候选。C133–C134只补实际操作与公开证据，提交/推送结果以Git为准。
+-- 本轮用户要求继续后续任务：补当前候选最终实际流程及UU新增公开资料。保持布局/背景/动效、默认入口隐藏，不打包发布；上轮2小时和个人元数据许可已结束，本轮没有个人目录、VHD/VSS、原始页或系统设置改动许可。
++- 本轮从 main `f6bf8b8` 接续，C133–C134已推送；C135在codex/software-discovery-navigation-c135修复位置识别迟到导航，提交合并以Git实查为准。
++- 本轮用户继续后续任务，选定修复已复现的异步导航缺陷；保持布局/背景/动效，普通用途分析入口仍隐藏，不打包发布。没有个人目录、VHD/VSS、原始页或系统设置改动许可。
+ - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
+ - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+ 
++## C135 当前实现与验收
++
++- 软件位置识别期间点返回文件夹，旧逻辑晚到成功会重开概览、已知错误会迟到弹框；旧受控反例第4项失败，worker退出且夹具清理。
++- Discover开始捕获代际，ShowScanWorkspace使在途代际失效；修改旧软件/位置之前及错误提示前检查。finally保持原busy释放，默认runner仍原STA读取，最多一个任务；不声称中断COM/I/O，不加新CTS/缓存/开关。
++- 修后新专项两档各16、原入口两档各15通过；应用/测试Release零警告，完整UI两档退出0，约20.9/17.7秒。扫描用自建真实目录，发现完成点用TCS，不外推私盘/COM取消。
++- 正常版已实际打开：artifacts/c135-normal/AsukaLens.exe。旧C131候选仍最小化运行，未强杀/重复恢复；标准bin未替换。保留独立输出及自建小演示，没打包。C131默认采纳/用户认可仍待定；UU规则仍空。
++- [C135证据](../../../../iterations/2026-12-02-135-software-discovery-navigation/README.md)。原有用户3文件与备份继续不覆盖、不提交。
+ ## C133–C134 当前接续结果
+ 
+ - C133真实候选已补最终窗口/空分类/未知数字。大文件搜索sample→概览→用途窗关闭→返回后原视图、查询和根均保留；定位实际打开Explorer父目录并蓝选正确自建根。测试Explorer已关闭，候选运行；截图含悬浮工具，未归档。没有新源码反例，不重复构建/34项专项。owner定向Escape未关闭modal，只判按钮关闭通过，不推成产品键盘故障。[记录](../../../../iterations/2026-12-02-133-software-review-desktop-flow/README.md)。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 8ecb5364de769b3a6eff9e09f4aa9704fbdc4e39..82bcc3c68b081a9182ab1d16faab2ce1fcd1eb25 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-02 C135：用户在位置识别期间返回文件夹，应使该次识别的成功结果及已知错误提示失效，不能稍后把用户带回概览。使用请求代际并在任何状态写入前检查，保留STA读取自然结束和单任务限制；不把丢弃UI结果写成已取消底层I/O。旧第4项失败后修正，两档各16项通过。见 [C135](../../../../iterations/2026-12-02-135-software-discovery-navigation/README.md)。
++
+ - 2026-12-02 C134：新增官网公开版本/帮助索引仍没有精确位置和用途的版本对应证据，因此不启用UU猜测规则，不把下载/日志或同名目录当缓存；不再让用户找已证实缺失的旧菜单。候选实际流程已在C133补齐，但默认采纳与用户体验认可分开。规则开发等新增可核证据，不扩大个人目录读取或重复相同搜索。见 [C134](../../../../iterations/2026-12-02-134-uu-current-public-evidence/README.md)。
+ 
+ - 2026-12-01 C117：软件入口不能仅凭 Windows Known Folder 识别公共下载目录。末段精确为“下载”或“Downloads”的自定义目录一律不作为单款软件的入口扫描根，其独立子目录继续可用；理由是自定义位置可能与系统记录不同，误把混合目录算成一个软件比要求用户选择专用目录更严重。任意其他命名的混合目录仍无法凭名称自动判定，C116 的手工错误文案测试不能替代生产 `Discover`；本轮补生产自建夹具。见 [C117 记录](../../../../iterations/2026-12-01-117-custom-download-entry/README.md)。
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index ace443fd3cecd63ae6ec16dcdf2f21d71ae3c698..9eab7535312f17effaa59c77f7b40a09ac5945bd 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -16,6 +16,9 @@ internal sealed partial class MainForm
+     private ColumnStyle? softwareBackColumn;
+     private SoftwareOverview? selectedSoftware;
+     private bool softwareOverviewActive, discoveringSoftware;
++    private long softwareDiscoveryGeneration;
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    internal Func<string, IReadOnlyList<string>, Task<SoftwareOverview>> SoftwareDiscoveryRunner { get; init; } = DiscoverSoftwareOnSta;
+     private readonly bool softwareReviewEnabled;
+     private readonly SoftwareDataReviewSession softwareReviewSession;
+     private SoftwareDataReviewDialog? softwareReviewDialog;
+@@ -78,14 +81,15 @@ internal sealed partial class MainForm
+         if (discoveringSoftware || scanCancellation != null) return;
+         InvalidateSoftwareReview();
+         discoveringSoftware = true;
++        long generation = ++softwareDiscoveryGeneration;
+         UpdateSoftwareReviewAvailability();
+         chooseSoftware.Enabled = false;
+         try
+         {
+             // Shell shortcut COM objects need an STA apartment. Registry and file
+             // queries also stay off the UI thread while the prior result remains usable.
+-            SoftwareOverview overview = await DiscoverSoftwareOnSta(selection, userLocations);
+-            if (IsDisposed || Disposing) return;
++            SoftwareOverview overview = await SoftwareDiscoveryRunner(selection, userLocations);
++            if (IsDisposed || Disposing || generation != softwareDiscoveryGeneration) return;
+             softwareUserLocations.Clear();
+             softwareUserLocations.AddRange(userLocations);
+             selectedSoftware = overview;
+@@ -95,7 +99,7 @@ internal sealed partial class MainForm
+         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or
+             NotSupportedException or InvalidOperationException or COMException or SecurityException or Win32Exception)
+         {
+-            if (!IsDisposed && !Disposing)
++            if (!IsDisposed && !Disposing && generation == softwareDiscoveryGeneration)
+                 MessageBox.Show(this, SoftwareDiscoveryErrorText(error),
+                     "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
+         }
+@@ -197,6 +201,9 @@ internal sealed partial class MainForm
+     private void ShowScanWorkspace()
+     {
+         if (workspaceHost == null || scanWorkspace == null) return;
++        // Returning to the existing folder abandons a pending discovery. Its
++        // STA read still finishes, but cannot reopen the overview or show a late error.
++        if (discoveringSoftware) softwareDiscoveryGeneration++;
+         if (softwareOverviewActive || softwareReviewSession.IsBusy) InvalidateSoftwareReview();
+         softwareOverviewActive = false;
+         softwarePanel.Visible = false;
+diff --git a/docs/project-status.md b/docs/project-status.md
+index c78894ed446b7451cfcacc7b4f3673a7353dd13c..8ae9a79a6be718d81f76de0ab73e0e814b38cf93 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C135 返回文件夹后不再被迟到识别结果拉回（2026-12-02）
++
++修复位置识别期间点击“返回文件夹”后，后台结果又切回软件概览的问题。成功结果和已知错误提示都受请求代际约束，旧软件、补充位置、扫描根、视图及搜索保留；后台STA读取自然结束，仍最多一个任务。旧代码新反例第4项失败；修正后144/96 DPI各16项、原软件入口各15项及完整UI两档通过，双Release构建零警告。独立正常版已实际启动，路径为`artifacts/c135-normal/AsukaLens.exe`；旧候选保留运行，普通用途分析入口仍未默认启用，未打包发布。[C135记录](../iterations/2026-12-02-135-software-discovery-navigation/README.md)
++
+ ## C133–C134 候选实际操作补齐，UU 规则继续未知（2026-12-02）
+ 
+ 当前C131候选已实际走通自建EXE→单位置扫描→数据用途窗口；空分类动作禁用、未知行双口径与摘要一致。关闭窗口后大文件视图、搜索条件和扫描根保留；“定位文件”实际打开父目录并选中正确的演示根。未发现新的源码反例，普通入口仍隐藏，用户体验认可尚待反馈。[C133记录](../iterations/2026-12-02-133-software-review-desktop-flow/README.md)
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index fd01c4dba7ab418eff7f1cdd4d339b646994d669..481ad45161108c31ce469debcf0807d5c02b14d8 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -13,6 +13,8 @@
+ 
+ 添加位置或改从同一程序的快捷方式进入后，已有位置的数字摘要会保留。返回该位置的扫描结果并刷新，概览同步更新这一位置；其他尚未重新扫描的位置继续显示“上次扫描”的摘要。重复添加同一路径不会生成第二行。
+ 
++位置识别尚未完成时，可以点击“返回文件夹”继续查看已有结果。返回后保留原目录、视图和搜索条件；旧识别稍后完成或失败，都不会再把界面切回概览或弹出迟到提示。后台读取仍会自然收尾，期间不会并发启动第二次识别；收尾后可以重新选择软件。[C135验证记录](../iterations/2026-12-02-135-software-discovery-navigation/README.md)
++
+ ## 怎样理解位置状态
+ 
+ | 状态 | 说明 | 是否可直接进入分析 |
+diff --git a/docs/testing.md b/docs/testing.md
+index 9f190522d66ebcb2818778eb999494a1e511a5a5..9de588c73125703799643bf81f94fdfffa3e711d 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,18 @@
+ # 开发验证与可选基准
+ 
++## C135 软件位置识别的导航隔离
++
++构建应用与测试项目 Release 后执行：
++
++```powershell
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests --dpi-96
++```
++
++每档16项。测试使用自建EXE和目录，扫描走原扫描器；只有位置识别任务由可控完成点替换，避免依赖真实I/O延时。旧代码在第4项复现“返回文件夹后迟到结果重新打开概览”；修正后核成功/已知错误丢弃、原软件与补充位置不被改写、目录/视图/搜索保留、忙状态释放、重试成功、最多一个识别在途及Disposed后无回写。所有可控来源结束后清理夹具，不读取个人安装目录。
++
++修改识别发布或返回路径时，加跑`--software-entry-mainform-tests`两档与完整`--ui-regression`两档；不把受控完成点当作真实磁盘或COM取消证据。原STA查询、错误种类及正常错误提示不变，返回仅让在途结果失效。[C135证据](../iterations/2026-12-02-135-software-discovery-navigation/README.md)
++
+ ## C131 单位置用途分析候选
+ 
+ 先构建应用与测试项目 Release，再运行以下专项。均只使用内存数据或自建目录，不扫描个人软件目录。
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 59474affa57f73158cadf3e65c75cbd9b096ee75..59c9cae73ff593c59b30df8c33813d3455a62517 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -13,6 +13,9 @@ if (args.Length is 1 or 2 && args[0] == "--software-data-review-dialog-tests" &&
+ if (args.Length is 1 or 2 && args[0] == "--software-data-review-mainform-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareDataReviewMainFormTests.Run(args.Contains("--dpi-96"));
++if (args.Length is 1 or 2 && args[0] == "--software-discovery-navigation-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return SoftwareDiscoveryNavigationTests.Run(args.Contains("--dpi-96"));
+ if (args.Length == 1 && args[0] == "--software-data-review-preview")
+     return SoftwareDataReviewPreview.Run();
+ if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")
+diff --git a/tests/SoftwareDiscoveryNavigationTests.cs b/tests/SoftwareDiscoveryNavigationTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..064fd509ac5d7e9b1e292f799af05f115fce18a5
+--- /dev/null
++++ b/tests/SoftwareDiscoveryNavigationTests.cs
+@@ -0,0 +1,220 @@
++using System.Reflection;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++internal static class SoftwareDiscoveryNavigationTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    internal static int Run(bool dpi96)
++    {
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-discovery-navigation-" + Guid.NewGuid().ToString("N"));
++        string oldApp = Path.Combine(fixture, "old-app"), oldData = Path.Combine(fixture, "old-data");
++        string newApp = Path.Combine(fixture, "new-app"), newData = Path.Combine(fixture, "new-data");
++        foreach (string directory in new[] { oldApp, oldData, newApp, newData }) Directory.CreateDirectory(directory);
++        string oldExe = Path.Combine(oldApp, "AsukaLensOldFixture.exe");
++        string newExe = Path.Combine(newApp, "AsukaLensNewFixture.exe");
++        File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), oldExe);
++        File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), newExe);
++        File.WriteAllBytes(Path.Combine(oldApp, "sample.bin"), new byte[4096]);
++        File.WriteAllBytes(Path.Combine(oldData, "sample.bin"), new byte[8192]);
++        var oldLocation = Location(oldApp, SoftwareLocationKind.EntryDirectory);
++        var oldOverview = new SoftwareOverview("Old fixture", oldExe, [oldLocation, Location(oldData, SoftwareLocationKind.UserAdded)]);
++        var newOverview = new SoftwareOverview("New fixture", newExe,
++            [Location(newApp, SoftwareLocationKind.EntryDirectory), Location(newData, SoftwareLocationKind.UserAdded)]);
++        int checks = 0;
++        string? failure = null;
++        var worker = new Thread(() =>
++        {
++            MainForm? form = null;
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                using var host = new Form { ShowInTaskbar = false, Opacity = 0, Size = new Size(1, 1) };
++                host.Shown += async (_, _) =>
++                {
++                    var pending = new List<Pending>();
++                    Task? activeDiscovery = null;
++                    try
++                    {
++                        int calls = 0;
++                        form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false,
++                            softwareReviewCandidate: true)
++                        {
++                            ShowInTaskbar = false,
++                            SoftwareDiscoveryRunner = (selection, locations) =>
++                            {
++                                calls++;
++                                if (calls == 1) return Task.FromResult(oldOverview);
++                                var request = new Pending(selection, locations.ToArray());
++                                pending.Add(request);
++                                return request.Completion.Task;
++                            }
++                        };
++                        form.Show(host);
++                        await Call(form, "DiscoverSoftware", oldExe, new[] { oldData });
++                        await Call(form, "AnalyzeSoftwareLocation", oldLocation);
++                        var scan = Field<ScanResult>(form, "scan");
++                        Invoke(form, "SetMode", 1);
++                        Field<TextBox>(form, "search").Text = "sample";
++                        await Call(form, "UpdateViewAsync", false);
++                        var directory = Field<DiskEntry>(form, "current");
++                        Invoke(form, "ShowSoftwareOverview");
++                        var panel = Field<SoftwareOverviewPanel>(form, "softwarePanel");
++                        var back = Field<ActionButton>(panel, "backToFolder");
++                        var review = Field<ActionButton>(panel, "reviewLocation");
++                        Check(scan.Root.Path == oldApp && scan.Root.FileCount == 2 && form.IsSoftwareOverviewVisible &&
++                            back.Visible && back.Enabled && review.Enabled,
++                            "ExistingScannedOverviewAllowsReturnAndReview");
++
++                        Task delayed = Call(form, "DiscoverSoftware", newExe, new[] { newData });
++                        activeDiscovery = delayed;
++                        Check(pending.Count == 1 && Field<bool>(form, "discoveringSoftware") && !review.Enabled,
++                            "DiscoveryWaitsForControlledCompletionWithoutReview");
++                        back.PerformClick();
++                        Check(!form.IsSoftwareOverviewVisible && ReferenceEquals(Field<ScanResult>(form, "scan"), scan),
++                            "BackButtonReturnsToExistingWorkspaceDuringDiscovery");
++                        pending[0].Completion.SetResult(newOverview);
++                        await Finish(delayed);
++                        Check(!form.IsSoftwareOverviewVisible && ReferenceEquals(Field<ScanResult>(form, "scan"), scan) &&
++                            ReferenceEquals(Field<DiskEntry>(form, "current"), directory) && Field<int>(form, "mode") == 1 &&
++                            Field<TextBox>(form, "search").Text == "sample" &&
++                            ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), oldOverview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData }),
++                            "LateDiscoveryDoesNotOverrideReturnedWorkspaceOrSoftware");
++                        Check(!Field<bool>(form, "discoveringSoftware") &&
++                            Field<ActionButton>(form, "chooseSoftware").Enabled && !review.Enabled,
++                            "DiscardedDiscoveryReleasesBusyStateAndKeepsReviewUnavailableOffOverview");
++                        Invoke(form, "ShowSoftwareOverview");
++                        Check(review.Enabled && ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), oldOverview),
++                            "ReturningToOldOverviewStillReviewsCurrentScannedRoot");
++
++                        Task publish = Call(form, "DiscoverSoftware", newExe, new[] { newData });
++                        activeDiscovery = publish;
++                        Check(pending.Count == 2 && !review.Enabled && Field<bool>(form, "discoveringSoftware"),
++                            "NextDiscoveryCanStartAfterDiscardedCompletion");
++                        await Call(form, "DiscoverSoftware", oldExe, new[] { oldData });
++                        Check(pending.Count == 2 && pending[1].Selection == newExe &&
++                            pending[1].Locations.SequenceEqual(new[] { newData }),
++                            "ConcurrentRequestDoesNotStartAnotherSourceOrReplaceInputs");
++                        pending[1].Completion.SetResult(newOverview);
++                        await Finish(publish);
++                        Check(form.IsSoftwareOverviewVisible &&
++                            ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), newOverview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { newData }) &&
++                            !Field<bool>(form, "discoveringSoftware") && !review.Enabled &&
++                            ReferenceEquals(Field<ScanResult>(form, "scan"), scan),
++                            "UninterruptedDiscoveryPublishesNewOverviewWithoutInventingScannedTree");
++
++                        Task staleFailure = Call(form, "DiscoverSoftware", oldExe, new[] { oldData });
++                        activeDiscovery = staleFailure;
++                        Check(pending.Count == 3 && back.Enabled, "ExpectedFailureSourceCanRemainPendingWhileBackIsAvailable");
++                        back.PerformClick();
++                        pending[2].Completion.SetException(new IOException("Synthetic delayed discovery failure"));
++                        await Finish(staleFailure);
++                        Check(!form.IsSoftwareOverviewVisible &&
++                            ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), newOverview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { newData }) &&
++                            ReferenceEquals(Field<ScanResult>(form, "scan"), scan) &&
++                            ReferenceEquals(Field<DiskEntry>(form, "current"), directory) && Field<int>(form, "mode") == 1 &&
++                            Field<TextBox>(form, "search").Text == "sample" && !Field<bool>(form, "discoveringSoftware"),
++                            "LateExpectedFailureFinishesWithoutModalOrOverridingReturnedState");
++
++                        Task retry = Call(form, "DiscoverSoftware", oldExe, new[] { oldData });
++                        activeDiscovery = retry;
++                        Check(pending.Count == 4, "NewRequestCanRetryAfterDiscardedExpectedFailure");
++                        pending[3].Completion.SetResult(oldOverview);
++                        await Finish(retry);
++                        Check(form.IsSoftwareOverviewVisible &&
++                            ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), oldOverview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData }) && review.Enabled,
++                            "SuccessfulRetryRestoresOverviewAndCurrentRootReviewEligibility");
++
++                        Task closing = Call(form, "DiscoverSoftware", newExe, new[] { newData });
++                        activeDiscovery = closing;
++                        Check(pending.Count == 5 && Field<bool>(form, "discoveringSoftware"),
++                            "CloseCaseHasAnActualPendingSource");
++                        form.Close();
++                        Check(form.IsDisposed, "MainFormClosesBeforePendingSourceCompletes");
++                        pending[4].Completion.SetResult(newOverview);
++                        await Finish(closing);
++                        Check(ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), oldOverview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData }) &&
++                            ReferenceEquals(Field<ScanResult>(form, "scan"), scan) &&
++                            !Field<bool>(form, "discoveringSoftware") && pending.All(request => request.Completion.Task.IsCompleted),
++                            "CompletionAfterCloseCannotPublishAndAllSourcesFinish");
++                    }
++                    catch (Exception error) { failure = Code(error); }
++                    finally
++                    {
++                        form?.Close();
++                        foreach (Pending request in pending) request.Completion.TrySetResult(oldOverview);
++                        if (activeDiscovery is { IsCompleted: false })
++                        {
++                            try { await Finish(activeDiscovery); }
++                            catch (Exception error) { failure ??= "Cleanup_" + Code(error); }
++                        }
++                        host.Close();
++                    }
++                };
++                Application.Run(host);
++            }
++            catch (Exception error) { failure = "Worker_" + error.GetType().Name; }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(60));
++        if (!finished) failure = "WorkerDeadline";
++        if (finished)
++        {
++            string absolute = Path.GetFullPath(fixture);
++            if (absolute.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) &&
++                Path.GetFileName(absolute).StartsWith("AsukaLens-discovery-navigation-", StringComparison.Ordinal) &&
++                !Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                    .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                Directory.Delete(absolute, true);
++        }
++        bool cleaned = !Directory.Exists(fixture);
++        if (failure != null || !cleaned)
++        {
++            Console.Error.WriteLine($"FAIL software discovery navigation code={failure ?? "FixtureCleanup"}; checks={checks}; dpi96={dpi96}; worker_finished={finished}; fixture_clean={cleaned}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software discovery navigation checks={checks}; dpi96={dpi96}; controlled_completion=True; fixture_clean=True");
++        return 0;
++
++        void Check(bool condition, string code)
++        {
++            checks++;
++            if (!condition) throw new Failure(code);
++        }
++    }
++
++    private sealed class Pending(string selection, string[] locations)
++    {
++        internal readonly string Selection = selection;
++        internal readonly string[] Locations = locations;
++        internal readonly TaskCompletionSource<SoftwareOverview> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
++    }
++    private static SoftwareLocation Location(string path, SoftwareLocationKind kind) => new(path, "Fixture location", kind,
++        kind == SoftwareLocationKind.UserAdded ? SoftwareLocationStatus.UserProvided : SoftwareLocationStatus.Verified,
++        "Synthetic fixture location", true);
++    private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Hidden)!.GetValue(owner)!;
++    private static object? Invoke(MainForm form, string name, params object?[] arguments) =>
++        typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments);
++    private static Task Call(MainForm form, string name, params object?[] arguments) => (Task)Invoke(form, name, arguments)!;
++    private static async Task Finish(Task task)
++    {
++        if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(8))) != task) throw new Failure("DiscoveryTaskDeadline");
++        await task;
++    }
++    private static string Code(Exception error) => error is Failure failed ? failed.Code :
++        "Unexpected_" + (error is TargetInvocationException { InnerException: { } inner } ? inner.GetType().Name : error.GetType().Name);
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}

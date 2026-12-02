@@ -16,6 +16,9 @@ internal sealed partial class MainForm
     private ColumnStyle? softwareBackColumn;
     private SoftwareOverview? selectedSoftware;
     private bool softwareOverviewActive, discoveringSoftware;
+    private long softwareDiscoveryGeneration;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<string, IReadOnlyList<string>, Task<SoftwareOverview>> SoftwareDiscoveryRunner { get; init; } = DiscoverSoftwareOnSta;
     private readonly bool softwareReviewEnabled;
     private readonly SoftwareDataReviewSession softwareReviewSession;
     private SoftwareDataReviewDialog? softwareReviewDialog;
@@ -78,14 +81,15 @@ internal sealed partial class MainForm
         if (discoveringSoftware || scanCancellation != null) return;
         InvalidateSoftwareReview();
         discoveringSoftware = true;
+        long generation = ++softwareDiscoveryGeneration;
         UpdateSoftwareReviewAvailability();
         chooseSoftware.Enabled = false;
         try
         {
             // Shell shortcut COM objects need an STA apartment. Registry and file
             // queries also stay off the UI thread while the prior result remains usable.
-            SoftwareOverview overview = await DiscoverSoftwareOnSta(selection, userLocations);
-            if (IsDisposed || Disposing) return;
+            SoftwareOverview overview = await SoftwareDiscoveryRunner(selection, userLocations);
+            if (IsDisposed || Disposing || generation != softwareDiscoveryGeneration) return;
             softwareUserLocations.Clear();
             softwareUserLocations.AddRange(userLocations);
             selectedSoftware = overview;
@@ -95,7 +99,7 @@ internal sealed partial class MainForm
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or
             NotSupportedException or InvalidOperationException or COMException or SecurityException or Win32Exception)
         {
-            if (!IsDisposed && !Disposing)
+            if (!IsDisposed && !Disposing && generation == softwareDiscoveryGeneration)
                 MessageBox.Show(this, SoftwareDiscoveryErrorText(error),
                     "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -197,6 +201,9 @@ internal sealed partial class MainForm
     private void ShowScanWorkspace()
     {
         if (workspaceHost == null || scanWorkspace == null) return;
+        // Returning to the existing folder abandons a pending discovery. Its
+        // STA read still finishes, but cannot reopen the overview or show a late error.
+        if (discoveringSoftware) softwareDiscoveryGeneration++;
         if (softwareOverviewActive || softwareReviewSession.IsBusy) InvalidateSoftwareReview();
         softwareOverviewActive = false;
         softwarePanel.Visible = false;

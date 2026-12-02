@@ -1,5 +1,18 @@
 # 开发验证与可选基准
 
+## C135 软件位置识别的导航隔离
+
+构建应用与测试项目 Release 后执行：
+
+```powershell
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests --dpi-96
+```
+
+每档16项。测试使用自建EXE和目录，扫描走原扫描器；只有位置识别任务由可控完成点替换，避免依赖真实I/O延时。旧代码在第4项复现“返回文件夹后迟到结果重新打开概览”；修正后核成功/已知错误丢弃、原软件与补充位置不被改写、目录/视图/搜索保留、忙状态释放、重试成功、最多一个识别在途及Disposed后无回写。所有可控来源结束后清理夹具，不读取个人安装目录。
+
+修改识别发布或返回路径时，加跑`--software-entry-mainform-tests`两档与完整`--ui-regression`两档；不把受控完成点当作真实磁盘或COM取消证据。原STA查询、错误种类及正常错误提示不变，返回仅让在途结果失效。[C135证据](../iterations/2026-12-02-135-software-discovery-navigation/README.md)
+
 ## C131 单位置用途分析候选
 
 先构建应用与测试项目 Release，再运行以下专项。均只使用内存数据或自建目录，不扫描个人软件目录。
