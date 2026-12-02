@@ -37,7 +37,9 @@ internal static class Program
             using var form = new MainForm(args.FirstOrDefault(a => !a.StartsWith("--")), loadSavedBackground: true,
                 backgroundSettingsPath: data.BackgroundPath, diagnostics: diagnostics,
                 dibCandidate: rendering.Dib, opaqueRedirectCandidate: rendering.Opaque,
-                compositionCandidate: rendering.Composition, showCandidateLabel: rendering.CandidateLabel);
+                compositionCandidate: rendering.Composition, showCandidateLabel: rendering.CandidateLabel,
+                softwareReviewCandidate: string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath),
+                    "AsukaLens.SoftwareReviewCandidate", StringComparison.OrdinalIgnoreCase));
             if (data.IsIsolated) form.Text += " · 隔离数据";
             Application.Run(form);
         }

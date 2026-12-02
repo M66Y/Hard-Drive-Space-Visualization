@@ -2,7 +2,7 @@ using DiskAtlas;
 
 namespace DiskAtlas.SoftwareAnalysis;
 
-// Test-only model. ProductId is supplied by a synthetic fixture; this class
+// Pure rule model. Identity and rules are supplied by the caller; this class
 // neither discovers real product identities nor reads directories or files.
 internal enum SoftwareDataCategory { CacheClue, UserData, SharedLocation, Unknown }
 
@@ -32,7 +32,7 @@ internal sealed record SoftwareDataReviewResult(
         string.Equals(Context.ProductId, context.ProductId, StringComparison.Ordinal) && Context.RuleSetVersion == context.RuleSetVersion;
 }
 
-internal static class SoftwareDataReviewCandidate
+internal static class SoftwareDataReview
 {
     private const int MaxRules = 64;
     private sealed record Match(DiskEntry Node, string RelativePath, SoftwareDataRule Rule);

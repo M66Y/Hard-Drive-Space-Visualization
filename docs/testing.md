@@ -1,8 +1,27 @@
 # 开发验证与可选基准
 
+## C131 单位置用途分析候选
+
+先构建应用与测试项目 Release，再运行以下专项。均只使用内存数据或自建目录，不扫描个人软件目录。
+
+```powershell
+dotnet build DiskAtlas.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
+dotnet build tests/DiskAtlas.Tests.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-session-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-dialog-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-dialog-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests --dpi-96
+```
+
+模型41项、会话26项；对话框两档各26项、主窗两档各34项。检查真实单根扫描与浏览/详情接线、取消和旧结果发布、恢复摘要、聚合剩余范围、模态借图生命周期、裁切及纯黑背景可读性。自动窗体检查不能替代用户观感。改背景公共适配时另运行 `--background-pixel-mapping-tests` 和完整 UI 两档；C131最终8例252800像素零差异、完整 UI 两档退出码0。默认路径/背景存储两档分别83项/7组通过，未修改 DIB 合成策略。[本轮证据](../iterations/2026-12-02-131-software-review-integration/README.md)
+
+使用[候选入口](software-data-review.md)体验。没有真实规则时保留未知；不能把预览的合成分类当成已经识别 UU 缓存。
+
 ## C127 软件用途规则的纯合成候选
 
-测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-tests`。候选仅在 `tests/` 编译，输入内存树与合成身份，不做目录发现、文件 I/O 或缓存清理。41项检查覆盖身份/位置/扫描根绑定、精确路径、同类父子合并、异类冲突换序、规则ID矛盾、硬链接原口径、未知与部分数字守恒、取消、引用/代际/规则集版本失效，以及64/65输入预算和一万节点宽树。未知剩余不重复包含显式未知Finding；规则处理完成不代表用途全部已知。正式项目排除 `tests/**`，不能把此专项通过写成缓存分析已经可用。[C127证据](../iterations/2026-12-02-127-software-data-review-model/README.md)
+测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-tests`。C127时模型仅在 `tests/` 编译；C131已迁入唯一共享实现，测试仍输入内存树与合成身份，不做目录发现、文件 I/O 或缓存清理。41项检查覆盖身份/位置/扫描根绑定、精确路径、同类父子合并、异类冲突换序、规则ID矛盾、硬链接原口径、未知与部分数字守恒、取消、引用/代际/规则集版本失效，以及64/65输入预算和一万节点宽树。未知剩余不重复包含显式未知Finding；规则处理完成不代表用途全部已知。[C127证据](../iterations/2026-12-02-127-software-data-review-model/README.md)
 
 同一测试项目构建后，`--software-data-review-preview` 打开独立合成预览，`--software-data-review-preview-tests` 执行已显示窗体的12项控件检查：分类筛选、数字、来源/未知、无悬停及最小窗口。后者仅 `control_state_only=True`，不能替代真实视觉验收。C127最终新入口通过的是独立临时输出构建，已清理；C128的常规构建已更新默认 `tests/bin`，并在底部文字布局变化后通过12项检查。
 

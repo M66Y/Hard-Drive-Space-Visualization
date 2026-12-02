@@ -125,7 +125,7 @@ internal static class SoftwareDataReviewPreview
         var software = new SoftwareOverview("Demo Editor", @"X:\AsukaLens-Demo\Editor.exe", [location]);
         var context = new SoftwareDataReviewContext(software, location,
             new ScanResult(root, TimeSpan.FromMilliseconds(40), 0, []), 1, "fixture.editor", 1);
-        return SoftwareDataReviewCandidate.Review(context,
+        return SoftwareDataReview.Review(context,
         [
             Rule("cache", "Cache", SoftwareDataCategory.CacheClue),
             Rule("user-data", "UserData", SoftwareDataCategory.UserData),

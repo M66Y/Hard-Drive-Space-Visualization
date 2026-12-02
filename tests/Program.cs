@@ -5,6 +5,14 @@ if (args.Length == 1 && args[0] == "--software-location-tests")
     return SoftwareLocationDiscoveryTests.Run();
 if (args.Length == 1 && args[0] == "--software-data-review-tests")
     return SoftwareDataReviewCandidateTests.Run();
+if (args.Length == 1 && args[0] == "--software-data-review-session-tests")
+    return SoftwareDataReviewSessionTests.Run();
+if (args.Length is 1 or 2 && args[0] == "--software-data-review-dialog-tests" &&
+    (args.Length == 1 || args[1] == "--dpi-96"))
+    return SoftwareDataReviewDialogTests.Run(args.Contains("--dpi-96"));
+if (args.Length is 1 or 2 && args[0] == "--software-data-review-mainform-tests" &&
+    (args.Length == 1 || args[1] == "--dpi-96"))
+    return SoftwareDataReviewMainFormTests.Run(args.Contains("--dpi-96"));
 if (args.Length == 1 && args[0] == "--software-data-review-preview")
     return SoftwareDataReviewPreview.Run();
 if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")

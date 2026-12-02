@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using DiskAtlas.SoftwareAnalysis;
 
 namespace DiskAtlas;
 
-internal sealed partial class MainForm : Form
+internal sealed partial class MainForm : Form, IWallpaperView
 {
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Func<string, IProgress<ScanProgress>, CancellationToken, LiveScanSession, ScanResult>? ScanRunner { get; init; }
@@ -37,6 +38,9 @@ internal sealed partial class MainForm : Form
         SurfaceStyle = variant switch { "a" => MainSurfaceStyle.Clear, "b" => MainSurfaceStyle.Airy, _ => throw new ArgumentException("Unknown surface preview.", nameof(variant)) };
     }
     internal BackgroundView BackgroundCrop { get; private set; } = BackgroundView.Default;
+    BackgroundView IWallpaperView.BackgroundCrop => BackgroundCrop;
+    bool IWallpaperView.HasCustomBackground => HasCustomBackground;
+    int IWallpaperView.BackgroundStrength => DisplayOptions.BackgroundStrength;
     internal bool HasCustomBackground { get; private set; }
     private readonly string backgroundSettingsPath;
     private readonly DiagnosticService? diagnostics;
@@ -132,8 +136,11 @@ internal sealed partial class MainForm : Form
     private bool sortAscending;
     private bool updating;
 
-    public MainForm(string? initialPath, bool loadSavedBackground = false, string? backgroundSettingsPath = null, DiagnosticService? diagnostics = null, bool dibCandidate = false, bool opaqueRedirectCandidate = false, bool compositionCandidate = false, bool showCandidateLabel = true)
+    public MainForm(string? initialPath, bool loadSavedBackground = false, string? backgroundSettingsPath = null, DiagnosticService? diagnostics = null, bool dibCandidate = false, bool opaqueRedirectCandidate = false, bool compositionCandidate = false, bool showCandidateLabel = true,
+        bool softwareReviewCandidate = false, SoftwareDataReviewSession? reviewSession = null)
     {
+        softwareReviewEnabled = softwareReviewCandidate;
+        softwareReviewSession = reviewSession ?? new SoftwareDataReviewSession();
         bool useComposition = compositionCandidate || AppContext.TryGetSwitch("AsukaLens.TestComposition", out bool testComposition) && testComposition;
         if (dibCandidate || opaqueRedirectCandidate || useComposition || AppContext.TryGetSwitch("AsukaLens.TestDib", out bool testDib) && testDib)
         {
@@ -154,6 +161,7 @@ internal sealed partial class MainForm : Form
             if (opaqueRedirect != null) Text += " · C56";
             if (compositionBackdrop != null) Text += " · C57";
         }
+        if (softwareReviewCandidate) Text += " · 数据用途候选";
         if (Environment.ProcessPath is { } executable) Icon = Icon.ExtractAssociatedIcon(executable);
         Size = new Size(1440, 940);
         MinimumSize = new Size(1120, 780);
@@ -271,7 +279,7 @@ internal sealed partial class MainForm : Form
             ExitSoftwareAnalysis();
             await ScanFolder(paths[0]);
         };
-        FormClosing += (_, _) => { scanCancellation?.Cancel(); viewCancellation?.Cancel(); filterChoicesCancellation?.Cancel(); activityMonitor?.Dispose(); activityDetails?.Close(); };
+        FormClosing += (_, _) => { InvalidateSoftwareReview(); scanCancellation?.Cancel(); viewCancellation?.Cancel(); filterChoicesCancellation?.Cancel(); activityMonitor?.Dispose(); activityDetails?.Close(); };
         backgroundSettings.Click += (_, _) => EditBackground();
         diagnosticsButton.Enabled = diagnostics != null;
         diagnosticsButton.Click += (_, _) => OpenDiagnostics();
@@ -893,6 +901,7 @@ internal sealed partial class MainForm : Form
     private async Task ChooseFolder()
     {
         if (scanCancellation != null || discoveringSoftware) return;
+        InvalidateSoftwareReview();
         using var dialog = new FolderBrowserDialog { Description = "选择要分析的文件夹", UseDescriptionForTitle = true, ShowNewFolderButton = false };
         if (current != null) dialog.InitialDirectory = current.Path;
         if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -905,6 +914,7 @@ internal sealed partial class MainForm : Form
     private async Task ScanFolder(string path)
     {
         if (scanCancellation != null || discoveringSoftware) return;
+        InvalidateSoftwareReview();
         activityPath = path;
         RefreshDiskActivity();
         var previousDirectory = current;
@@ -925,6 +935,7 @@ internal sealed partial class MainForm : Form
         var previousScan = scan;
         using var cancellation = new CancellationTokenSource();
         scanCancellation = cancellation;
+        UpdateSoftwareReviewAvailability();
         UpdateRecoveryAvailability();
         var session = new LiveScanSession();
         liveSession = session;
@@ -1080,6 +1091,7 @@ internal sealed partial class MainForm : Form
                 if (cancellation.IsCancellationRequested || scan == previousScan) UpdateStrategyHint();
                 UpdateRecoveryAvailability();
                 UpdateLargestFilterEntry();
+                UpdateSoftwareReviewAvailability();
             }
         }
 
@@ -1130,8 +1142,10 @@ internal sealed partial class MainForm : Form
     private void RestoreCompleteResult()
     {
         if (scanCancellation != null || completeRecovery is not { } saved) return;
+        InvalidateSoftwareReview();
         EndPreview(); searchTimer.Stop(); viewCancellation?.Cancel();
         scan = saved.Result; completeRecovery = null; displayingPreviousResult = true;
+        RecordSoftwareLocationResult(scan);
         current = saved.Directory == null ? scan.Root : scan.Root.FindDirectory(saved.Directory) ?? scan.Root;
         mode = saved.Mode; typeFilter = saved.Type; sortColumn = saved.Sort; sortAscending = saved.Ascending;
         largestMinimum = saved.Minimum; largestExtension = saved.LargestType;
@@ -1734,6 +1748,7 @@ internal sealed partial class MainForm : Form
 
     private void ApplyBackground(Bitmap image, BackgroundView view, Color automatic, bool useDefault = false)
     {
+        InvalidateSoftwareReview();
         var previous = BackgroundImage;
         BackgroundCrop = view;
         HasCustomBackground = !useDefault;
@@ -1776,6 +1791,8 @@ internal sealed partial class MainForm : Form
     {
         if (disposing)
         {
+            softwareReviewSession.Dispose();
+            softwareReviewDialog?.Dispose(); softwareReviewDialog = null;
             compositionBackdrop?.Dispose(); compositionBackdrop = null;
             opaqueRedirect?.Dispose();opaqueRedirect=null;
             dibCoverage?.Dispose(); dibCoverage = null;

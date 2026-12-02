@@ -15,7 +15,7 @@ internal static class SoftwareDataReviewCandidateTests
             var context = Context(Tree());
             SoftwareDataRule cache = Rule("cache", "Cache", SoftwareDataCategory.CacheClue);
             SoftwareDataRule profile = Rule("profile", "Profile", SoftwareDataCategory.UserData);
-            var review = SoftwareDataReviewCandidate.Review(context, [cache, profile]);
+            var review = SoftwareDataReview.Review(context, [cache, profile]);
             var cacheFinding = review.Findings.Single(item => item.Category == SoftwareDataCategory.CacheClue);
             var profileFinding = review.Findings.Single(item => item.Category == SoftwareDataCategory.UserData);
             Check(cacheFinding.RelativePath.Equals("Cache", StringComparison.OrdinalIgnoreCase) &&
@@ -30,65 +30,65 @@ internal static class SoftwareDataReviewCandidateTests
             Check(review.Incomplete && review.CoverageComplete && TotalsMatch(review, context.Scan.Root),
                 "UnknownAllocationDoesNotBecomeKnownZeroOrCompleteRead");
 
-            var unknownIdentity = SoftwareDataReviewCandidate.Review(context with { ProductId = "" }, [cache]);
+            var unknownIdentity = SoftwareDataReview.Review(context with { ProductId = "" }, [cache]);
             Check(unknownIdentity.Findings.Count == 0 && unknownIdentity.UnknownLogicalBytes == context.Scan.Root.Size,
                 "CacheNameWithoutProductIdentityIsUnknown");
-            var wrongRole = SoftwareDataReviewCandidate.Review(context,
+            var wrongRole = SoftwareDataReview.Review(context,
                 [cache with { LocationKind = SoftwareLocationKind.InstallDirectory }]);
             Check(wrongRole.Findings.Count == 0 && TotalsMatch(wrongRole, context.Scan.Root),
                 "UnverifiedLocationRoleCannotApplyRule");
-            var noMapping = SoftwareDataReviewCandidate.Review(context,
+            var noMapping = SoftwareDataReview.Review(context,
                 [Rule("session-data", "sessionData", SoftwareDataCategory.CacheClue)]);
             Check(noMapping.Findings.Count == 0 && noMapping.UnknownLogicalBytes == context.Scan.Root.Size,
                 "MissingMappedPathDoesNotGuessUserDataLocation");
 
-            var sameCategory = SoftwareDataReviewCandidate.Review(context,
+            var sameCategory = SoftwareDataReview.Review(context,
                 [cache, Rule("nested-cache", @"Cache\Nested", SoftwareDataCategory.CacheClue)]);
             Check(sameCategory.Findings.Count == 1 && sameCategory.Findings[0].LogicalBytes == 100 &&
                 TotalsMatch(sameCategory, context.Scan.Root), "NestedSameCategoryDoesNotDoubleCount");
             SoftwareDataRule conflicting = Rule("nested-profile", @"Cache\Nested", SoftwareDataCategory.UserData);
-            var conflictForward = SoftwareDataReviewCandidate.Review(context, [cache, conflicting]);
-            var conflictReverse = SoftwareDataReviewCandidate.Review(context, [conflicting, cache]);
+            var conflictForward = SoftwareDataReview.Review(context, [cache, conflicting]);
+            var conflictReverse = SoftwareDataReview.Review(context, [conflicting, cache]);
             Check(conflictForward.Findings.Any(item => item.Conflict && item.Category == SoftwareDataCategory.Unknown) &&
                 TotalsMatch(conflictForward, context.Scan.Root), "OverlappingDifferentCategoriesRemainExplicitUnknown");
             Check(Signature(conflictForward) == Signature(conflictReverse), "ConflictResultDoesNotDependOnRuleOrder");
-            var duplicates = SoftwareDataReviewCandidate.Review(context, [cache, cache]);
+            var duplicates = SoftwareDataReview.Review(context, [cache, cache]);
             Check(duplicates.Findings.Count == 1 && duplicates.Findings[0].Rules.Count == 1 &&
                 TotalsMatch(duplicates, context.Scan.Root), "DuplicateRuleCannotMultiplyEvidenceOrBytes");
-            Reject(() => SoftwareDataReviewCandidate.Review(context, [cache, cache with { Version = 2 }]),
+            Reject(() => SoftwareDataReview.Review(context, [cache, cache with { Version = 2 }]),
                 "SameRuleIdentityWithConflictingVersionRejected");
-            Reject(() => SoftwareDataReviewCandidate.Review(context,
+            Reject(() => SoftwareDataReview.Review(context,
                 [cache, cache with { Category = SoftwareDataCategory.UserData }]),
                 "SameRuleIdentityWithConflictingDefinitionRejected");
 
-            var normalized = SoftwareDataReviewCandidate.Review(context,
+            var normalized = SoftwareDataReview.Review(context,
                 [cache with { RelativePath = "cAcHe/" }]);
             Check(normalized.Findings.Count == 1 && normalized.Findings[0].LogicalBytes == 100,
                 "PathCaseAndSeparatorNormalizeWithoutBroadeningScope");
-            var prefix = SoftwareDataReviewCandidate.Review(context,
+            var prefix = SoftwareDataReview.Review(context,
                 [cache with { RelativePath = "CacheX" }]);
             Check(prefix.Findings.Count == 0 && prefix.UnknownLogicalBytes == context.Scan.Root.Size,
                 "DirectoryPrefixDoesNotMatchSiblingName");
             foreach (string invalid in new[] { @"X:\Other\Cache", @"\Cache", @"..\Cache", @"Cache\..\Profile", @"Cache\\Nested" })
-                Reject(() => SoftwareDataReviewCandidate.Review(context, [cache with { RelativePath = invalid }]),
+                Reject(() => SoftwareDataReview.Review(context, [cache with { RelativePath = invalid }]),
                     "InvalidRelativeRulePathRejected");
 
             var unscannable = context.Location with { CanScan = false };
             var unscannableOverview = context.Software with { Locations = new[] { unscannable } };
-            Reject(() => SoftwareDataReviewCandidate.Review(context with
+            Reject(() => SoftwareDataReview.Review(context with
                 { Location = unscannable, Software = unscannableOverview }, [cache]), "UnscannableLocationRejected");
-            Reject(() => SoftwareDataReviewCandidate.Review(context with
+            Reject(() => SoftwareDataReview.Review(context with
                 { Location = context.Location with { Path = @"X:\OtherRoot" } }, [cache]), "LocationNotBoundToOverviewRejected");
-            Reject(() => SoftwareDataReviewCandidate.Review(context with
+            Reject(() => SoftwareDataReview.Review(context with
                 { Scan = new ScanResult(new DiskEntry(@"X:\WrongRoot", true), TimeSpan.Zero, 0, []) }, [cache]),
                 "ScanRootMismatchRejected");
 
             var partialContext = Context(Tree(incomplete: true), skipped: 2);
-            var partial = SoftwareDataReviewCandidate.Review(partialContext, [cache]);
+            var partial = SoftwareDataReview.Review(partialContext, [cache]);
             Check(partial.Incomplete && TotalsMatch(partial, partialContext.Scan.Root),
                 "SkippedAndPartialReadStateSurvivesAnalysis");
             var hardLinkContext = Context(HardLinkTree());
-            var shared = SoftwareDataReviewCandidate.Review(hardLinkContext, [cache, profile]);
+            var shared = SoftwareDataReview.Review(hardLinkContext, [cache, profile]);
             Check(shared.Findings.Sum(item => item.LogicalBytes) == 16384 &&
                 shared.Findings.Sum(item => item.AllocatedBytes) == 8192 && TotalsMatch(shared, hardLinkContext.Scan.Root),
                 "AnalysisPreservesPriorRootHardLinkDeduplication");
@@ -106,14 +106,14 @@ internal static class SoftwareDataReviewCandidateTests
                 "DifferentLocationReferenceRejectsPublication");
             Check(!review.IsCurrent(context with { ProductId = "other.fixture" }), "DifferentIdentityRejectsPublication");
             Check(!review.IsCurrent(context with { RuleSetVersion = 2 }), "DifferentRuleSetVersionRejectsPublication");
-            Reject(() => SoftwareDataReviewCandidate.Review(context with { RuleSetVersion = 0 }, [cache]),
+            Reject(() => SoftwareDataReview.Review(context with { RuleSetVersion = 0 }, [cache]),
                 "MissingRuleSetVersionRejected");
 
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();
-            Cancel(() => SoftwareDataReviewCandidate.Review(context, [cache], cancelled.Token), "PreCancelledReviewDoesNotPublish");
+            Cancel(() => SoftwareDataReview.Review(context, [cache], cancelled.Token), "PreCancelledReviewDoesNotPublish");
             using var inLoop = new CancellationTokenSource();
-            Cancel(() => SoftwareDataReviewCandidate.Review(context, CancellingRules(), inLoop.Token),
+            Cancel(() => SoftwareDataReview.Review(context, CancellingRules(), inLoop.Token),
                 "CancellationDuringRuleLoopDoesNotPublish");
             IEnumerable<SoftwareDataRule> CancellingRules()
             {
@@ -123,15 +123,15 @@ internal static class SoftwareDataReviewCandidateTests
             }
 
             var rules64 = Enumerable.Range(0, 64).Select(index => cache with { Id = "cache-" + index }).ToArray();
-            var atLimit = SoftwareDataReviewCandidate.Review(context, rules64);
+            var atLimit = SoftwareDataReview.Review(context, rules64);
             Check(atLimit.CoverageComplete && TotalsMatch(atLimit, context.Scan.Root), "SixtyFourRulesFitCoverageBudget");
-            var overLimit = SoftwareDataReviewCandidate.Review(context, rules64.Append(cache with { Id = "cache-64" }));
+            var overLimit = SoftwareDataReview.Review(context, rules64.Append(cache with { Id = "cache-64" }));
             Check(!overLimit.CoverageComplete && overLimit.Findings.Count == 0 &&
                 overLimit.UnknownLogicalBytes == context.Scan.Root.Size && TotalsMatch(overLimit, context.Scan.Root),
                 "RuleBudgetOverflowCannotClaimCompleteCoverage");
             var overflowConflict = rules64.Append(profile with { Id = "overflow-conflict", RelativePath = "Cache" }).ToArray();
-            var overflowForward = SoftwareDataReviewCandidate.Review(context, overflowConflict);
-            var overflowReverse = SoftwareDataReviewCandidate.Review(context, overflowConflict.Reverse());
+            var overflowForward = SoftwareDataReview.Review(context, overflowConflict);
+            var overflowReverse = SoftwareDataReview.Review(context, overflowConflict.Reverse());
             Check(Signature(overflowForward) == Signature(overflowReverse) && !overflowForward.CoverageComplete &&
                 overflowForward.Findings.Count == 0, "OverflowCannotHideConflictBehindRuleOrder");
 
@@ -144,7 +144,7 @@ internal static class SoftwareDataReviewCandidateTests
             }
             Complete(wideRoot);
             var wideContext = Context(wideRoot);
-            var wide = SoftwareDataReviewCandidate.Review(wideContext,
+            var wide = SoftwareDataReview.Review(wideContext,
                 [Rule("wide-bucket", "bucket-0", SoftwareDataCategory.CacheClue)]);
             Check(wide.Findings.Count == 1 && wide.Findings[0].LogicalBytes == 100 &&
                 wide.UnknownLogicalBytes == 9900 && wide.UnknownAllocatedBytes == 9900 && TotalsMatch(wide, wideRoot),

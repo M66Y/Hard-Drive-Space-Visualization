@@ -16,6 +16,9 @@ internal sealed partial class MainForm
     private ColumnStyle? softwareBackColumn;
     private SoftwareOverview? selectedSoftware;
     private bool softwareOverviewActive, discoveringSoftware;
+    private readonly bool softwareReviewEnabled;
+    private readonly SoftwareDataReviewSession softwareReviewSession;
+    private SoftwareDataReviewDialog? softwareReviewDialog;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool IsSoftwareOverviewVisible => softwareOverviewActive;
@@ -29,11 +32,19 @@ internal sealed partial class MainForm
         softwarePanel.ChooseSoftwareRequested += async () => await ChooseSoftware();
         softwarePanel.ChooseFolderRequested += async () => await ChooseFolder();
         softwarePanel.BackToFolderRequested += () => ShowScanWorkspace();
+        softwarePanel.EnableReviewEntry(softwareReviewEnabled);
+        softwarePanel.ReviewLocationRequested += async cancelRequested =>
+        {
+            if (cancelRequested) InvalidateSoftwareReview();
+            else await AnalyzeSoftwareData();
+        };
+        softwarePanel.SelectedLocationChanged += InvalidateSoftwareReview;
     }
 
     private async Task ChooseSoftware()
     {
         if (scanCancellation != null || discoveringSoftware) return;
+        InvalidateSoftwareReview();
         using var dialog = new OpenFileDialog
         {
             Title = "选择要分析的软件入口",
@@ -49,6 +60,7 @@ internal sealed partial class MainForm
     private async Task AddSoftwareLocation()
     {
         if (scanCancellation != null || discoveringSoftware || selectedSoftware == null) return;
+        InvalidateSoftwareReview();
         if (softwareUserLocations.Count >= 16)
         {
             MessageBox.Show(this, "每次最多补充 16 个位置。", "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -64,7 +76,9 @@ internal sealed partial class MainForm
     private async Task DiscoverSoftware(string selection, IReadOnlyList<string> userLocations)
     {
         if (discoveringSoftware || scanCancellation != null) return;
+        InvalidateSoftwareReview();
         discoveringSoftware = true;
+        UpdateSoftwareReviewAvailability();
         chooseSoftware.Enabled = false;
         try
         {
@@ -89,6 +103,7 @@ internal sealed partial class MainForm
         {
             discoveringSoftware = false;
             if (!IsDisposed && !Disposing && scanCancellation == null) chooseSoftware.Enabled = true;
+            if (!IsDisposed && !Disposing) UpdateSoftwareReviewAvailability();
         }
     }
 
@@ -149,10 +164,12 @@ internal sealed partial class MainForm
 
     private void RecordSoftwareLocationResult(ScanResult result)
     {
+        InvalidateSoftwareReview();
         // Rediscovering the same executable (for example when adding a location)
         // clears the last clicked tile. The overview owns eligibility by root,
         // so a subsequent refresh still updates that root's numeric summary.
         softwarePanel.SetLocationResult(result.Root.Path, result);
+        UpdateSoftwareReviewAvailability();
     }
 
     private void RecordSoftwareLocationInterrupted(string path, string state)
@@ -164,6 +181,7 @@ internal sealed partial class MainForm
     {
         if (selectedSoftware == null || scanCancellation != null || workspaceHost == null || scanWorkspace == null) return;
         softwareOverviewActive = true;
+        UpdateSoftwareReviewAvailability();
         softwarePanel.HasFolderResult = scan != null;
         scanWorkspace.Visible = false;
         softwarePanel.Visible = true;
@@ -179,6 +197,7 @@ internal sealed partial class MainForm
     private void ShowScanWorkspace()
     {
         if (workspaceHost == null || scanWorkspace == null) return;
+        if (softwareOverviewActive || softwareReviewSession.IsBusy) InvalidateSoftwareReview();
         softwareOverviewActive = false;
         softwarePanel.Visible = false;
         scanWorkspace.Visible = true;
@@ -196,10 +215,88 @@ internal sealed partial class MainForm
     private void ExitSoftwareAnalysis()
     {
         if (selectedSoftware == null && !softwareOverviewActive) return;
+        InvalidateSoftwareReview();
         selectedSoftware = null;
         softwareUserLocations.Clear();
         softwarePanel.ClearOverview();
         ShowScanWorkspace();
+    }
+
+    private SoftwareDataReviewContext? CurrentSoftwareReviewContext()
+    {
+        if (!softwareReviewEnabled || !softwareOverviewActive || selectedSoftware == null || scan == null || scanCancellation != null ||
+            discoveringSoftware || showingPreview || softwarePanel.SelectedLocation is not { CanScan: true } location ||
+            !selectedSoftware.Locations.Any(item => ReferenceEquals(item, location)) ||
+            !SameLocation(location.Path, scan.Root.Path)) return null;
+        // No real product mapping has been validated yet. Empty identity/rules
+        // deliberately leave uses unknown instead of guessing from names.
+        return new(selectedSoftware, location, scan, softwareReviewSession.Generation, "", 1);
+    }
+
+    private void UpdateSoftwareReviewAvailability()
+    {
+        if (IsDisposed || Disposing) return;
+        softwarePanel.SetReviewState(CurrentSoftwareReviewContext()?.Location.Path, softwareReviewSession.IsBusy);
+    }
+
+    private void InvalidateSoftwareReview()
+    {
+        softwareReviewSession.Invalidate();
+        if (softwareReviewDialog is { IsDisposed: false } dialog) dialog.InvalidateAndClose();
+        UpdateSoftwareReviewAvailability();
+    }
+
+    private bool IsCurrentSoftwareReview(SoftwareDataReviewResult review) =>
+        !IsDisposed && !Disposing && CurrentSoftwareReviewContext() is { } currentContext && review.IsCurrent(currentContext);
+
+    private async Task AnalyzeSoftwareData()
+    {
+        if (CurrentSoftwareReviewContext() is not { } context) return;
+        Task<SoftwareDataReviewResult?> request = softwareReviewSession.ReviewAsync(context, []);
+        UpdateSoftwareReviewAvailability();
+        try
+        {
+            var review = await request;
+            if (review == null || !IsCurrentSoftwareReview(review)) return;
+            UpdateSoftwareReviewAvailability();
+            using var dialog = new SoftwareDataReviewDialog(review, BackgroundImage, BackgroundCrop,
+                HasCustomBackground, DisplayOptions.BackgroundStrength);
+            softwareReviewDialog = dialog;
+            try
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedEntry is not { } entry ||
+                    !IsCurrentSoftwareReview(review)) return;
+                ApplySoftwareReviewAction(review, entry, dialog.RequestedAction);
+            }
+            finally { if (ReferenceEquals(softwareReviewDialog, dialog)) softwareReviewDialog = null; }
+        }
+        finally { UpdateSoftwareReviewAvailability(); }
+    }
+
+    private void ApplySoftwareReviewAction(SoftwareDataReviewResult review, DiskEntry entry, SoftwareDataReviewAction action)
+    {
+        if (!IsCurrentSoftwareReview(review)) return;
+        if (action == SoftwareDataReviewAction.Browse && entry.IsDirectory)
+        {
+            ShowScanWorkspace();
+            OpenDirectory(entry);
+        }
+        else if (action == SoftwareDataReviewAction.Details)
+        {
+            var item = new MapItem(entry.Name, entry.Bytes(metric), entry, FileKinds.Category(entry.Extension),
+                UnknownFiles: metric == SizeMetric.Allocated ? entry.UnknownAllocationFiles : 0);
+            using var details = new SelectionDetailsDialog(SelectionDetails.Create(item, metric, 0, "当前已扫描软件位置 · 用途尚未核定"));
+            if (details.ShowDialog(this) != DialogResult.OK || !IsCurrentSoftwareReview(review)) return;
+            ShowScanWorkspace();
+            if (entry.IsDirectory) OpenDirectory(entry);
+            else { SelectItem(item, false); RevealSelection(); }
+        }
+        else if (action == SoftwareDataReviewAction.Reveal)
+        {
+            ShowScanWorkspace();
+            SelectItem(new(entry.Name, entry.Bytes(metric), entry, FileKinds.Category(entry.Extension)), false);
+            RevealSelection();
+        }
     }
 
     // A new host paints the same whole-window wallpaper coordinates while only

@@ -7,6 +7,15 @@ namespace DiskAtlas;
 internal enum MainSurfaceStyle { Clear, Airy }
 internal enum WallpaperSurface { Ambient, Chrome, Data, Canvas, Card }
 
+// Dialogs can retain the current crop without borrowing MainForm's raster,
+// native rendering session, or its window-size-specific cache.
+internal interface IWallpaperView
+{
+    BackgroundView BackgroundCrop { get; }
+    bool HasCustomBackground { get; }
+    int BackgroundStrength { get; }
+}
+
 // Each surface samples the same window-sized image, so panel boundaries do not
 // restart the wallpaper. Text and data can use a stronger white wash locally.
 internal static class Wallpaper
@@ -26,7 +35,7 @@ internal static class Wallpaper
         // A user image may contain a black pixel exactly below a glyph. Keep
         // that worst case readable locally, without bleaching the window or
         // relying on sparse image samples to prove text contrast.
-        if (control.FindForm() is MainForm { HasCustomBackground: true } &&
+        if (control.FindForm() is IWallpaperView { HasCustomBackground: true } &&
             surface is WallpaperSurface.Chrome or WallpaperSurface.Data or WallpaperSurface.Card)
         {
             var key = (surface, alpha, Theme.Text.ToArgb(), Theme.Muted.ToArgb(), Theme.Accent.ToArgb());
@@ -49,9 +58,9 @@ internal static class Wallpaper
 
     private static int DisplayAlpha(Control control, int alpha)
     {
-        if (control.FindForm() is not MainForm main) return alpha;
+        if (control.FindForm() is not IWallpaperView main) return alpha;
         if (main.HasCustomBackground && control is NavigationPanel) alpha = Math.Max(alpha, 235);
-        return 255 - (int)Math.Round((255 - alpha) * main.DisplayOptions.BackgroundStrength / 100d);
+        return 255 - (int)Math.Round((255 - alpha) * main.BackgroundStrength / 100d);
     }
 
     internal static Color SampleSurfaceColor(Control control, Rectangle localArea, WallpaperSurface surface, int fallback = 42)
@@ -75,7 +84,7 @@ internal static class Wallpaper
             if (raster != null) color = raster.GetPixel(Math.Clamp(x, 0, raster.Width - 1), Math.Clamp(y, 0, raster.Height - 1));
             else if (image is Bitmap bitmap && form != null)
             {
-                var cover = CoverBounds(image, form.ClientSize, Point.Empty, (form as MainForm)?.BackgroundCrop);
+                var cover = CoverBounds(image, form.ClientSize, Point.Empty, (form as IWallpaperView)?.BackgroundCrop);
                 if (cover.Width > 0 && cover.Height > 0)
                     color = bitmap.GetPixel(Math.Clamp((int)((x - cover.Left) * bitmap.Width / cover.Width), 0, bitmap.Width - 1),
                         Math.Clamp((int)((y - cover.Top) * bitmap.Height / cover.Height), 0, bitmap.Height - 1));
@@ -147,7 +156,7 @@ internal static class Wallpaper
                     0, 0, raster.Width, raster.Height, GraphicsUnit.Pixel);
         }
         else
-            graphics.DrawImage(image, CoverBounds(image, windowSize, offset, (form as MainForm)?.BackgroundCrop));
+            graphics.DrawImage(image, CoverBounds(image, windowSize, offset, (form as IWallpaperView)?.BackgroundCrop));
         if (form is MainForm { HasCustomBackground: true } && control is NavigationPanel)
             wash = Math.Max(wash, 235);
         using var veil = new SolidBrush(Color.FromArgb(wash, Theme.Surface));
@@ -592,7 +601,7 @@ internal sealed class WallpaperGrid : DataGridView
         var offset = Point.Empty;
         for (Control? node = this; node != null && node != form; node = node.Parent) offset.Offset(node.Left, node.Top);
         var key = new BackdropKey(ClientSize, form?.ClientSize ?? Size.Empty, offset, form?.BackgroundImage,
-            (form as MainForm)?.BackgroundCrop, DeviceDpi, Wallpaper.SurfaceAlpha(this, WallpaperSurface.Data),
+            (form as IWallpaperView)?.BackgroundCrop, DeviceDpi, Wallpaper.SurfaceAlpha(this, WallpaperSurface.Data),
             Theme.Surface.ToArgb(), Theme.Background.ToArgb());
         if (backdropKey == key) return backdrop;
         if (rejectedBackdropKey == key) return null;

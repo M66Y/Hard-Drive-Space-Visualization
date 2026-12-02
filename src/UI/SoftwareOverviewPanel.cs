@@ -18,6 +18,8 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private string? selectedPath;
     private bool updatingRows;
     private bool hasFolderResult;
+    private string? reviewablePath;
+    private bool reviewBusy;
 
     private readonly WallpaperTable layout = Table(1, 5, WallpaperSurface.Ambient);
     private readonly WallpaperTable tiles = Table(2, 2, WallpaperSurface.Canvas);
@@ -39,13 +41,37 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private readonly ActionButton addLocation = new("添加位置") { Dock = DockStyle.Fill, Subtle = true };
     private readonly ActionButton backToFolder = new("返回文件夹") { Dock = DockStyle.Fill, Subtle = true };
     private readonly ActionButton enterLocation = new("进入此位置分析", true) { Dock = DockStyle.Fill, Enabled = false };
+    private readonly ActionButton reviewLocation = new("分析数据用途") { Dock = DockStyle.Fill, Enabled = false, Visible = false, Subtle = true };
     private readonly ColumnStyle backColumn = new(SizeType.Absolute, 0);
+    private readonly ColumnStyle reviewColumn = new(SizeType.Absolute, 0);
 
     internal event Action<SoftwareLocation>? LocationRequested;
     internal event Action? AddLocationRequested;
     internal event Action? BackToFolderRequested;
     internal event Action? ChooseSoftwareRequested;
     internal event Action? ChooseFolderRequested;
+    internal event Action<bool>? ReviewLocationRequested;
+    internal event Action? SelectedLocationChanged;
+
+    internal void EnableReviewEntry(bool enabled)
+    {
+        reviewColumn.Width = enabled ? 164 * DeviceDpi / 96f : 0;
+        reviewLocation.Visible = enabled;
+    }
+
+    internal void SetReviewState(string? currentRoot, bool busy)
+    {
+        reviewablePath = currentRoot == null ? null : Key(currentRoot);
+        reviewBusy = busy;
+        UpdateReviewAction();
+    }
+
+    private void UpdateReviewAction()
+    {
+        reviewLocation.Text = reviewBusy ? "取消分析" : "分析数据用途";
+        reviewLocation.Enabled = reviewBusy || SelectedLocation is { CanScan: true } selected &&
+            string.Equals(Key(selected.Path), reviewablePath, StringComparison.OrdinalIgnoreCase);
+    }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool HasFolderResult
@@ -147,11 +173,12 @@ internal sealed class SoftwareOverviewPanel : UserControl
         analysis.Controls.Add(listPanel, 1, 0);
         layout.Controls.Add(analysis, 0, 3);
 
-        var footer = Table(2, 1, WallpaperSurface.Chrome);
+        var footer = Table(3, 1, WallpaperSurface.Chrome);
         footer.Framed = true;
         footer.Margin = new Padding(0, 10, 0, 0);
         footer.Padding = new Padding(14, 8, 12, 8);
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        footer.ColumnStyles.Add(reviewColumn);
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184));
         var footerLabels = Table(1, 2, WallpaperSurface.Chrome);
         footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
@@ -161,14 +188,17 @@ internal sealed class SoftwareOverviewPanel : UserControl
         evidence.WrapText = true;
         evidence.Margin = new Padding(0, 0, 10, 0);
         footer.Controls.Add(footerLabels, 0, 0);
+        reviewLocation.Margin = new Padding(0, 8, 8, 8);
+        footer.Controls.Add(reviewLocation, 1, 0);
         enterLocation.Margin = new Padding(0, 8, 0, 8);
-        footer.Controls.Add(enterLocation, 1, 0);
+        footer.Controls.Add(enterLocation, 2, 0);
         layout.Controls.Add(footer, 0, 4);
 
         chooseFolder.Click += (_, _) => ChooseFolderRequested?.Invoke();
         chooseSoftware.Click += (_, _) => ChooseSoftwareRequested?.Invoke();
         addLocation.Click += (_, _) => AddLocationRequested?.Invoke();
         backToFolder.Click += (_, _) => BackToFolderRequested?.Invoke();
+        reviewLocation.Click += (_, _) => ReviewLocationRequested?.Invoke(reviewBusy);
         enterLocation.Click += (_, _) =>
         {
             if (SelectedLocation is { CanScan: true } selected) LocationRequested?.Invoke(selected);
@@ -322,6 +352,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
         addLocation.Enabled = overview != null;
         enterLocation.Enabled = selected?.CanScan == true;
         enterLocation.Text = selected?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
+        UpdateReviewAction();
 
         int included = overview?.Locations.Count(location => location.CanScan) ?? 0;
         int pending = overview?.Locations.Count(location => !location.CanScan) ?? 0;
@@ -427,6 +458,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
         if (string.Equals(selectedPath, key, StringComparison.OrdinalIgnoreCase)) return;
         selectedPath = key;
         UpdateContent(rebuildRows: false);
+        SelectedLocationChanged?.Invoke();
     }
 
     private void SelectGridRow()
