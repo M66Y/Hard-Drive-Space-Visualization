@@ -19,6 +19,9 @@ if (args.Length is 1 or 2 && args[0] == "--software-discovery-navigation-tests" 
 if (args.Length is 1 or 2 && args[0] == "--folder-drop-tests" &&
     (args.Length == 1 || args[1] == "--dpi-96"))
     return FolderDropMainFormTests.Run(args.Contains("--dpi-96"));
+if (args.Length is 1 or 2 && args[0] == "--software-reselection-tests" &&
+    (args.Length == 1 || args[1] == "--dpi-96"))
+    return SoftwareReselectionTests.Run(args.Contains("--dpi-96"));
 if (args.Length == 1 && args[0] == "--software-data-review-preview")
     return SoftwareDataReviewPreview.Run();
 if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")

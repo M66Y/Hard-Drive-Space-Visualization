@@ -48,7 +48,8 @@ internal static class SoftwareLocationDiscovery
 
     public static SoftwareOverview Discover(
         string selectedExeOrShortcutPath,
-        IEnumerable<string>? userAddedDirectories = null)
+        IEnumerable<string>? userAddedDirectories = null,
+        string? userLocationsOwnerExecutablePath = null)
     {
         string selection = SoftwarePathSafety.NormalizeLocalPath(selectedExeOrShortcutPath);
         if (!SoftwarePathSafety.IsSafeExistingFile(selection))
@@ -67,7 +68,12 @@ internal static class SoftwareLocationDiscovery
         if (SoftwarePathSafety.IsBroadRoot(Path.GetDirectoryName(executable)!))
             throw new ArgumentException("所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。");
 
-        var overview = Build(executable, ReadInstallRecords(), userAddedDirectories, SoftwarePathSafety.IsSafeExistingDirectory);
+        // Resolve a shortcut only once on the discovery thread. Previously
+        // supplied locations belong to that exact executable, not its display name.
+        var effectiveLocations = userLocationsOwnerExecutablePath == null ||
+            string.Equals(executable, SoftwarePathSafety.NormalizeLocalPath(userLocationsOwnerExecutablePath), StringComparison.OrdinalIgnoreCase)
+            ? userAddedDirectories : null;
+        var overview = Build(executable, ReadInstallRecords(), effectiveLocations, SoftwarePathSafety.IsSafeExistingDirectory);
         if (!string.Equals(overview.DisplayName, Path.GetFileNameWithoutExtension(executable), StringComparison.OrdinalIgnoreCase))
             return overview;
         try

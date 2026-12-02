@@ -1,5 +1,18 @@
 # 开发验证与可选基准
 
+## C138 同软件重选与补充位置归属
+
+构建测试项目 Release 后运行：
+
+```powershell
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-reselection-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-reselection-tests --dpi-96
+```
+
+使用自建 EXE、真实快捷方式和实际单根扫描，直接调用系统选择框接受路径后的同一入口。检查重选同 EXE／快捷方式保留手动目录及有效摘要、选择本身不扫描、不同 EXE 不继承目录，以及失效位置重新分类。旧版用与原选择框相同的空补充参数取得失败证据，最终测试不保留旧入口兼容分支。
+
+涉及发现参数或异步发布时，同时运行 `--software-location-tests`、`--software-discovery-navigation-tests` 两档（该项包含已关闭与晚到结果）、`--software-multilocation-live-tests` 两档和完整 `--ui-regression` 两档。自建目录验证不等于个人软件归属或 Windows 10 验收；不执行所选 EXE、写剪贴板或扫描个人数据。[C138证据](../iterations/2026-12-02-138-software-reselection/README.md)
+
 ## C137 目录拖入验证
 
 构建测试项目后运行：

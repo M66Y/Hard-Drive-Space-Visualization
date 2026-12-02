@@ -43,7 +43,7 @@ internal static class FolderDropMainFormTests
                         form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false, softwareReviewCandidate: true)
                         {
                             ShowInTaskbar = false,
-                            SoftwareDiscoveryRunner = (_, _) => ++discoveries == 1 ? Task.FromResult(overview) : discovery.Task,
+                            SoftwareDiscoveryRunner = (_, _, _) => ++discoveries == 1 ? Task.FromResult(overview) : discovery.Task,
                             ScanRunner = (path, progress, token, live) =>
                             {
                                 Interlocked.Increment(ref scans);

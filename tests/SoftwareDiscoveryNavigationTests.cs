@@ -45,7 +45,7 @@ internal static class SoftwareDiscoveryNavigationTests
                             softwareReviewCandidate: true)
                         {
                             ShowInTaskbar = false,
-                            SoftwareDiscoveryRunner = (selection, locations) =>
+                            SoftwareDiscoveryRunner = (selection, locations, _) =>
                             {
                                 calls++;
                                 if (calls == 1) return Task.FromResult(oldOverview);
@@ -202,7 +202,7 @@ internal static class SoftwareDiscoveryNavigationTests
                             softwareReviewCandidate: true)
                         {
                             ShowInTaskbar = false,
-                            SoftwareDiscoveryRunner = (selection, locations) =>
+                            SoftwareDiscoveryRunner = (selection, locations, _) =>
                             {
                                 var request = new Pending(selection, locations.ToArray());
                                 pending.Add(request);

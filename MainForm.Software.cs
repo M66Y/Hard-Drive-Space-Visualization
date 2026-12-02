@@ -18,7 +18,7 @@ internal sealed partial class MainForm
     private bool softwareOverviewActive, discoveringSoftware;
     private long softwareDiscoveryGeneration;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal Func<string, IReadOnlyList<string>, Task<SoftwareOverview>> SoftwareDiscoveryRunner { get; init; } = DiscoverSoftwareOnSta;
+    internal Func<string, IReadOnlyList<string>, string?, Task<SoftwareOverview>> SoftwareDiscoveryRunner { get; init; } = DiscoverSoftwareOnSta;
     private readonly bool softwareReviewEnabled;
     private readonly SoftwareDataReviewSession softwareReviewSession;
     private SoftwareDataReviewDialog? softwareReviewDialog;
@@ -57,8 +57,11 @@ internal sealed partial class MainForm
             DereferenceLinks = false
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        await DiscoverSoftware(dialog.FileName, []);
+        await SelectSoftwareEntry(dialog.FileName);
     }
+
+    private Task SelectSoftwareEntry(string selection) =>
+        DiscoverSoftwareCore(selection, softwareUserLocations.ToArray(), selectedSoftware?.ExecutablePath);
 
     private async Task AddSoftwareLocation()
     {
@@ -76,7 +79,10 @@ internal sealed partial class MainForm
         await DiscoverSoftware(selectedSoftware.ExecutablePath, updated);
     }
 
-    private async Task DiscoverSoftware(string selection, IReadOnlyList<string> userLocations)
+    private Task DiscoverSoftware(string selection, IReadOnlyList<string> userLocations) =>
+        DiscoverSoftwareCore(selection, userLocations, null);
+
+    private async Task DiscoverSoftwareCore(string selection, IReadOnlyList<string> userLocations, string? locationsOwner)
     {
         if (discoveringSoftware || scanCancellation != null) return;
         InvalidateSoftwareReview();
@@ -92,10 +98,11 @@ internal sealed partial class MainForm
         {
             // Shell shortcut COM objects need an STA apartment. Registry and file
             // queries also stay off the UI thread while the prior result remains usable.
-            SoftwareOverview overview = await SoftwareDiscoveryRunner(selection, userLocations);
+            SoftwareOverview overview = await SoftwareDiscoveryRunner(selection, userLocations, locationsOwner);
             if (IsDisposed || Disposing || generation != softwareDiscoveryGeneration) return;
             softwareUserLocations.Clear();
-            softwareUserLocations.AddRange(userLocations);
+            if (locationsOwner == null || SameLocation(locationsOwner, overview.ExecutablePath))
+                softwareUserLocations.AddRange(userLocations);
             selectedSoftware = overview;
             softwarePanel.SetOverview(overview);
             ShowSoftwareOverview();
@@ -140,12 +147,12 @@ internal sealed partial class MainForm
         return "无法识别该软件入口或位置。请检查所选 EXE、快捷方式及补充目录。";
     }
 
-    private static Task<SoftwareOverview> DiscoverSoftwareOnSta(string selection, IReadOnlyList<string> userLocations)
+    private static Task<SoftwareOverview> DiscoverSoftwareOnSta(string selection, IReadOnlyList<string> userLocations, string? locationsOwner)
     {
         var completion = new TaskCompletionSource<SoftwareOverview>(TaskCreationOptions.RunContinuationsAsynchronously);
         var worker = new Thread(() =>
         {
-            try { completion.SetResult(SoftwareLocationDiscovery.Discover(selection, userLocations)); }
+            try { completion.SetResult(SoftwareLocationDiscovery.Discover(selection, userLocations, locationsOwner)); }
             catch (Exception error) { completion.SetException(error); }
         }) { IsBackground = true, Name = "AsukaLens software location discovery" };
         worker.SetApartmentState(ApartmentState.STA);
