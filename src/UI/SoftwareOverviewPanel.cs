@@ -28,6 +28,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private readonly WallpaperTable layout = Table(1, 5, WallpaperSurface.Ambient);
     private readonly WallpaperTable tiles = Table(1, 5, WallpaperSurface.Canvas);
     private readonly WallpaperGrid locations = new();
+    private readonly Font locationPathFont = Theme.Font(Theme.CaptionFontSize);
     private readonly List<SoftwareLocationTile> tileControls = [];
     private readonly NoHoverLabel scope = Label("", Theme.BodyFontSize);
     private readonly NoHoverLabel mapHeading = Label("已纳入位置", 12, true);
@@ -329,20 +330,29 @@ internal sealed class SoftwareOverviewPanel : UserControl
         locations.MultiSelect = false;
         locations.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         locations.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        locations.ColumnHeadersHeight = 34;
-        locations.RowTemplate.Height = 66;
-        locations.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-        locations.DefaultCellStyle.Padding = new Padding(8, 4, 8, 4);
+        locations.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+        locations.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+        locations.ColumnHeadersHeight = 38;
+        locations.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+        locations.RowTemplate.Height = FileListPresentation.RowHeight(96, detailed: true);
+        locations.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+        locations.DefaultCellStyle.Padding = new Padding(12, 0, 6, 0);
         locations.DefaultCellStyle.Font = Theme.Font(Theme.BodyFontSize);
         locations.DefaultCellStyle.ForeColor = Theme.Text;
         locations.DefaultCellStyle.SelectionForeColor = Theme.Text;
         locations.DefaultCellStyle.SelectionBackColor = Theme.Selection;
         locations.ColumnHeadersDefaultCellStyle.BackColor = Theme.Surface;
         locations.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
-        locations.ColumnHeadersDefaultCellStyle.Font = Theme.Font(Theme.ControlFontSize, FontStyle.Bold);
+        locations.ColumnHeadersDefaultCellStyle.Font = Theme.Font(Theme.CaptionFontSize, FontStyle.Bold);
+        locations.ColumnHeadersDefaultCellStyle.Padding = new Padding(12, 0, 0, 0);
         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "location", HeaderText = "位置", FillWeight = 62, SortMode = DataGridViewColumnSortMode.NotSortable });
         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "size", HeaderText = "大小", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "status", HeaderText = "归属", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
+        locations.Columns["size"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+        locations.Columns["size"]!.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+        locations.Columns["size"]!.DefaultCellStyle.Padding = new Padding(2, 0, 10, 0);
+        locations.Columns["size"]!.HeaderCell.Style.Padding = locations.Columns["size"]!.DefaultCellStyle.Padding;
+        locations.CellPainting += PaintLocationCell;
         locations.AccessibleName = "软件关联位置列表";
         locationMenu.Items.Add(removeLocation);
         locationMenu.Opening += (_, _) => UpdateRemoveAction();
@@ -374,6 +384,35 @@ internal sealed class SoftwareOverviewPanel : UserControl
                 if (!discoveryBusy) LocationRequested?.Invoke(selected);
             }
         };
+    }
+
+    private void PaintLocationCell(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex != 0 || e.Graphics is not { } graphics ||
+            locations.Rows[e.RowIndex].Tag is not SoftwareLocation location) return;
+        var saved = graphics.Save();
+        try
+        {
+            graphics.SetClip(Rectangle.Intersect(e.CellBounds, e.ClipBounds), CombineMode.Intersect);
+            locations.PaintCellSurface(e);
+            var bands = FileListPresentation.Bands(e.CellBounds, locations.DeviceDpi, detailed: true);
+            bool selected = (e.State & DataGridViewElementStates.Selected) != 0;
+            Color foreground = SystemInformation.HighContrast
+                ? selected ? SystemColors.HighlightText : SystemColors.WindowText : Theme.Text;
+            using var dot = new SolidBrush(DisplayPreferences.For(this).CategoryColor("文件夹"));
+            graphics.FillRectangle(dot, bands.Dot);
+            const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.PreserveGraphicsClipping;
+            Theme.TextAt(graphics, Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path)),
+                e.CellStyle!.Font ?? locations.Font, foreground, bands.Name, flags);
+            TextRenderer.DrawText(graphics, location.Path, locationPathFont, bands.Path,
+                SystemInformation.HighContrast ? foreground : Theme.Muted,
+                flags | TextFormatFlags.PathEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
+            e.Paint(e.ClipBounds, DataGridViewPaintParts.Border);
+            if (selected && locations.Focused && locations.CurrentCellAddress == new Point(e.ColumnIndex, e.RowIndex))
+                e.Paint(e.ClipBounds, DataGridViewPaintParts.Focus);
+            e.Handled = true;
+        }
+        finally { graphics.Restore(saved); }
     }
 
     private void UpdateActionState()
@@ -481,7 +520,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
                     int index = locations.Rows.Add(Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path)) + Environment.NewLine + location.Path,
                         location.CanScan ? size : "—", StatusLabel(location.Status));
                     locations.Rows[index].Tag = location;
-                    locations.Rows[index].Height = (int)Math.Round(66 * DeviceDpi / 96f);
+                    locations.Rows[index].Height = FileListPresentation.RowHeight(DeviceDpi, detailed: true);
                 }
             }
             SelectGridRowCore();
@@ -538,7 +577,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) locationMenu.Dispose();
+        if (disposing) { locationMenu.Dispose(); locationPathFont.Dispose(); }
         base.Dispose(disposing);
     }
 }

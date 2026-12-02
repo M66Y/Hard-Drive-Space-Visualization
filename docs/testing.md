@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C152 软件概览双行列表
+
+`--software-overview-ui-tests`及`--dpi-96`当前各46项，保留原44项状态/操作并新增实际像素边界：短路径改成长中文与`&`路径，名称格发生变化，大小/归属列变化为0，完整可访问值和位置对象未截断。`--software-overview-keyboard-tests`两档各14；双Release零警告。复用FileListPresentation的双行尺寸，不改滚动链，未重复C151完整UI。实际程序、辅助入口返回及人工缩放未验限制见[C152](../iterations/2026-12-03-152-software-list-style/README.md)。
+
 ## C151 界面与文案
 
 先按下列命令构建，再运行受影响项；每条可追加`--dpi-96`执行另一档（位置发现不依赖DPI）。构建产物与发布包分开。

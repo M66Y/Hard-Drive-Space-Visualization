@@ -1,0 +1,200 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index fe6d11a..42d3cb9 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,14 +1,18 @@
+ # AsukaLens 开发检查点
+ 
+-## 当前基线与范围（2026-12-02）
+-
+-- 本轮用户要求连续30分钟，14:49:31–15:19:31 UTC（本地22:49:31–23:19:31），从main/origin 8606b55接续。采用codex/ui-style-copy-c151隔离实施APP-UI-01/UI-COPY-01；不发布、无新个人目录/VHD/VSS/raw/提权或系统设置许可。
+-- C151概览工具栏50/统计卡80/底栏66，位置78高紧凑条目，补齐背景设置/诊断入口及Enabled同步；目录名＋路径、真实短状态保留。全软件解释句清理至实际显示入口，详情和设置空白收紧，背景/动效/扫描不改。[C151](../../../../iterations/2026-12-02-151-ui-style-and-copy/README.md)。
+-- 最终正常开发构建artifacts/c151-final/AsukaLens.exe；DLL SHA256 8429EE6FE1CB734F2FE9FDAB95EFD87980F2962FD9984411ED742D1ED029F173。普通开发输出不是Release，旧C149/C145/C55保留。
+-- 应用/测试Release零警告；概览44、键盘14、入口15、联动44、用途窗28/主窗34各两档通过；位置50，恢复/移除144各12/20；背景7组；诊断各5组；滚动各92零差异；完整UI两档通过（具体执行次序见归档），通过项无新改动不重跑。
+-- 旧文案/旧大标题/菜单名断言已改为新事实和原操作，未知/数字/权限/对比度未移除。诊断测试关闭早于worker进入曾得到取消而非IO失败，已等进入再关闭，两档通过；产品采集没改。一次误用诊断参数落入通用38项通过，另以正确参数验诊断，不混称证据。
+-- C151已提交推送5adb41d，临时分支已合并清理。最终程序实际走通自有EXE→未扫描→主动扫描5文件约4.09 MB→返回概览双4.09 MB；窗口留概览给用户。早先桌面干扰停止后已补此观察，最终用户观感仍待反馈。下一步是用户体验新布局和无说明效果后的定向修正，不自动扩用途规则或磁盘范围。
+-- 用户原有AGENTS.md、docs/development-plan.md旧流程段、docs/ui-design-roadmap.md及三个日期备份保留未提交；计划只暂存本轮顶部任务状态。没有打包、标签、Release。
++## 当前接续（2026-12-03）
++
++- 用户继续后续任务，要求Codex剩余1%停止并记录。已接上mcp__codex_app__get_usage_limits只读工具，按当前codex额度窗口100-usedPercent核对；缺失值不当0，不重置/购买额度，不保存账户字段或原始响应。到≤1%停止启动新工作，先安全收尾与记录。
++- 本轮从main/origin 35302ac接续，分支codex/software-list-style-c152。C151概览背景设置实际打开→取消返回、诊断打开→关闭返回已补齐，未自动扫描或改变背景。
++- C152补齐概览列表仍有原生竖线/同字号自动换行的缺口：共用FileListPresentation双行布局，38高表头/58高行、浅色路径、大小右齐，身份/完整可访问路径保留。没有改变扫描、关联、滚动缓存或背景动效。
++- 应用/测试Release零警告；概览两档各46（长路径仅名称格像素改变、元数据列0差异），键盘各14；通过后未重复整套回归。自建夹具清理。
++- 最新正常构建artifacts/c152-normal/AsukaLens.exe，DLL SHA256 5BC37782FC7E680C48F515AD32EDD2DF14D27FCEF966B53BBDF2C583CB04CCE4；已实际选择自有EXE并展示未扫描概览/新列表，保留旧输出。人工最小拖动被覆盖或未改变尺寸，不宣称实际通过；自动小窗口检查有证据，用户观感仍待反馈。[C152](../../../../iterations/2026-12-03-152-software-list-style/README.md)。
++- 用户原AGENTS/开发计划旧hunk/界面路线及三个备份仍不覆盖不提交；不发布，没有新的个人目录/VHD/VSS/raw/提权/系统设置授权。下一步围绕用户对新UI的反馈，不凭继续任务自动展开真实缓存规则。
++
++## C151 交付索引（2026-12-02）
++
++- C151代码5adb41d/实际观察35302ac已推送：概览紧凑比例、全软件解释句清理，双Release和相应两档UI/滚动/用途/诊断通过；诊断测试等worker进入再关闭解决启动前取消竞争，不改日志采集。
++- 自有EXE→未扫描→主动扫5文件约4.09MB→返回双4.09MB已走通；C151最终产物保留，但当前最新版以顶部C152为准。[C151](../../../../iterations/2026-12-02-151-ui-style-and-copy/README.md)。
+ 
+ ## 前轮修复与用户决策
+ 
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 4f16249..f790163 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C152 概览列表补齐主界面样式（2026-12-03）
++
++概览列表已复用现有双行布局：38高表头、58高行、名称/浅色路径、右对齐大小和横向分隔线。概览两档各46、键盘各14通过；新增长路径像素检查确认不会覆盖大小或归属，完整路径和位置身份保留。双Release零警告，正常输出`artifacts/c152-normal/AsukaLens.exe`已实际打开并显示自有EXE的未扫描概览。背景设置取消、诊断关闭的真实返回已补齐；人工最小拖动未成功，不能冒充通过，用户观感仍待评价。[C152记录](../iterations/2026-12-03-152-software-list-style/README.md)
++
+ ## C151 软件概览与文案已实施，观感待验收（2026-12-02）
+ 
+ 概览工具栏/统计卡/底栏已按文件夹页比例收紧，位置改紧凑条目，补背景设置与诊断入口。新旧模块的解释段落已清理，真实状态、错误、数据和必要确认保留；背景、动效和扫描语义不改。双Release零警告，概览/键盘/联动/用途/诊断两档及整块滚动通过，完整UI两档通过。诊断测试的worker进入竞争已定向修正，没有改采集逻辑。正常开发输出`artifacts/c151-final/AsukaLens.exe`；主扫描页及最终概览已实际观察，自有EXE→未扫描→主动扫描5个构建文件→返回双口径约4.09 MB走通；窗口留给用户，最终观感待用户验收。[C151记录](../iterations/2026-12-02-151-ui-style-and-copy/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index e7ded65..54fb0cd 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C152 软件概览双行列表
++
++`--software-overview-ui-tests`及`--dpi-96`当前各46项，保留原44项状态/操作并新增实际像素边界：短路径改成长中文与`&`路径，名称格发生变化，大小/归属列变化为0，完整可访问值和位置对象未截断。`--software-overview-keyboard-tests`两档各14；双Release零警告。复用FileListPresentation的双行尺寸，不改滚动链，未重复C151完整UI。实际程序、辅助入口返回及人工缩放未验限制见[C152](../iterations/2026-12-03-152-software-list-style/README.md)。
++
+ ## C151 界面与文案
+ 
+ 先按下列命令构建，再运行受影响项；每条可追加`--dpi-96`执行另一档（位置发现不依赖DPI）。构建产物与发布包分开。
+diff --git a/src/UI/SoftwareOverviewPanel.cs b/src/UI/SoftwareOverviewPanel.cs
+index 93382ff..42400fc 100644
+--- a/src/UI/SoftwareOverviewPanel.cs
++++ b/src/UI/SoftwareOverviewPanel.cs
+@@ -28,6 +28,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     private readonly WallpaperTable layout = Table(1, 5, WallpaperSurface.Ambient);
+     private readonly WallpaperTable tiles = Table(1, 5, WallpaperSurface.Canvas);
+     private readonly WallpaperGrid locations = new();
++    private readonly Font locationPathFont = Theme.Font(Theme.CaptionFontSize);
+     private readonly List<SoftwareLocationTile> tileControls = [];
+     private readonly NoHoverLabel scope = Label("", Theme.BodyFontSize);
+     private readonly NoHoverLabel mapHeading = Label("已纳入位置", 12, true);
+@@ -329,20 +330,29 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         locations.MultiSelect = false;
+         locations.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+         locations.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+-        locations.ColumnHeadersHeight = 34;
+-        locations.RowTemplate.Height = 66;
+-        locations.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+-        locations.DefaultCellStyle.Padding = new Padding(8, 4, 8, 4);
++        locations.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
++        locations.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
++        locations.ColumnHeadersHeight = 38;
++        locations.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
++        locations.RowTemplate.Height = FileListPresentation.RowHeight(96, detailed: true);
++        locations.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
++        locations.DefaultCellStyle.Padding = new Padding(12, 0, 6, 0);
+         locations.DefaultCellStyle.Font = Theme.Font(Theme.BodyFontSize);
+         locations.DefaultCellStyle.ForeColor = Theme.Text;
+         locations.DefaultCellStyle.SelectionForeColor = Theme.Text;
+         locations.DefaultCellStyle.SelectionBackColor = Theme.Selection;
+         locations.ColumnHeadersDefaultCellStyle.BackColor = Theme.Surface;
+         locations.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
+-        locations.ColumnHeadersDefaultCellStyle.Font = Theme.Font(Theme.ControlFontSize, FontStyle.Bold);
++        locations.ColumnHeadersDefaultCellStyle.Font = Theme.Font(Theme.CaptionFontSize, FontStyle.Bold);
++        locations.ColumnHeadersDefaultCellStyle.Padding = new Padding(12, 0, 0, 0);
+         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "location", HeaderText = "位置", FillWeight = 62, SortMode = DataGridViewColumnSortMode.NotSortable });
+         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "size", HeaderText = "大小", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
+         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "status", HeaderText = "归属", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
++        locations.Columns["size"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
++        locations.Columns["size"]!.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
++        locations.Columns["size"]!.DefaultCellStyle.Padding = new Padding(2, 0, 10, 0);
++        locations.Columns["size"]!.HeaderCell.Style.Padding = locations.Columns["size"]!.DefaultCellStyle.Padding;
++        locations.CellPainting += PaintLocationCell;
+         locations.AccessibleName = "软件关联位置列表";
+         locationMenu.Items.Add(removeLocation);
+         locationMenu.Opening += (_, _) => UpdateRemoveAction();
+@@ -376,6 +386,35 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         };
+     }
+ 
++    private void PaintLocationCell(object? sender, DataGridViewCellPaintingEventArgs e)
++    {
++        if (e.RowIndex < 0 || e.ColumnIndex != 0 || e.Graphics is not { } graphics ||
++            locations.Rows[e.RowIndex].Tag is not SoftwareLocation location) return;
++        var saved = graphics.Save();
++        try
++        {
++            graphics.SetClip(Rectangle.Intersect(e.CellBounds, e.ClipBounds), CombineMode.Intersect);
++            locations.PaintCellSurface(e);
++            var bands = FileListPresentation.Bands(e.CellBounds, locations.DeviceDpi, detailed: true);
++            bool selected = (e.State & DataGridViewElementStates.Selected) != 0;
++            Color foreground = SystemInformation.HighContrast
++                ? selected ? SystemColors.HighlightText : SystemColors.WindowText : Theme.Text;
++            using var dot = new SolidBrush(DisplayPreferences.For(this).CategoryColor("文件夹"));
++            graphics.FillRectangle(dot, bands.Dot);
++            const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.PreserveGraphicsClipping;
++            Theme.TextAt(graphics, Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path)),
++                e.CellStyle!.Font ?? locations.Font, foreground, bands.Name, flags);
++            TextRenderer.DrawText(graphics, location.Path, locationPathFont, bands.Path,
++                SystemInformation.HighContrast ? foreground : Theme.Muted,
++                flags | TextFormatFlags.PathEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
++            e.Paint(e.ClipBounds, DataGridViewPaintParts.Border);
++            if (selected && locations.Focused && locations.CurrentCellAddress == new Point(e.ColumnIndex, e.RowIndex))
++                e.Paint(e.ClipBounds, DataGridViewPaintParts.Focus);
++            e.Handled = true;
++        }
++        finally { graphics.Restore(saved); }
++    }
++
+     private void UpdateActionState()
+     {
+         chooseFolder.Enabled = chooseSoftware.Enabled = !discoveryBusy;
+@@ -481,7 +520,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+                     int index = locations.Rows.Add(Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path)) + Environment.NewLine + location.Path,
+                         location.CanScan ? size : "—", StatusLabel(location.Status));
+                     locations.Rows[index].Tag = location;
+-                    locations.Rows[index].Height = (int)Math.Round(66 * DeviceDpi / 96f);
++                    locations.Rows[index].Height = FileListPresentation.RowHeight(DeviceDpi, detailed: true);
+                 }
+             }
+             SelectGridRowCore();
+@@ -538,7 +577,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+ 
+     protected override void Dispose(bool disposing)
+     {
+-        if (disposing) locationMenu.Dispose();
++        if (disposing) { locationMenu.Dispose(); locationPathFont.Dispose(); }
+         base.Dispose(disposing);
+     }
+ }
+diff --git a/tests/SoftwareOverviewPanelTests.cs b/tests/SoftwareOverviewPanelTests.cs
+index 0d5ae0d..0a1cde4 100644
+--- a/tests/SoftwareOverviewPanelTests.cs
++++ b/tests/SoftwareOverviewPanelTests.cs
+@@ -249,6 +249,34 @@ internal static class SoftwareOverviewPanelTests
+                                 footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
+                                 "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
+                         }
++                        var renderLocation = installLocation with { Path = @"X:\DemoApps\Short" };
++                        overviewPanel.SetOverview(new SoftwareOverview("DemoEditor", exe, [renderLocation]));
++                        form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
++                        using var shortFrame = new Bitmap(grid.Width, grid.Height);
++                        grid.DrawToBitmap(shortFrame, grid.ClientRectangle);
++                        var longLocation = renderLocation with
++                        {
++                            Path = @"X:\DemoApps\" + string.Join("\\", Enumerable.Repeat("目录&long-name", 12))
++                        };
++                        overviewPanel.SetOverview(new SoftwareOverview("DemoEditor", exe, [longLocation]));
++                        form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
++                        using var longFrame = new Bitmap(grid.Width, grid.Height);
++                        grid.DrawToBitmap(longFrame, grid.ClientRectangle);
++                        Rectangle nameCell = grid.GetCellDisplayRectangle(0, 0, true);
++                        int metadataLeft = grid.GetColumnDisplayRectangle(1, true).Left;
++                        int changedName = 0, changedMetadata = 0;
++                        for (int y = Math.Max(0, nameCell.Top + 2); y < Math.Min(grid.Height, nameCell.Bottom - 2); y++)
++                            for (int x = 2; x < grid.Width - 2; x++)
++                                if (shortFrame.GetPixel(x, y) != longFrame.GetPixel(x, y))
++                                {
++                                    if (x < metadataLeft - 2) changedName++;
++                                    else if (x > metadataLeft + 2) changedMetadata++;
++                                }
++                        Check(changedName > 0 && changedMetadata == 0,
++                            "LongUnicodePathChangesOnlyNameCellAndCannotCoverSizeOrOwnership");
++                        Check(grid.Rows[0].Cells[0].Value!.ToString()!.Contains(longLocation.Path) &&
++                            ReferenceEquals(grid.Rows[0].Tag, longLocation),
++                            "ClippedPathRetainsCompleteAccessibleValueAndExactLocationIdentity");
+                         overviewPanel.Dispose();
+                         Check(menu.IsDisposed, "OverviewDisposesItsOwnedLocationMenu");
+                     }

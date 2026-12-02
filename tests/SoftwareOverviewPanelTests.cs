@@ -249,6 +249,34 @@ internal static class SoftwareOverviewPanelTests
                                 footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
                                 "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
                         }
+                        var renderLocation = installLocation with { Path = @"X:\DemoApps\Short" };
+                        overviewPanel.SetOverview(new SoftwareOverview("DemoEditor", exe, [renderLocation]));
+                        form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
+                        using var shortFrame = new Bitmap(grid.Width, grid.Height);
+                        grid.DrawToBitmap(shortFrame, grid.ClientRectangle);
+                        var longLocation = renderLocation with
+                        {
+                            Path = @"X:\DemoApps\" + string.Join("\\", Enumerable.Repeat("目录&long-name", 12))
+                        };
+                        overviewPanel.SetOverview(new SoftwareOverview("DemoEditor", exe, [longLocation]));
+                        form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
+                        using var longFrame = new Bitmap(grid.Width, grid.Height);
+                        grid.DrawToBitmap(longFrame, grid.ClientRectangle);
+                        Rectangle nameCell = grid.GetCellDisplayRectangle(0, 0, true);
+                        int metadataLeft = grid.GetColumnDisplayRectangle(1, true).Left;
+                        int changedName = 0, changedMetadata = 0;
+                        for (int y = Math.Max(0, nameCell.Top + 2); y < Math.Min(grid.Height, nameCell.Bottom - 2); y++)
+                            for (int x = 2; x < grid.Width - 2; x++)
+                                if (shortFrame.GetPixel(x, y) != longFrame.GetPixel(x, y))
+                                {
+                                    if (x < metadataLeft - 2) changedName++;
+                                    else if (x > metadataLeft + 2) changedMetadata++;
+                                }
+                        Check(changedName > 0 && changedMetadata == 0,
+                            "LongUnicodePathChangesOnlyNameCellAndCannotCoverSizeOrOwnership");
+                        Check(grid.Rows[0].Cells[0].Value!.ToString()!.Contains(longLocation.Path) &&
+                            ReferenceEquals(grid.Rows[0].Tag, longLocation),
+                            "ClippedPathRetainsCompleteAccessibleValueAndExactLocationIdentity");
                         overviewPanel.Dispose();
                         Check(menu.IsDisposed, "OverviewDisposesItsOwnedLocationMenu");
                     }
