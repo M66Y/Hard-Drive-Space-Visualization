@@ -10,6 +10,8 @@
 - C146已修空分类AccessibleDescription残留：旧第12项失败，补一行清空；对话框144/96各28项、双Release0警告。已提交推送c784cbc；专用bin候选已打开，实际键盘检查因桌面输入冲突停止，不能宣称Esc/Tab或读屏播报通过。APP02仍独立候选，普通版不默认启用。[记录](../../../../iterations/2026-12-02-146-review-accessible-details/README.md)。
 - 用户原有AGENTS.md、docs/development-plan.md、docs/ui-design-roadmap.md与三个日期备份不覆盖、不提交；计划仅加入用户本轮明确要求的新任务，旧修改仍留工作区。本轮只暂存明确自有文件。
 
+- 最新产品基线为908c40b（C149），普通开发输出artifacts/c149-normal/AsukaLens.exe；C150只补交接、决策与自绘文案清单，不新增运行验收。已合并的本轮codex/software-recovery-scope-c144分支已清理。窗口结束后不延续一次性许可；UI新任务仍仅登记，不能从本次收尾推断已实施。[小时汇总](../../../../iterations/2026-12-02-150-hour-close/README.md)。
+
 ## 本小时新增用户反馈
 
 - 用户明确要求把“选择软件”概览样式统一为“选择文件夹”后的现有分析页，添加为后续任务，暂不实施。已登记docs/development-plan.md顶部APP-UI-01，保留背景/动效及首次不自动扫描；现有概览观感未通过。用户又要求全软件去除解释性语句，覆盖旧模块，已新增UI-COPY-01；本次只记录，不更改界面。只提交本次新增计划段，不提交原用户旧修改。[C147](../../../../iterations/2026-12-02-147-software-style-followup/README.md)。
@@ -17,13 +19,13 @@
 
 - C147已提交推送527acee：两项新用户要求只登记，不实施UI，原计划旧hunk仍未提交。C148已提交推送2f705b0，完成源码文案/布局清单，覆盖直接绘制、主动详情、辅助窗口、固定行高及已隐藏文字；不把纯文档检查说成视觉验收。[清单](../../../../docs/ui-style-and-copy-inventory.md) · [C148](../../../../iterations/2026-12-02-148-ui-copy-inventory/README.md)。
 
-- C149：SLGP_RAWPATH保留变量时旧Discover拒绝有效快捷方式；真实WScript反例已成立。只展开.lnk目标后走原核验，最终位置专项50、双Release零警告；未定义变量拒绝，临时变量/四文件/目录清理。新正常构建artifacts/c149-normal/AsukaLens.exe，未接管桌面。只读去重/16名额/结果根绑定审查无新增问题，不为假想分支加代码。[C149](../../../../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
+- C149已提交推送908c40b：SLGP_RAWPATH保留变量时旧Discover拒绝有效快捷方式；真实WScript反例已成立。只展开.lnk目标后走原核验，最终位置专项50、双Release零警告；未定义变量拒绝，临时变量/四文件/目录清理。新正常构建artifacts/c149-normal/AsukaLens.exe，未接管桌面。只读去重/16名额/结果根绑定审查无新增问题，不为假想分支加代码。[C149](../../../../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
 
 ## 上一小时交付索引
 
 - C138 f2137b5：同EXE/真实快捷方式重选保留补充位置；C139 243aebf：右键/键盘移除补充关联不删文件，重添须新扫描；C140 1d415d3：关闭后取消/失败不得回写软件面板。[C140记录](../../../../iterations/2026-12-02-140-scan-close-publication/README.md)。
 - C141 49591cc：真实键盘菜单、返回查询及双语说明；清理本轮重复输出9,216,040B。C142 3808a1f：详细使用说明对齐当前产品。C143 fb58db8：关闭期间解除关联的晚到IO错误5项新增，导航两档各34通过。[上一小时收尾](../../../../iterations/2026-12-02-143-software-removal-close/README.md)。
-- 上小时窗口10:06:17–11:06:17 UTC已结束，许可不延续。六个已合并本地临时分支已清；现有C140为旧正常输出，新的C145以本节为准。
+- 上小时窗口10:06:17–11:06:17 UTC已结束，许可不延续。六个已合并本地临时分支已清；C140/C145均保留为旧正常输出，最新普通构建见顶部C149。
 
 ## C137 当前实现与验收
 

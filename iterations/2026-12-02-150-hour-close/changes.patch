@@ -1,0 +1,73 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index e1fa6be..3da237f 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -10,6 +10,8 @@
+ - C146已修空分类AccessibleDescription残留：旧第12项失败，补一行清空；对话框144/96各28项、双Release0警告。已提交推送c784cbc；专用bin候选已打开，实际键盘检查因桌面输入冲突停止，不能宣称Esc/Tab或读屏播报通过。APP02仍独立候选，普通版不默认启用。[记录](../../../../iterations/2026-12-02-146-review-accessible-details/README.md)。
+ - 用户原有AGENTS.md、docs/development-plan.md、docs/ui-design-roadmap.md与三个日期备份不覆盖、不提交；计划仅加入用户本轮明确要求的新任务，旧修改仍留工作区。本轮只暂存明确自有文件。
+ 
++- 最新产品基线为908c40b（C149），普通开发输出artifacts/c149-normal/AsukaLens.exe；C150只补交接、决策与自绘文案清单，不新增运行验收。已合并的本轮codex/software-recovery-scope-c144分支已清理。窗口结束后不延续一次性许可；UI新任务仍仅登记，不能从本次收尾推断已实施。[小时汇总](../../../../iterations/2026-12-02-150-hour-close/README.md)。
++
+ ## 本小时新增用户反馈
+ 
+ - 用户明确要求把“选择软件”概览样式统一为“选择文件夹”后的现有分析页，添加为后续任务，暂不实施。已登记docs/development-plan.md顶部APP-UI-01，保留背景/动效及首次不自动扫描；现有概览观感未通过。用户又要求全软件去除解释性语句，覆盖旧模块，已新增UI-COPY-01；本次只记录，不更改界面。只提交本次新增计划段，不提交原用户旧修改。[C147](../../../../iterations/2026-12-02-147-software-style-followup/README.md)。
+@@ -17,13 +19,13 @@
+ 
+ - C147已提交推送527acee：两项新用户要求只登记，不实施UI，原计划旧hunk仍未提交。C148已提交推送2f705b0，完成源码文案/布局清单，覆盖直接绘制、主动详情、辅助窗口、固定行高及已隐藏文字；不把纯文档检查说成视觉验收。[清单](../../../../docs/ui-style-and-copy-inventory.md) · [C148](../../../../iterations/2026-12-02-148-ui-copy-inventory/README.md)。
+ 
+-- C149：SLGP_RAWPATH保留变量时旧Discover拒绝有效快捷方式；真实WScript反例已成立。只展开.lnk目标后走原核验，最终位置专项50、双Release零警告；未定义变量拒绝，临时变量/四文件/目录清理。新正常构建artifacts/c149-normal/AsukaLens.exe，未接管桌面。只读去重/16名额/结果根绑定审查无新增问题，不为假想分支加代码。[C149](../../../../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
++- C149已提交推送908c40b：SLGP_RAWPATH保留变量时旧Discover拒绝有效快捷方式；真实WScript反例已成立。只展开.lnk目标后走原核验，最终位置专项50、双Release零警告；未定义变量拒绝，临时变量/四文件/目录清理。新正常构建artifacts/c149-normal/AsukaLens.exe，未接管桌面。只读去重/16名额/结果根绑定审查无新增问题，不为假想分支加代码。[C149](../../../../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
+ 
+ ## 上一小时交付索引
+ 
+ - C138 f2137b5：同EXE/真实快捷方式重选保留补充位置；C139 243aebf：右键/键盘移除补充关联不删文件，重添须新扫描；C140 1d415d3：关闭后取消/失败不得回写软件面板。[C140记录](../../../../iterations/2026-12-02-140-scan-close-publication/README.md)。
+ - C141 49591cc：真实键盘菜单、返回查询及双语说明；清理本轮重复输出9,216,040B。C142 3808a1f：详细使用说明对齐当前产品。C143 fb58db8：关闭期间解除关联的晚到IO错误5项新增，导航两档各34通过。[上一小时收尾](../../../../iterations/2026-12-02-143-software-removal-close/README.md)。
+-- 上小时窗口10:06:17–11:06:17 UTC已结束，许可不延续。六个已合并本地临时分支已清；现有C140为旧正常输出，新的C145以本节为准。
++- 上小时窗口10:06:17–11:06:17 UTC已结束，许可不延续。六个已合并本地临时分支已清；C140/C145均保留为旧正常输出，最新普通构建见顶部C149。
+ 
+ ## C137 当前实现与验收
+ 
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 5e878cc..d1ccbc4 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,11 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-02 C147–C150：用户不接受软件概览另起一套视觉比例，后续统一沿用文件夹分析页，并去掉全软件解释性语句，包含此前模块。保留背景/动效和按钮、数据、短状态、错误及必要实际操作确认；不把说明转移成气泡或新说明区。删除时同步处理固定行高/百分比填充区，不能以空白代替说明。当前只登记与核对源码，未实施，功能验证不能替代观感认可。见 [清单](../../../../docs/ui-style-and-copy-inventory.md)、[C150](../../../../iterations/2026-12-02-150-hour-close/README.md)。
++
++- 2026-12-02 C144：恢复旧完整结果不能重新建立已解除或换软件后的扫描资格；只允许持续有效的关联恢复摘要，其余只恢复原文件夹视图，新扫描才能重建摘要。复用既有摘要资格，不增加跨软件历史缓存。见 [C144](../../../../iterations/2026-12-02-144-software-recovery-association/README.md)。
++
++- 2026-12-02 C149：快捷方式RAWPATH可能保留环境变量，先展开目标再走原本地路径与实际文件核验；直接EXE不扩展、不执行目标、不增加Shell Resolve。真实自建反例成立后只改一行，未定义变量仍拒绝。见 [C149](../../../../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
++
+ - 2026-12-02 C140：扫描取消/失败的状态发布与视图恢复必须放在同一个窗口存活边界内；关闭后只做诊断和资源收尾，不重建已销毁概览。采用两个调用点的移动，不在helper加静默防御、不改timer/扫描器。受控宿主继续泵消息验证真实posted进度与成功/失败/取消晚到，不把它写作个人磁盘I/O或全进程句柄泄漏验收。见 [C140](../../../../iterations/2026-12-02-140-scan-close-publication/README.md)。
+ 
+ - 2026-12-02 C139：解除补充位置仅移除用户提供的关联，不删除文件、不建立永久排除表；剩余来源重新发现成功后发布，独立自动来源可重新分类出现。重新添加且摘要为空的路径不能借旧scan做用途分析，复用现有摘要资格判断，不加第二份状态；旧树仍可普通浏览。原有导航测试曾清空摘要后期待分析可用，与既有未扫描规则矛盾，修为保持旧树但禁止分析并保留有效摘要正例。见 [C139](../../../../iterations/2026-12-02-139-software-location-removal/README.md)。
+diff --git a/docs/ui-style-and-copy-inventory.md b/docs/ui-style-and-copy-inventory.md
+index 9d07e9a..79e90b0 100644
+--- a/docs/ui-style-and-copy-inventory.md
++++ b/docs/ui-style-and-copy-inventory.md
+@@ -39,12 +39,14 @@
+ | 软件位置操作 | `MainForm.Software`的软件发现、容量限制和不可访问提示 | 保留失败原因和16位置上限等短反馈；移除教学尾句。解除关联只改关联，不改变文件操作语义 |
+ | 空图与扫描预览 | `MainForm.UpdatePreviewAsync/UpdateViewAsync`的`EmptyCaption`；`TreemapControl.OnPaint`约156–159行直接绘制的两句说明 | 两个来源都处理，否则扫描或整理视图时仍会出现说明。删除空态第二段62高绘制区后重算整组垂直位置，保留“扫描中”“无结果”“占用未知”等短状态 |
+ | 主窗选中详情 | `MainForm.ApplySelection`：无Path时将`details.Note`放进第二行 | 类型/合并项改用类型和数量事实，移除教学段落。详情行固定56高、内部两行各50%，不能清空第二行却保留无用高度 |
++| 侧栏 | `Theme.cs / NavigationPanel.OnPaint`绘制品牌副标题与RootPath | 去掉功能说明式品牌副标题和初始“从一个文件夹开始探索”；扫描后的同一区域是真实路径，继续保留。工作空间、当前扫描、颜色索引是字段名称，不作整块删除 |
++| 进度画布 | `ScanProgressControl.OnPaint`绘制Description | 空闲“选择文件夹开始扫描”改为短状态；结束时保留“结果不完整”，去掉“请查看…”尾句。真实阶段、任务数、估算百分比/总量未知继续显示，不因精简文字改进度含义或高度 |
+ | 文件详情 | `SelectionDetails.Create`生成Note与Scope；`SelectionDetailsDialog`显示 | 去掉“查看明细后…”“不能据名称猜测…”和通用占用解释。保留名称、类型、双口径、修改时间、路径、硬链接数、未读全、范围/快照事实；不增加释放空间承诺 |
+ | 详情弹窗布局 | `SelectionDetailsDialog`行高50/105/23/98/剩余/42 | Note是百分比填充区，无Path的汇总项也占固定路径区；删除说明后同步调整显示行和窗口高度，保留复制/进入/定位动作 |
+ | 大文件与文件类型 | `MainForm.UpdateViewAsync/ApplyGridPresentation`；`LargestFileFilterDialog` | 保留文件名＋路径、最大500、匹配数、类型数、字段名称和筛选条件。标题caption与标题是63%/37%的横向列；删冗余caption时释放列宽，不删除44高标题行。格式错误仍明确显示 |
+ | 扫描完成详情 | `MainForm.ShowRefreshDetails`附加`ScanPolicy.Explain` | 去掉策略教学段；保留策略名、阶段计时、复用/重扫数、快照时点、跳过与未知计数等实际记录 |
+ | 未读取项 | `MainForm.ShowIssues`开头多段范围说明 | 改为范围、跳过/未知计数、已保存详情数或截断状态等事实字段；保留对象及实际原因，不把详情数量当总数，不删除未读全状态 |
+-| 背景设置 | `BackgroundDialog`载入/恢复默认后的status文字 | 去掉“调整后点击应用；取消会…”等操作解释。status固定44高且也显示失败，不能只清文字形成常驻空白；状态布局需按实际反馈处理 |
++| 背景设置 | `BackgroundDialog`载入/恢复默认、忙时与失败后的status文字 | 去掉“调整后点击应用；取消会…”“若读取较慢，可关闭窗口”等操作解释；失败保留具体原因并精简教学尾句。status固定44高，不能只清文字形成常驻空白；状态布局需按实际反馈处理 |
+ | 显示偏好 | `BackgroundDialog.Display`的强度、配色、密度、百分比 | 当前以字段/选项为主；保留可操作名称和数值，不新增讲解。初始教学status已被该构造分支清空，不算仍在显示 |
+ | 磁盘活动 | `DiskActivityPanel.OnPaint`非侧栏分支的“整块磁盘，包含其他进程” | 将统计对象保留为“物理磁盘”字段，撤掉句式说明；保持磁盘编号、时间范围、四指标和暂停/不可用状态。该句由画笔绘制，不是可删除的Label行 |
+ | 诊断运行页 | `DiagnosticsDialog`导出按钮旁“先勾选记录，再预览…” | 删除常驻教学Label及占用空间；保留勾选、预览、导出按钮及容量/保留期/拒绝计数等事实 |
+@@ -67,6 +69,7 @@
+ - 主扫描页四张`StatCard.ShowCaption=false`；其Caption字符串仍在更新，但不能算作当前画面脚注。软件概览的卡片需单独检查。
+ - `scopeDetails`没有独立动态说明行，只用于可访问元数据和用户主动打开的详情；主窗`status.Visible=false`。不重复“删除”此前已经撤下的可视区域。
+ - 可访问名称、角色和事实状态应与视觉数据一致；不要把删除装饰性说明扩展成清空按钮名称或读屏所需的事实信息。
++- `ScanProgressControl.Explanation`长段只写入AccessibleDescription，不在进度画布显示。背景图片编辑画布只有预览标签及合成数据样例，没有操作教学长句；`SelectionSummaryLabel`也只显示名称、类型和大小，不能把这些数据当作解释句清除。
+ 
+ 入口：[悬停开关](../src/UI/AppToolTips.cs)、[列表](../Wallpaper.cs)、[主窗](../MainForm.cs)。后续可清理已无用途的字符串，但不以删死文字冒充界面效果改善。
+ 

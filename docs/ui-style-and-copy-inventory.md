@@ -39,12 +39,14 @@
 | 软件位置操作 | `MainForm.Software`的软件发现、容量限制和不可访问提示 | 保留失败原因和16位置上限等短反馈；移除教学尾句。解除关联只改关联，不改变文件操作语义 |
 | 空图与扫描预览 | `MainForm.UpdatePreviewAsync/UpdateViewAsync`的`EmptyCaption`；`TreemapControl.OnPaint`约156–159行直接绘制的两句说明 | 两个来源都处理，否则扫描或整理视图时仍会出现说明。删除空态第二段62高绘制区后重算整组垂直位置，保留“扫描中”“无结果”“占用未知”等短状态 |
 | 主窗选中详情 | `MainForm.ApplySelection`：无Path时将`details.Note`放进第二行 | 类型/合并项改用类型和数量事实，移除教学段落。详情行固定56高、内部两行各50%，不能清空第二行却保留无用高度 |
+| 侧栏 | `Theme.cs / NavigationPanel.OnPaint`绘制品牌副标题与RootPath | 去掉功能说明式品牌副标题和初始“从一个文件夹开始探索”；扫描后的同一区域是真实路径，继续保留。工作空间、当前扫描、颜色索引是字段名称，不作整块删除 |
+| 进度画布 | `ScanProgressControl.OnPaint`绘制Description | 空闲“选择文件夹开始扫描”改为短状态；结束时保留“结果不完整”，去掉“请查看…”尾句。真实阶段、任务数、估算百分比/总量未知继续显示，不因精简文字改进度含义或高度 |
 | 文件详情 | `SelectionDetails.Create`生成Note与Scope；`SelectionDetailsDialog`显示 | 去掉“查看明细后…”“不能据名称猜测…”和通用占用解释。保留名称、类型、双口径、修改时间、路径、硬链接数、未读全、范围/快照事实；不增加释放空间承诺 |
 | 详情弹窗布局 | `SelectionDetailsDialog`行高50/105/23/98/剩余/42 | Note是百分比填充区，无Path的汇总项也占固定路径区；删除说明后同步调整显示行和窗口高度，保留复制/进入/定位动作 |
 | 大文件与文件类型 | `MainForm.UpdateViewAsync/ApplyGridPresentation`；`LargestFileFilterDialog` | 保留文件名＋路径、最大500、匹配数、类型数、字段名称和筛选条件。标题caption与标题是63%/37%的横向列；删冗余caption时释放列宽，不删除44高标题行。格式错误仍明确显示 |
 | 扫描完成详情 | `MainForm.ShowRefreshDetails`附加`ScanPolicy.Explain` | 去掉策略教学段；保留策略名、阶段计时、复用/重扫数、快照时点、跳过与未知计数等实际记录 |
 | 未读取项 | `MainForm.ShowIssues`开头多段范围说明 | 改为范围、跳过/未知计数、已保存详情数或截断状态等事实字段；保留对象及实际原因，不把详情数量当总数，不删除未读全状态 |
-| 背景设置 | `BackgroundDialog`载入/恢复默认后的status文字 | 去掉“调整后点击应用；取消会…”等操作解释。status固定44高且也显示失败，不能只清文字形成常驻空白；状态布局需按实际反馈处理 |
+| 背景设置 | `BackgroundDialog`载入/恢复默认、忙时与失败后的status文字 | 去掉“调整后点击应用；取消会…”“若读取较慢，可关闭窗口”等操作解释；失败保留具体原因并精简教学尾句。status固定44高，不能只清文字形成常驻空白；状态布局需按实际反馈处理 |
 | 显示偏好 | `BackgroundDialog.Display`的强度、配色、密度、百分比 | 当前以字段/选项为主；保留可操作名称和数值，不新增讲解。初始教学status已被该构造分支清空，不算仍在显示 |
 | 磁盘活动 | `DiskActivityPanel.OnPaint`非侧栏分支的“整块磁盘，包含其他进程” | 将统计对象保留为“物理磁盘”字段，撤掉句式说明；保持磁盘编号、时间范围、四指标和暂停/不可用状态。该句由画笔绘制，不是可删除的Label行 |
 | 诊断运行页 | `DiagnosticsDialog`导出按钮旁“先勾选记录，再预览…” | 删除常驻教学Label及占用空间；保留勾选、预览、导出按钮及容量/保留期/拒绝计数等事实 |
@@ -67,6 +69,7 @@
 - 主扫描页四张`StatCard.ShowCaption=false`；其Caption字符串仍在更新，但不能算作当前画面脚注。软件概览的卡片需单独检查。
 - `scopeDetails`没有独立动态说明行，只用于可访问元数据和用户主动打开的详情；主窗`status.Visible=false`。不重复“删除”此前已经撤下的可视区域。
 - 可访问名称、角色和事实状态应与视觉数据一致；不要把删除装饰性说明扩展成清空按钮名称或读屏所需的事实信息。
+- `ScanProgressControl.Explanation`长段只写入AccessibleDescription，不在进度画布显示。背景图片编辑画布只有预览标签及合成数据样例，没有操作教学长句；`SelectionSummaryLabel`也只显示名称、类型和大小，不能把这些数据当作解释句清除。
 
 入口：[悬停开关](../src/UI/AppToolTips.cs)、[列表](../Wallpaper.cs)、[主窗](../MainForm.cs)。后续可清理已无用途的字符串，但不以删死文字冒充界面效果改善。
 
