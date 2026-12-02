@@ -1,0 +1,222 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 8bfb43b..d30b98c 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,13 +2,15 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- C123 已提交推送至 `34452c3`；C124 在其上修复软件重新发现后的概览摘要刷新。提交/推送结果以 Git 实查为准。
++- C124 已提交推送至 `b577284`；C125 在其上补六位置最小窗口的控件键处理验收。提交/推送结果以 Git 实查为准。
+ - 用户本轮要求连续推进 1 小时；范围为 APP-01 剩余验收与具体缺陷修正，不打包发布。没有本轮个人目录、VHD/VSS、原始页或管理员实测许可。
+ - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
+ - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+ 
+ ## C124：重新发现软件后的摘要刷新
+ 
++C125：六个自建位置在最小窗口，通过Tab遍历、列表方向键及按钮空格键的WinForms处理进入第六根，正式扫描正确且只留该根摘要；两档各14、Release零警告，夹具清理。正常程序的“添加位置”目录框也已观察；不宣称外部真实键盘输入通过。[C125记录](../../../../iterations/2026-12-02-125-software-keyboard-flow/README.md)。
++
+ 基线 `34452c3`。从快捷方式重新发现同一 EXE 并补充位置后，旧扫描根普通刷新曾更新树却不更新概览，旧测试在第11项失败。改为概览按已纳入根接收完成/中断状态，清除“最近点击位置”死字段。新增真实两位置、快捷方式、同根/跨根硬链接验收，两档各22项通过；未重扫位置保持上次摘要，不跨根相加。双Release零警告，旧主窗两档各15通过。[本轮记录](../../../../iterations/2026-12-02-124-software-summary-refresh/README.md)。
+ 
+ ## C122–C123：真实入口与位置边界已补齐
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 4a38f85..a812f43 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C125 最小窗口中超过四个位置的键盘入口（2026-12-02）
++
++新增自建六位置的生产发现与最小主窗验收：图块只显示前四处，Tab 能进入关联列表，方向键可选择第五/第六处且不开始扫描；空格进入动作只扫描对应根，返回概览保持选择与单位置摘要。控件键处理两档各 14 项通过，测试构建零警告。另在正常程序中实际用“添加位置”的系统目录框加入自建数据目录，新增位置保持未扫描。具体范围见[C125 记录](../iterations/2026-12-02-125-software-keyboard-flow/README.md)。没有修改正式产品代码或发布包。
++
+ ## C124 重新识别软件后的概览摘要刷新（2026-12-02）
+ 
+ 重新识别同一 EXE（例如从快捷方式进入或添加位置）后，回到已有扫描结果做普通刷新，以前扫描树虽更新，概览仍可能保留旧大小。现由概览按已纳入的扫描根接收结果和取消/失败状态，删除不再需要的“最近点击位置”字段。自建两根目录、有效快捷方式及同根/跨根硬链接测试先在旧代码第 11 项失败，修正后两档各 22 项、旧主窗两档各 15 项通过，双 Release 构建零警告；单根内去重与逐位置历史摘要均保留。[C124 记录](../iterations/2026-12-02-124-software-summary-refresh/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 7f8527a..55d3999 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C125 新入口 `--software-overview-keyboard-tests [--dpi-96]` 使用生产发现的自建六位置与真实最小主窗，验证 WinForms 的 Tab 次序、列表方向键选择及已聚焦进入按钮的空格处理，再运行正式扫描器核对只扫描第六根。它验证控件内键处理和实际结果，不冒充外部键盘输入实测；自建夹具结束清理。
++
+ C124 新入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-multilocation-live-tests`，另以 `--software-multilocation-live-tests --dpi-96` 独立运行。只在自建目录复制自身 EXE、创建有效快捷方式和硬链接；生产发现和正式扫描器实际读取两根目录，核对重新发现后的刷新摘要、同根去重、跨根独立计数及未重扫位置的“上次扫描”说明。两档各 22 项，夹具清理；不代表个人软件归属、跨卷或 Windows 10 已验。
+ 
+ C123 的 `--software-location-tests` 补重复入口、重复用户目录的规范化去重，并保留真正父子重叠候选；共 38 项。重复路径不得占据概览行或补充名额。
+diff --git a/tests/Program.cs b/tests/Program.cs
+index fdf7632..b1a463f 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -15,6 +15,9 @@ if (args.Length is 1 or 2 && args[0] == "--software-multilocation-live-tests" &&
+ if (args.Length is 1 or 2 && args[0] == "--software-overview-ui-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareOverviewPanelTests.Run(args.Contains("--dpi-96"));
++if (args.Length is 1 or 2 && args[0] == "--software-overview-keyboard-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return SoftwareOverviewKeyboardTests.Run(args.Contains("--dpi-96"));
+ 
+ if(args.Length is 1 or 2 && args[0]=="--splitter-layout-tests")
+     return SplitterLayoutTests.Run(args.Contains("--dpi-96"));
+diff --git a/tests/SoftwareOverviewKeyboardTests.cs b/tests/SoftwareOverviewKeyboardTests.cs
+new file mode 100644
+index 0000000..a7b29fa
+--- /dev/null
++++ b/tests/SoftwareOverviewKeyboardTests.cs
+@@ -0,0 +1,154 @@
++using System.Reflection;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++internal static class SoftwareOverviewKeyboardTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    internal static int Run(bool dpi96)
++    {
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-keyboard-" + Guid.NewGuid().ToString("N"));
++        string app = Path.Combine(fixture, "app");
++        string[] extra = Enumerable.Range(1, 5).Select(index => Path.Combine(fixture, "data-" + index)).ToArray();
++        string executable = Path.Combine(app, "AsukaLensKeyboardFixture.exe");
++        Directory.CreateDirectory(app);
++        foreach (string directory in extra)
++        {
++            Directory.CreateDirectory(directory);
++            File.WriteAllBytes(Path.Combine(directory, "sample.bin"), new byte[4096]);
++        }
++        File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), executable);
++        int checks = 0;
++        string? failure = null;
++        var worker = new Thread(() =>
++        {
++            MainForm? form = null;
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false) { ShowInTaskbar = false };
++                form.Shown += async (_, _) =>
++                {
++                    try
++                    {
++                        await (Task)Invoke("DiscoverSoftware", executable, extra)!;
++                        form.Size = form.MinimumSize;
++                        form.PerformLayout();
++                        var panel = Field<SoftwareOverviewPanel>("softwarePanel");
++                        panel.PerformLayout();
++                        var grid = PanelField<WallpaperGrid>("locations");
++                        var enter = PanelField<ActionButton>("enterLocation");
++                        var overview = Field<SoftwareOverview>("selectedSoftware");
++                        Check(overview.Locations.Count(location => location.CanScan) == 6 && grid.RowCount == 6 &&
++                            PanelField<List<SoftwareLocationTile>>("tileControls").Count == 4,
++                            "SixRealLocationsExceedFourTileOverview");
++                        Check(form.Size == form.MinimumSize && form.IsSoftwareOverviewVisible && Field<ScanResult?>("scan") == null,
++                            "MinimumWindowOverviewStartsWithoutScan");
++
++                        Check(TabTo(grid), "TabNavigationReachesLocationsList");
++                        Check(grid.Focused && grid.CurrentCell?.RowIndex == 0, "ListReceivesKeyboardFocusAtFirstLocation");
++                        for (int index = 1; index < 6; index++)
++                        {
++                            bool handled = (bool)typeof(DataGridView).GetMethod("ProcessDataGridViewKey", Hidden)!
++                                .Invoke(grid, [new KeyEventArgs(Keys.Down)])!;
++                            Check(handled && grid.CurrentCell?.RowIndex == index && panel.SelectedLocation?.Path == extra[index - 1],
++                                "DownKeySelectsExpectedLocation_" + index);
++                        }
++                        Check(Field<ScanResult?>("scan") == null && Field<CancellationTokenSource?>("scanCancellation") == null &&
++                            PanelField<StatCard>("logicalCard").Caption == "未扫描" &&
++                            PanelField<StatCard>("allocatedCard").Caption == "未扫描",
++                            "KeyboardSelectionOnlyUpdatesUnscannedDetails");
++                        Check(grid.FirstDisplayedScrollingRowIndex <= 5 && grid.Rows[5].Displayed,
++                            "SixthLocationScrollsIntoViewAtMinimumSize");
++                        Check(TabTo(enter) && enter.Focused && enter.Enabled,
++                            "TabNavigationReachesEnterActionForSixthLocation");
++                        typeof(Button).GetMethod("OnKeyDown", Hidden)!.Invoke(enter, [new KeyEventArgs(Keys.Space)]);
++                        typeof(Button).GetMethod("OnKeyUp", Hidden)!.Invoke(enter, [new KeyEventArgs(Keys.Space)]);
++                        await Wait(() => Field<ScanResult?>("scan") != null &&
++                            Field<CancellationTokenSource?>("scanCancellation") == null, "KeyboardEntryScanDeadline");
++                        var result = Field<ScanResult>("scan");
++                        Check(result.Root.Path == extra[4] && result.Root.FileCount == 1 && result.Root.Size == 4096 &&
++                            result.Skipped == 0 && !form.IsSoftwareOverviewVisible,
++                            "FocusedEnterActionScansOnlySixthRealRoot");
++                        Invoke("ShowSoftwareOverview");
++                        Check(panel.SelectedLocation?.Path == extra[4] &&
++                            PanelField<StatCard>("logicalCard").Value == SizeFormat.Bytes(4096) &&
++                            ((System.Collections.IDictionary)typeof(SoftwareOverviewPanel).GetField("numbers", Hidden)!.GetValue(panel)!).Count == 1,
++                            "ReturnPreservesSixthSelectionAndOnlyItsSummary");
++
++                        T PanelField<T>(string name) => (T)typeof(SoftwareOverviewPanel).GetField(name, Hidden)!.GetValue(panel)!;
++                        bool TabTo(Control target)
++                        {
++                            for (int step = 0; step < 40; step++)
++                            {
++                                if (target.Focused) return true;
++                                if (!form.SelectNextControl(DeepActive(form), true, true, true, true)) return false;
++                            }
++                            return target.Focused;
++                        }
++                    }
++                    catch (Exception error) { failure = Code(error); }
++                    finally { form.Close(); }
++                };
++                Application.Run(form);
++                T Field<T>(string name) => (T)typeof(MainForm).GetField(name, Hidden)!.GetValue(form)!;
++                object? Invoke(string name, params object?[] arguments) => typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments);
++                void Check(bool condition, string code)
++                {
++                    checks++;
++                    if (!condition) throw new Failure(code);
++                }
++                async Task Wait(Func<bool> ready, string code)
++                {
++                    DateTime deadline = DateTime.UtcNow.AddSeconds(15);
++                    while (!ready())
++                    {
++                        if (DateTime.UtcNow >= deadline) throw new Failure(code);
++                        await Task.Delay(20);
++                    }
++                }
++            }
++            catch (Exception error) { failure = Code(error); }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(45));
++        if (!finished) failure = "WorkerDeadline";
++        if (finished)
++        {
++            string absolute = Path.GetFullPath(fixture);
++            if (absolute.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) &&
++                Path.GetFileName(absolute).StartsWith("AsukaLens-software-keyboard-", StringComparison.Ordinal) &&
++                !Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                    .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                Directory.Delete(absolute, true);
++        }
++        bool cleaned = !Directory.Exists(fixture);
++        if (failure != null || !cleaned)
++        {
++            Console.Error.WriteLine($"FAIL software keyboard code={failure ?? "FixtureCleanup"}; checks={checks}; dpi96={dpi96}; worker_finished={finished}; fixture_clean={cleaned}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software keyboard checks={checks}; dpi96={dpi96}; fixture_clean=True");
++        return 0;
++    }
++
++    private static Control? DeepActive(ContainerControl container)
++    {
++        Control? selected = container.ActiveControl;
++        while (selected is ContainerControl nested && nested.ActiveControl != null) selected = nested.ActiveControl;
++        return selected;
++    }
++
++    private static string Code(Exception error) => error is Failure failed ? failed.Code :
++        "Unexpected_" + (error is TargetInvocationException { InnerException: { } inner } ? inner.GetType().Name : error.GetType().Name);
++
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}
