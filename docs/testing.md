@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C149 快捷方式环境变量目标
+
+`--software-location-tests`当前50项。新例在自有夹具里创建真实WScript快捷方式，确认原始目标包含独有进程变量；旧生产实际Discover拒绝，修后解析到同一EXE/根，随后清空变量仍拒绝无效目标。finally恢复变量并逐项删除四个文件及目录，不运行目标EXE。双Release零警告，最终专项退出0；入口解析不依赖DPI，不重复UI两档。准确命令与旧失败证据见[C149](../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
+
 ## C146 空分类的可访问描述
 
 `--software-data-review-dialog-tests`及`--dpi-96`当前各28项：切到无命中分类时，可见依据和`AccessibleDescription`同时为空；切回有命中分类时，两者均为当前行依据。旧生产新增第12项失败，修后一行同步清空即可通过。仅内存树与Shown控件，不启动读屏软件，不把属性断言当作读屏播报验收。应用与测试Release零警告，未改绘制/主窗，不重复完整UI或模型测试。

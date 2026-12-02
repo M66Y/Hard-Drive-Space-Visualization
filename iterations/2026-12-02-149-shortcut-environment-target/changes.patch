@@ -1,0 +1,136 @@
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 0733481..511032e 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C149 快捷方式变量目标已修复（2026-12-02）
++
++有效快捷方式的原始目标含环境变量时，旧入口会在规范化前拒绝。真实自建WScript快捷方式复现后，仅在`.lnk`目标处展开变量，后续本地路径、EXE、存在性、重解析点和公共根核验不变。修后位置专项50项通过，临时变量及夹具清理通过，双Release零警告；正常开发输出`artifacts/c149-normal/AsukaLens.exe`。未修改界面或发布，人工观感没有新增验收结论。[C149记录](../iterations/2026-12-02-149-shortcut-environment-target/README.md)
++
+ ## C148 后续界面与文案清单已核实（2026-12-02）
+ 
+ 已根据当前源码整理[软件概览样式与全软件文案清单](ui-style-and-copy-inventory.md)，覆盖实际显示入口、两页规格差异、固定行高及已停用提示。只读整理，没有修改界面或重复构建；后续实施仍需实际程序验收，现有概览观感未通过。[C148记录](../iterations/2026-12-02-148-ui-copy-inventory/README.md)
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index 608da9e..7437b39 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -12,6 +12,8 @@
+ 
+ 普通“选择文件夹”仍可直接使用。扫描取消或失败时，原有的旧结果恢复规则不变；概览不会把失败位置标为完整成功。
+ 
++快捷方式目标可使用已定义的环境变量；展开后仍须是现存的本地EXE并通过原有路径核验，未定义变量不会作为有效目标。识别过程不启动程序。[C149验证记录](../iterations/2026-12-02-149-shortcut-environment-target/README.md)
++
+ 也可拖入一个现存文件夹，进入普通文件夹分析。扫描或位置识别期间不接收新拖入；文件、多项、已不存在的目录，以及不允许Copy反馈的来源均拒绝。松手时重新核验目录，拒绝时保留原软件、补充位置、扫描结果和查询；接受后的扫描及取消仍沿用普通文件夹流程。这是只读分析，不执行文件复制、移动或删除。[C137验证记录](../iterations/2026-12-02-137-folder-drop-validation/README.md)
+ 
+ 添加位置、重新选择同一 EXE 或改从指向它的快捷方式进入后，已有补充位置和仍有效的数字摘要会保留，选择本身不会扫描。判断依据是解析后的 EXE 路径；显示名相同但 EXE 不同，不会继承上一款软件的补充目录。原补充目录已失效或不再可纳入时，会重新分类并移除其旧大小。返回该位置的扫描结果并刷新，概览同步更新这一位置；其他尚未重新扫描的位置继续显示“上次扫描”的摘要。重复添加同一路径不会生成第二行。[C138验证记录](../iterations/2026-12-02-138-software-reselection/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 4ddb0dc..972f5f6 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C149 快捷方式环境变量目标
++
++`--software-location-tests`当前50项。新例在自有夹具里创建真实WScript快捷方式，确认原始目标包含独有进程变量；旧生产实际Discover拒绝，修后解析到同一EXE/根，随后清空变量仍拒绝无效目标。finally恢复变量并逐项删除四个文件及目录，不运行目标EXE。双Release零警告，最终专项退出0；入口解析不依赖DPI，不重复UI两档。准确命令与旧失败证据见[C149](../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
++
+ ## C146 空分类的可访问描述
+ 
+ `--software-data-review-dialog-tests`及`--dpi-96`当前各28项：切到无命中分类时，可见依据和`AccessibleDescription`同时为空；切回有命中分类时，两者均为当前行依据。旧生产新增第12项失败，修后一行同步清空即可通过。仅内存树与Shown控件，不启动读屏软件，不把属性断言当作读屏播报验收。应用与测试Release零警告，未改绘制/主窗，不重复完整UI或模型测试。
+diff --git a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+index 96b5104..8a9f85b 100644
+--- a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
++++ b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+@@ -58,7 +58,7 @@ internal static class SoftwareLocationDiscovery
+         string executable = Path.GetExtension(selection).ToLowerInvariant() switch
+         {
+             ".exe" => selection,
+-            ".lnk" => SoftwareLinkResolver.GetRawExecutablePath(selection),
++            ".lnk" => Environment.ExpandEnvironmentVariables(SoftwareLinkResolver.GetRawExecutablePath(selection)),
+             _ => throw new ArgumentException("请选择 EXE 程序或指向 EXE 的快捷方式。")
+         };
+         executable = SoftwarePathSafety.NormalizeLocalPath(executable);
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index 99b4841..49db319 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -207,11 +207,14 @@ internal static class SoftwareLocationDiscoveryTests
+             }
+ 
+             string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-link-" + Guid.NewGuid().ToString("N"));
++            string environmentName = "AsukaLensShortcutFixture_" + Guid.NewGuid().ToString("N");
++            string? previousEnvironmentValue = Environment.GetEnvironmentVariable(environmentName);
+             Directory.CreateDirectory(fixture);
+             try
+             {
+                 string target = Path.Combine(fixture, "DemoEditor.exe");
+                 string link = Path.Combine(fixture, "DemoEditor.lnk");
++                string environmentLink = Path.Combine(fixture, "EnvironmentTarget.lnk");
+                 string malformed = Path.Combine(fixture, "Malformed.lnk");
+                 File.WriteAllBytes(malformed, [0, 1, 2, 3]);
+                 bool malformedReported = false;
+@@ -242,19 +245,60 @@ internal static class SoftwareLocationDiscoveryTests
+                 }
+                 Check(File.Exists(link) && SoftwareLinkResolver.GetRawExecutablePath(link) == target,
+                     "shortcut target is read without launching synthetic EXE");
++
++                Environment.SetEnvironmentVariable(environmentName, fixture);
++                string rawTarget = "%" + environmentName + "%\\DemoEditor.exe";
++                object environmentShell = Activator.CreateInstance(shellType)!;
++                object? environmentShortcut = null;
++                try
++                {
++                    environmentShortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null,
++                        environmentShell, [environmentLink])!;
++                    Type environmentShortcutType = environmentShortcut.GetType();
++                    environmentShortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null,
++                        environmentShortcut, [rawTarget]);
++                    environmentShortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, environmentShortcut, []);
++                }
++                finally
++                {
++                    if (environmentShortcut is not null && Marshal.IsComObject(environmentShortcut))
++                        Marshal.FinalReleaseComObject(environmentShortcut);
++                    if (Marshal.IsComObject(environmentShell)) Marshal.FinalReleaseComObject(environmentShell);
++                }
++                Check(SoftwareLinkResolver.GetRawExecutablePath(environmentLink) == rawTarget,
++                    "real shortcut preserves the synthetic environment-variable target in its raw path");
++                SoftwareOverview environmentOverview;
++                try { environmentOverview = SoftwareLocationDiscovery.Discover(environmentLink); }
++                catch (ArgumentException error)
++                {
++                    throw new InvalidOperationException("production discovery rejected a local environment-variable shortcut target", error);
++                }
++                Check(environmentOverview.ExecutablePath == target && environmentOverview.Locations[0].Path == fixture &&
++                    environmentOverview.Locations[0].CanScan,
++                    "production discovery expands the shortcut environment variable to the same executable and root");
++                Environment.SetEnvironmentVariable(environmentName, null);
++                bool undefinedEnvironmentRejected = false;
++                try { _ = SoftwareLocationDiscovery.Discover(environmentLink); }
++                catch (ArgumentException) { undefinedEnvironmentRejected = true; }
++                Check(undefinedEnvironmentRejected,
++                    "production discovery rejects a shortcut whose environment variable is undefined");
+                 File.Delete(link);
+                 File.Delete(target);
+                 File.Delete(malformed);
+             }
+             finally
+             {
+-                // The fixture owns a single directory and three named files; never recurse.
+-                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe", "Malformed.lnk" })
++                Environment.SetEnvironmentVariable(environmentName, previousEnvironmentValue);
++                // The fixture owns a single directory and four named files; never recurse.
++                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe", "Malformed.lnk", "EnvironmentTarget.lnk" })
+                 {
+                     string owned = Path.Combine(fixture, file);
+                     if (File.Exists(owned)) File.Delete(owned);
+                 }
+                 Directory.Delete(fixture);
++                Check(!Directory.Exists(fixture) && Environment.GetEnvironmentVariable(environmentName) == previousEnvironmentValue,
++                    "shortcut fixture and temporary process environment are restored");
++                Console.WriteLine("PASS shortcut fixture cleanup and temporary process environment restoration");
+             }
+ 
+             Console.WriteLine($"PASS software location discovery: {passed} checks (synthetic and self-owned production fixtures)");

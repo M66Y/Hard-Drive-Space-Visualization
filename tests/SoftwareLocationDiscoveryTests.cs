@@ -207,11 +207,14 @@ internal static class SoftwareLocationDiscoveryTests
             }
 
             string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-link-" + Guid.NewGuid().ToString("N"));
+            string environmentName = "AsukaLensShortcutFixture_" + Guid.NewGuid().ToString("N");
+            string? previousEnvironmentValue = Environment.GetEnvironmentVariable(environmentName);
             Directory.CreateDirectory(fixture);
             try
             {
                 string target = Path.Combine(fixture, "DemoEditor.exe");
                 string link = Path.Combine(fixture, "DemoEditor.lnk");
+                string environmentLink = Path.Combine(fixture, "EnvironmentTarget.lnk");
                 string malformed = Path.Combine(fixture, "Malformed.lnk");
                 File.WriteAllBytes(malformed, [0, 1, 2, 3]);
                 bool malformedReported = false;
@@ -242,19 +245,60 @@ internal static class SoftwareLocationDiscoveryTests
                 }
                 Check(File.Exists(link) && SoftwareLinkResolver.GetRawExecutablePath(link) == target,
                     "shortcut target is read without launching synthetic EXE");
+
+                Environment.SetEnvironmentVariable(environmentName, fixture);
+                string rawTarget = "%" + environmentName + "%\\DemoEditor.exe";
+                object environmentShell = Activator.CreateInstance(shellType)!;
+                object? environmentShortcut = null;
+                try
+                {
+                    environmentShortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null,
+                        environmentShell, [environmentLink])!;
+                    Type environmentShortcutType = environmentShortcut.GetType();
+                    environmentShortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null,
+                        environmentShortcut, [rawTarget]);
+                    environmentShortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, environmentShortcut, []);
+                }
+                finally
+                {
+                    if (environmentShortcut is not null && Marshal.IsComObject(environmentShortcut))
+                        Marshal.FinalReleaseComObject(environmentShortcut);
+                    if (Marshal.IsComObject(environmentShell)) Marshal.FinalReleaseComObject(environmentShell);
+                }
+                Check(SoftwareLinkResolver.GetRawExecutablePath(environmentLink) == rawTarget,
+                    "real shortcut preserves the synthetic environment-variable target in its raw path");
+                SoftwareOverview environmentOverview;
+                try { environmentOverview = SoftwareLocationDiscovery.Discover(environmentLink); }
+                catch (ArgumentException error)
+                {
+                    throw new InvalidOperationException("production discovery rejected a local environment-variable shortcut target", error);
+                }
+                Check(environmentOverview.ExecutablePath == target && environmentOverview.Locations[0].Path == fixture &&
+                    environmentOverview.Locations[0].CanScan,
+                    "production discovery expands the shortcut environment variable to the same executable and root");
+                Environment.SetEnvironmentVariable(environmentName, null);
+                bool undefinedEnvironmentRejected = false;
+                try { _ = SoftwareLocationDiscovery.Discover(environmentLink); }
+                catch (ArgumentException) { undefinedEnvironmentRejected = true; }
+                Check(undefinedEnvironmentRejected,
+                    "production discovery rejects a shortcut whose environment variable is undefined");
                 File.Delete(link);
                 File.Delete(target);
                 File.Delete(malformed);
             }
             finally
             {
-                // The fixture owns a single directory and three named files; never recurse.
-                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe", "Malformed.lnk" })
+                Environment.SetEnvironmentVariable(environmentName, previousEnvironmentValue);
+                // The fixture owns a single directory and four named files; never recurse.
+                foreach (string file in new[] { "DemoEditor.lnk", "DemoEditor.exe", "Malformed.lnk", "EnvironmentTarget.lnk" })
                 {
                     string owned = Path.Combine(fixture, file);
                     if (File.Exists(owned)) File.Delete(owned);
                 }
                 Directory.Delete(fixture);
+                Check(!Directory.Exists(fixture) && Environment.GetEnvironmentVariable(environmentName) == previousEnvironmentValue,
+                    "shortcut fixture and temporary process environment are restored");
+                Console.WriteLine("PASS shortcut fixture cleanup and temporary process environment restoration");
             }
 
             Console.WriteLine($"PASS software location discovery: {passed} checks (synthetic and self-owned production fixtures)");

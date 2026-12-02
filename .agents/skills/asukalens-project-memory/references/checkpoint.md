@@ -15,7 +15,9 @@
 - 用户明确要求把“选择软件”概览样式统一为“选择文件夹”后的现有分析页，添加为后续任务，暂不实施。已登记docs/development-plan.md顶部APP-UI-01，保留背景/动效及首次不自动扫描；现有概览观感未通过。用户又要求全软件去除解释性语句，覆盖旧模块，已新增UI-COPY-01；本次只记录，不更改界面。只提交本次新增计划段，不提交原用户旧修改。[C147](../../../../iterations/2026-12-02-147-software-style-followup/README.md)。
 - C146已提交推送c784cbc，首次远程查询TLS失败，后续重试已成功；只读元数据/构建检查已通过，桌面输入冲突后暂停UI操作。
 
-- C147已提交推送527acee：两项新用户要求只登记，不实施UI，原计划旧hunk仍未提交。C148完成源码文案/布局清单，覆盖直接绘制、主动详情、辅助窗口、固定行高及已隐藏文字；不把纯文档检查说成视觉验收。[清单](../../../../docs/ui-style-and-copy-inventory.md) · [C148](../../../../iterations/2026-12-02-148-ui-copy-inventory/README.md)。
+- C147已提交推送527acee：两项新用户要求只登记，不实施UI，原计划旧hunk仍未提交。C148已提交推送2f705b0，完成源码文案/布局清单，覆盖直接绘制、主动详情、辅助窗口、固定行高及已隐藏文字；不把纯文档检查说成视觉验收。[清单](../../../../docs/ui-style-and-copy-inventory.md) · [C148](../../../../iterations/2026-12-02-148-ui-copy-inventory/README.md)。
+
+- C149：SLGP_RAWPATH保留变量时旧Discover拒绝有效快捷方式；真实WScript反例已成立。只展开.lnk目标后走原核验，最终位置专项50、双Release零警告；未定义变量拒绝，临时变量/四文件/目录清理。新正常构建artifacts/c149-normal/AsukaLens.exe，未接管桌面。只读去重/16名额/结果根绑定审查无新增问题，不为假想分支加代码。[C149](../../../../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
 
 ## 上一小时交付索引
 

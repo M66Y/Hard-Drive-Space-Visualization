@@ -58,7 +58,7 @@ internal static class SoftwareLocationDiscovery
         string executable = Path.GetExtension(selection).ToLowerInvariant() switch
         {
             ".exe" => selection,
-            ".lnk" => SoftwareLinkResolver.GetRawExecutablePath(selection),
+            ".lnk" => Environment.ExpandEnvironmentVariables(SoftwareLinkResolver.GetRawExecutablePath(selection)),
             _ => throw new ArgumentException("请选择 EXE 程序或指向 EXE 的快捷方式。")
         };
         executable = SoftwarePathSafety.NormalizeLocalPath(executable);
