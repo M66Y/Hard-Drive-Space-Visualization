@@ -1158,7 +1158,9 @@ internal sealed partial class MainForm : Form, IWallpaperView
         InvalidateSoftwareReview();
         EndPreview(); searchTimer.Stop(); viewCancellation?.Cancel();
         scan = saved.Result; completeRecovery = null; displayingPreviousResult = true;
-        RecordSoftwareLocationResult(scan);
+        // Restoring a folder view must not recreate an invalidated software
+        // association. A removed/readded location still needs an explicit scan.
+        if (softwarePanel.HasScanSummary(scan.Root.Path)) RecordSoftwareLocationResult(scan);
         current = saved.Directory == null ? scan.Root : scan.Root.FindDirectory(saved.Directory) ?? scan.Root;
         mode = saved.Mode; typeFilter = saved.Type; sortColumn = saved.Sort; sortAscending = saved.Ascending;
         largestMinimum = saved.Minimum; largestExtension = saved.LargestType;

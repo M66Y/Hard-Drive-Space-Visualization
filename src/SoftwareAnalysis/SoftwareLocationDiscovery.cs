@@ -321,7 +321,9 @@ internal static class SoftwarePathSafety
         foreach (Environment.SpecialFolder folder in new[]
         {
             Environment.SpecialFolder.UserProfile, Environment.SpecialFolder.DesktopDirectory,
-            Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolder.CommonDesktopDirectory,
+            Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.CommonDocuments,
+            Environment.SpecialFolder.LocalApplicationData,
             Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.CommonApplicationData,
             Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86,
             Environment.SpecialFolder.Windows, Environment.SpecialFolder.System

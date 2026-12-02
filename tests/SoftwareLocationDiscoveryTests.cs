@@ -125,6 +125,29 @@ internal static class SoftwareLocationDiscoveryTests
                 !SoftwarePathSafety.IsBroadRoot(@"X:\下载\PortableApp") &&
                 !SoftwarePathSafety.IsBroadRoot(@"X:\Downloads\PortableApp"),
                 "custom downloads roots are excluded without rejecting dedicated child directories");
+
+            foreach (Environment.SpecialFolder folder in new[]
+            {
+                Environment.SpecialFolder.CommonDesktopDirectory,
+                Environment.SpecialFolder.CommonDocuments
+            })
+            {
+                // Query only the configured known-folder string. No public folder
+                // contents are opened, and a missing path is a reported failure.
+                string commonRoot = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+                Check(!string.IsNullOrWhiteSpace(commonRoot), $"configured {folder} path is available without probing contents");
+                commonRoot = SoftwarePathSafety.NormalizeLocalPath(commonRoot);
+                string dedicatedChild = Path.Combine(commonRoot, "AsukaLensSyntheticPortableApp");
+                Check(SoftwarePathSafety.IsBroadRoot(commonRoot), $"{folder} is excluded as a broad software root");
+                Check(!SoftwarePathSafety.IsBroadRoot(dedicatedChild), $"dedicated child of {folder} is not a broad root");
+                var supplemented = SoftwareLocationDiscovery.Build(exe, [], [commonRoot, dedicatedChild],
+                    path => !SoftwarePathSafety.IsBroadRoot(path));
+                Check(supplemented.Locations.Single(item => item.Path == commonRoot) is
+                        { CanScan: false, Kind: SoftwareLocationKind.Candidate, Status: SoftwareLocationStatus.NeedsConfirmation } &&
+                    supplemented.Locations.Single(item => item.Path == dedicatedChild) is
+                        { CanScan: true, Kind: SoftwareLocationKind.UserAdded, Status: SoftwareLocationStatus.UserProvided },
+                    $"{folder} supplement is refused while its dedicated synthetic child remains eligible");
+            }
             string broadRootText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
                 "所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。"));
             Check(broadRootText.Contains("不能把整个目录算成这款软件的占用", StringComparison.Ordinal) &&

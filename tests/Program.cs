@@ -29,6 +29,9 @@ if (args.Length is 1 or 2 && args[0] == "--software-reselection-tests" &&
 if (args.Length is 1 or 2 && args[0] == "--software-location-removal-tests" &&
     (args.Length == 1 || args[1] == "--dpi-96"))
     return SoftwareLocationRemovalTests.Run(args.Contains("--dpi-96"));
+if (args.Length is 1 or 2 && args[0] == "--software-recovery-association-tests" &&
+    (args.Length == 1 || args[1] == "--dpi-96"))
+    return SoftwareRecoveryAssociationTests.Run(args.Contains("--dpi-96"));
 if (args.Length == 1 && args[0] == "--software-data-review-preview")
     return SoftwareDataReviewPreview.Run();
 if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")
