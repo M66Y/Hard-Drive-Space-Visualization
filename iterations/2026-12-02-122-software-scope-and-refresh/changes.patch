@@ -1,0 +1,171 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index ef094e0..28bd58a 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C122：系统入口流程已观察，修复同名归属与刷新标记（2026-12-02）
++
++基线 `22a37d2`。正常程序经系统文件框选择自建 EXE，实际完成未扫描概览→点击两文件扫描→返回316 KB双口径摘要，夹具清理。发现同根同名不同EXE安装记录误归独占、发现期间Ctrl+F5残留强制标记，两条旧反例失败后定向修正。发现35、主窗两档各15、完整UI两档通过，双Release零警告；缺图标/非EXE图标及等价重复保持原行为。个人软件归属和Windows10新入口未验，未发布。原有未提交规则/路线及备份保留。[记录](../../../../iterations/2026-12-02-122-software-scope-and-refresh/README.md)。
++
+ ## 当前 C121：损坏快捷方式给出可操作提示（2026-12-01）
+ 
+ 基线 `d767771`。生产 `Discover` 读取自建损坏 `.lnk` 时原本落到通用错误；现在提示改选主程序 EXE 或重建快捷方式。位置发现专项 30 项通过，测试项目 Release 零警告，夹具清理。未读个人入口、未改归属／扫描规则、未发布；系统文件选择框的人工操作和个人软件体验仍未验。原有未提交规则／路线文档及备份保留。[C121 记录](../../../../iterations/2026-12-01-121-invalid-shortcut-message/README.md)。
+diff --git a/MainForm.cs b/MainForm.cs
+index 7366a1e..85babaa 100644
+--- a/MainForm.cs
++++ b/MainForm.cs
+@@ -1179,7 +1179,7 @@ internal sealed partial class MainForm : Form
+ 
+     private async Task ForceRefresh()
+     {
+-        if (scanCancellation != null || scan == null) return;
++        if (scanCancellation != null || discoveringSoftware || scan == null) return;
+         forceFullNext = true; await ScanFolder(scan.Root.Path);
+     }
+ 
+diff --git a/docs/project-status.md b/docs/project-status.md
+index d2b7413..6f204a4 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C122 软件入口实际流程与两处状态修正（2026-12-02）
++
++正常程序已用系统文件选择框选中本轮自建 EXE，实际观察到未扫描概览、点击位置后的两文件扫描和返回概览的 316 KB 双口径摘要；夹具已清理。此观察只覆盖自建程序入口，未核验个人软件归属。
++
++修复两处可复现问题：同根同名但图标明确指向另一 EXE 的安装记录不再被当作同一独占安装；发现软件期间 Ctrl+F5 不再把强制完整扫描标记留给下一次扫描。前者保留缺图标、非 EXE 图标及等价重复的既有行为。两个旧代码反例先失败，修正后位置发现 35 项、主窗两档各 15 项通过，完整 UI 两档通过，双 Release 构建零警告。未打包发布。[C122 记录](../iterations/2026-12-02-122-software-scope-and-refresh/README.md)
++
+ ## C121 损坏快捷方式的入口错误提示（2026-12-01）
+ 
+ 生产入口读取损坏 `.lnk` 失败时，以前只显示笼统的“无法识别”；现明确提示改选主程序 EXE 或重建快捷方式。自建损坏快捷方式与既有有效快捷方式均纳入位置发现专项，Release 构建零警告、30 项通过。没有读取个人快捷方式或扫描目录，也未打包发布。[C121 记录](../iterations/2026-12-01-121-invalid-shortcut-message/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 0995625..a63cc39 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C122 的 `--software-location-tests` 增加同根同显示名但明确不同 EXE 的冲突，以及等价安装记录、缺图标、DLL/无效图标的保持行为；共 35 项。`--software-entry-mainform-tests` 增加发现软件期间 Ctrl+F5 不得排入下一次完整扫描的状态断言，两档各 15 项。修改发现或刷新 guard 时执行相应入口；正式系统文件框实际操作已在自建两文件目录走通，不能外推为个人已装软件归属正确。
++
+ C121 在 `--software-location-tests` 中增加自建损坏 `.lnk` 的生产 `Discover` 检查：文件不能解析为程序目标时，主窗错误文案应明确提示改选主程序 EXE 或重建快捷方式；既有可用快捷方式仍应解析。该入口共 30 项，夹具逐项清理，不启动目标程序。
+ 
+ C120 在 `--software-location-tests` 中同时调用生产 `Discover` 检查自定义下载根目录的拒绝与其下独立便携软件子目录的接受；测试只用自建空 EXE，结束逐项删除。输出总数包含纯合成断言和自建目录的生产入口调用，不代表个人下载目录已扫描。
+diff --git a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+index 99f0f04..f573d8c 100644
+--- a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
++++ b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+@@ -112,8 +112,10 @@ internal static class SoftwareLocationDiscovery
+         bool shared = verifiedRoot is not null && knownInstallLocations.Any(item =>
+             (string.Equals(item.path, verifiedRoot, StringComparison.OrdinalIgnoreCase) ||
+              SoftwarePathSafety.Contains(verifiedRoot, item.path)) &&
+-            !exact.Any(owner => string.Equals(owner.path, item.path, StringComparison.OrdinalIgnoreCase) &&
+-                string.Equals(CleanName(owner.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase)));
++            (!exact.Any(owner => string.Equals(owner.path, item.path, StringComparison.OrdinalIgnoreCase) &&
++                string.Equals(CleanName(owner.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase)) ||
++             IconExecutablePath(item.record.DisplayIcon) is { } otherExe &&
++                !string.Equals(otherExe, exe, StringComparison.OrdinalIgnoreCase)));
+         if (shared) verifiedRoot = null;
+ 
+         string[] exactNames = exact.Select(item => CleanName(item.record.DisplayName))
+@@ -152,7 +154,8 @@ internal static class SoftwareLocationDiscovery
+                 break;
+             if (locations.Any(location => string.Equals(location.Path, item.path, StringComparison.OrdinalIgnoreCase)))
+                 continue;
+-            bool sharedRoot = knownInstallLocations.Any(other =>
++            bool sharedRoot = (shared && string.Equals(item.path, exactRoots[0], StringComparison.OrdinalIgnoreCase)) ||
++                knownInstallLocations.Any(other =>
+                 (string.Equals(other.path, item.path, StringComparison.OrdinalIgnoreCase) ||
+                  SoftwarePathSafety.Contains(item.path, other.path)) &&
+                 !string.Equals(CleanName(other.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase));
+@@ -174,16 +177,19 @@ internal static class SoftwareLocationDiscovery
+         catch (PathTooLongException) { return null; }
+     }
+ 
+-    private static bool IconNamesExecutable(string? displayIcon, string exe)
++    private static bool IconNamesExecutable(string? displayIcon, string exe) =>
++        string.Equals(IconExecutablePath(displayIcon), exe, StringComparison.OrdinalIgnoreCase);
++
++    private static string? IconExecutablePath(string? displayIcon)
+     {
+-        if (string.IsNullOrWhiteSpace(displayIcon)) return false;
++        if (string.IsNullOrWhiteSpace(displayIcon)) return null;
+         string icon = displayIcon.Trim();
+         if (icon.StartsWith('"'))
+         {
+             int end = icon.IndexOf('"', 1);
+-            if (end < 2) return false;
++            if (end < 2) return null;
+             string suffix = icon[(end + 1)..].Trim();
+-            if (suffix.Length > 0 && !(suffix.StartsWith(',') && int.TryParse(suffix[1..], out _))) return false;
++            if (suffix.Length > 0 && !(suffix.StartsWith(',') && int.TryParse(suffix[1..], out _))) return null;
+             icon = icon[1..end];
+         }
+         else
+@@ -191,7 +197,9 @@ internal static class SoftwareLocationDiscovery
+             int comma = icon.LastIndexOf(',');
+             if (comma >= 0 && int.TryParse(icon[(comma + 1)..].Trim(), out _)) icon = icon[..comma];
+         }
+-        return string.Equals(TryNormalizeCandidate(icon), exe, StringComparison.OrdinalIgnoreCase);
++        string? path = TryNormalizeCandidate(icon);
++        return path is not null && string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase)
++            ? path : null;
+     }
+ 
+     private static string CleanName(string? value)
+diff --git a/tests/SoftwareEntryMainFormTests.cs b/tests/SoftwareEntryMainFormTests.cs
+index ecbf0ae..f57a822 100644
+--- a/tests/SoftwareEntryMainFormTests.cs
++++ b/tests/SoftwareEntryMainFormTests.cs
+@@ -75,6 +75,16 @@ internal static class SoftwareEntryMainFormTests
+                         Check(Field<int>("mode") == 1 && Field<TextBox>("search").Text == "sample",
+                             "PreviousQueryPrepared");
+ 
++                        Set("discoveringSoftware", true);
++                        try
++                        {
++                            int beforeDiscoveryRefresh = Volatile.Read(ref scans);
++                            await (Task)Invoke("ForceRefresh")!;
++                            Check(Volatile.Read(ref scans) == beforeDiscoveryRefresh && !Field<bool>("forceFullNext"),
++                                "DiscoveryCannotQueueForcedRefreshForNextScan");
++                        }
++                        finally { Set("discoveringSoftware", false); }
++
+                         Set("selectedSoftware", overview);
+                         Field<SoftwareOverviewPanel>("softwarePanel").SetOverview(overview);
+                         Invoke("ShowSoftwareOverview");
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index b67d8c6..9219021 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -60,6 +60,27 @@ internal static class SoftwareLocationDiscoveryTests
+             Check(shared.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
+                 "multiple product records mark shared root unscannable");
+ 
++            var sameNameShared = SoftwareLocationDiscovery.Build(exe,
++                [new("Editor", @"X:\DemoApps", exe), new("Editor", @"X:\DemoApps", @"X:\DemoApps\OtherEditor\Other.exe")], null, Eligible);
++            Check(sameNameShared.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
++                sameNameShared.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
++                "same display name cannot hide a different executable sharing an install root");
++
++            var repeatedExact = SoftwareLocationDiscovery.Build(exe,
++                [new("Editor", install, exe), new("Editor", install, '\"' + exe + "\",0")], null, Eligible);
++            Check(repeatedExact.Locations.Count == 1 && repeatedExact.Locations[0].Kind == SoftwareLocationKind.InstallDirectory &&
++                repeatedExact.Locations[0].CanScan,
++                "equivalent exact installation records in registry views retain one verified root");
++
++            foreach (string? weakIcon in new[] { null, @"X:\DemoApps\DemoEditor\resources.dll,0", "invalid icon" })
++            {
++                var repeatedWeak = SoftwareLocationDiscovery.Build(exe,
++                    [new("Editor", install, exe), new("Editor", install, weakIcon)], null, Eligible);
++                Check(repeatedWeak.Locations.Count == 1 && repeatedWeak.Locations[0].Kind == SoftwareLocationKind.InstallDirectory &&
++                    repeatedWeak.Locations[0].CanScan,
++                    "missing or non-executable duplicate icon does not invent a conflicting owner");
++            }
++
+             var nestedOtherProduct = SoftwareLocationDiscovery.Build(exe,
+                 [new("Editor A", @"X:\DemoApps", exe),
+                  new("Other Product", @"X:\DemoApps\OtherProduct", @"X:\DemoApps\OtherProduct\Other.exe")], null, Eligible);

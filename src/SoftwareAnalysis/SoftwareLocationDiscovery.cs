@@ -112,8 +112,10 @@ internal static class SoftwareLocationDiscovery
         bool shared = verifiedRoot is not null && knownInstallLocations.Any(item =>
             (string.Equals(item.path, verifiedRoot, StringComparison.OrdinalIgnoreCase) ||
              SoftwarePathSafety.Contains(verifiedRoot, item.path)) &&
-            !exact.Any(owner => string.Equals(owner.path, item.path, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(CleanName(owner.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase)));
+            (!exact.Any(owner => string.Equals(owner.path, item.path, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(CleanName(owner.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase)) ||
+             IconExecutablePath(item.record.DisplayIcon) is { } otherExe &&
+                !string.Equals(otherExe, exe, StringComparison.OrdinalIgnoreCase)));
         if (shared) verifiedRoot = null;
 
         string[] exactNames = exact.Select(item => CleanName(item.record.DisplayName))
@@ -152,7 +154,8 @@ internal static class SoftwareLocationDiscovery
                 break;
             if (locations.Any(location => string.Equals(location.Path, item.path, StringComparison.OrdinalIgnoreCase)))
                 continue;
-            bool sharedRoot = knownInstallLocations.Any(other =>
+            bool sharedRoot = (shared && string.Equals(item.path, exactRoots[0], StringComparison.OrdinalIgnoreCase)) ||
+                knownInstallLocations.Any(other =>
                 (string.Equals(other.path, item.path, StringComparison.OrdinalIgnoreCase) ||
                  SoftwarePathSafety.Contains(item.path, other.path)) &&
                 !string.Equals(CleanName(other.record.DisplayName), CleanName(item.record.DisplayName), StringComparison.OrdinalIgnoreCase));
@@ -174,16 +177,19 @@ internal static class SoftwareLocationDiscovery
         catch (PathTooLongException) { return null; }
     }
 
-    private static bool IconNamesExecutable(string? displayIcon, string exe)
+    private static bool IconNamesExecutable(string? displayIcon, string exe) =>
+        string.Equals(IconExecutablePath(displayIcon), exe, StringComparison.OrdinalIgnoreCase);
+
+    private static string? IconExecutablePath(string? displayIcon)
     {
-        if (string.IsNullOrWhiteSpace(displayIcon)) return false;
+        if (string.IsNullOrWhiteSpace(displayIcon)) return null;
         string icon = displayIcon.Trim();
         if (icon.StartsWith('"'))
         {
             int end = icon.IndexOf('"', 1);
-            if (end < 2) return false;
+            if (end < 2) return null;
             string suffix = icon[(end + 1)..].Trim();
-            if (suffix.Length > 0 && !(suffix.StartsWith(',') && int.TryParse(suffix[1..], out _))) return false;
+            if (suffix.Length > 0 && !(suffix.StartsWith(',') && int.TryParse(suffix[1..], out _))) return null;
             icon = icon[1..end];
         }
         else
@@ -191,7 +197,9 @@ internal static class SoftwareLocationDiscovery
             int comma = icon.LastIndexOf(',');
             if (comma >= 0 && int.TryParse(icon[(comma + 1)..].Trim(), out _)) icon = icon[..comma];
         }
-        return string.Equals(TryNormalizeCandidate(icon), exe, StringComparison.OrdinalIgnoreCase);
+        string? path = TryNormalizeCandidate(icon);
+        return path is not null && string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase)
+            ? path : null;
     }
 
     private static string CleanName(string? value)

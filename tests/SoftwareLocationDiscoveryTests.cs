@@ -60,6 +60,27 @@ internal static class SoftwareLocationDiscoveryTests
             Check(shared.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
                 "multiple product records mark shared root unscannable");
 
+            var sameNameShared = SoftwareLocationDiscovery.Build(exe,
+                [new("Editor", @"X:\DemoApps", exe), new("Editor", @"X:\DemoApps", @"X:\DemoApps\OtherEditor\Other.exe")], null, Eligible);
+            Check(sameNameShared.Locations[0].Kind == SoftwareLocationKind.EntryDirectory &&
+                sameNameShared.Locations.Any(item => item.Kind == SoftwareLocationKind.Shared && !item.CanScan),
+                "same display name cannot hide a different executable sharing an install root");
+
+            var repeatedExact = SoftwareLocationDiscovery.Build(exe,
+                [new("Editor", install, exe), new("Editor", install, '\"' + exe + "\",0")], null, Eligible);
+            Check(repeatedExact.Locations.Count == 1 && repeatedExact.Locations[0].Kind == SoftwareLocationKind.InstallDirectory &&
+                repeatedExact.Locations[0].CanScan,
+                "equivalent exact installation records in registry views retain one verified root");
+
+            foreach (string? weakIcon in new[] { null, @"X:\DemoApps\DemoEditor\resources.dll,0", "invalid icon" })
+            {
+                var repeatedWeak = SoftwareLocationDiscovery.Build(exe,
+                    [new("Editor", install, exe), new("Editor", install, weakIcon)], null, Eligible);
+                Check(repeatedWeak.Locations.Count == 1 && repeatedWeak.Locations[0].Kind == SoftwareLocationKind.InstallDirectory &&
+                    repeatedWeak.Locations[0].CanScan,
+                    "missing or non-executable duplicate icon does not invent a conflicting owner");
+            }
+
             var nestedOtherProduct = SoftwareLocationDiscovery.Build(exe,
                 [new("Editor A", @"X:\DemoApps", exe),
                  new("Other Product", @"X:\DemoApps\OtherProduct", @"X:\DemoApps\OtherProduct\Other.exe")], null, Eligible);

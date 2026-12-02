@@ -75,6 +75,16 @@ internal static class SoftwareEntryMainFormTests
                         Check(Field<int>("mode") == 1 && Field<TextBox>("search").Text == "sample",
                             "PreviousQueryPrepared");
 
+                        Set("discoveringSoftware", true);
+                        try
+                        {
+                            int beforeDiscoveryRefresh = Volatile.Read(ref scans);
+                            await (Task)Invoke("ForceRefresh")!;
+                            Check(Volatile.Read(ref scans) == beforeDiscoveryRefresh && !Field<bool>("forceFullNext"),
+                                "DiscoveryCannotQueueForcedRefreshForNextScan");
+                        }
+                        finally { Set("discoveringSoftware", false); }
+
                         Set("selectedSoftware", overview);
                         Field<SoftwareOverviewPanel>("softwarePanel").SetOverview(overview);
                         Invoke("ShowSoftwareOverview");

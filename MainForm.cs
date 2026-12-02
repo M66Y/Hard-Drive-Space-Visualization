@@ -1179,7 +1179,7 @@ internal sealed partial class MainForm : Form
 
     private async Task ForceRefresh()
     {
-        if (scanCancellation != null || scan == null) return;
+        if (scanCancellation != null || discoveringSoftware || scan == null) return;
         forceFullNext = true; await ScanFolder(scan.Root.Path);
     }
 
