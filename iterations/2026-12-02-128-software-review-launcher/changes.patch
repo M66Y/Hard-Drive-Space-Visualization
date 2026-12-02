@@ -1,0 +1,107 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 9834feb..af40e7b 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,14 +2,16 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- C126 已提交推送至 `2eb8ed4`，位置图块显示目录名，保留角色/路径读屏信息；两档概览各32与双Release通过，正常程序已看。提交/推送结果以 Git 实查为准。
++- C127 已提交推送至 `94507ef`；正常功能仍为C126 `2eb8ed4`，位置图块显示目录名。C128专用合成预览入口与三行依据修正已验证，提交/推送结果以 Git 实查为准。
+ - 用户本轮要求连续推进 1 小时；前半小时完成 APP-01 缺陷与验收，后半小时推进 APP-02 的测试专用纯合成规则候选。正常界面仍为C126，不打包发布。没有本轮个人目录、VHD/VSS、原始页或管理员实测许可。
+ - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
+ - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+ 
+ ## C127：测试专用的数据用途分析
+ 
+-具体方案见 [APP-02只读设计](../../../../docs/software-cache-review-plan.md)。模型41项纯内存检查已过，含一万节点有限输出、数字守恒、冲突换序、64/65预算及代际/规则版本失效；Release零警告。产品身份仅合成给定，不读取真实软件配置或接入产品。独立预览有正确标题/窗口句柄，但桌面接口未枚举到它，不能记为画面通过；实际Shown控件专项12项已过。新CLI在独立临时输出构建验证，清理后默认测试DLL仍需下次构建更新；预览进程已关闭。C126正常窗口及自建小型演示保留供用户看；其他临时夹具已清理。[本轮记录](../../../../iterations/2026-12-02-127-software-data-review-model/README.md)。
++具体方案见 [APP-02只读设计](../../../../docs/software-cache-review-plan.md)。模型41项纯内存检查已过，含一万节点有限输出、数字守恒、冲突换序、64/65预算及代际/规则版本失效；产品身份仅合成给定，不读取真实软件配置或接入产品。[C127记录](../../../../iterations/2026-12-02-127-software-data-review-model/README.md)。
++
++C128沿用现有复制apphost方案，让桌面接口不传参也能打开独立预览，实际观察全部/未知/缓存分类，并修依据第三行裁切。最终常规测试构建零警告，改后Shown专项12项通过，默认测试输出已更新。独立预览与C126正常窗口留给用户；不把观察成功当用户批准接产品。[C128记录](../../../../iterations/2026-12-02-128-software-review-launcher/README.md)。
+ 
+ ## C124–C126：多位置操作与可辨认性
+ 
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 9a5d864..ad1d82a 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,10 +1,14 @@
+ # AsukaLens 项目现状
+ 
++## C128 合成预览可直接启动，依据文字显示完整（2026-12-02）
++
++测试宿主增加专用复制程序名 `AsukaLens.SoftwareDataPreview.exe` 的无参数分派，沿用项目既有原型入口方式；正常程序及普通测试宿主的默认行为不变。经桌面启动后，预览已进入窗口清单并取得真实截图，实际切换“未知”与“缓存线索”成功。实景发现依据第三行裁切，已增加测试预览底部空间并改为顶端排版，最终三行完整可见；新构建零警告，改后12项窗体控件检查通过。C127的窗口可访问性阻塞已解除，但用户观感尚未验收，也没有接入正常版。[C128记录](../iterations/2026-12-02-128-software-review-launcher/README.md)
++
+ ## C127 软件数据用途规则的纯合成候选（2026-12-02）
+ 
+ APP-02第一步已有测试专用原型：只分析传入的单根内存树，规则需绑定合成产品身份、位置角色、相对路径和来源。父子同类范围合并、异类冲突归未知；保留原硬链接去重、未知占用和部分状态。超64条输入时整根未知；结果引用、扫描代际和规则集版本变化即不再视为当前。测试Release零警告、41项纯内存检查通过，含一万节点宽树的有限输出和数字守恒。尚未接正式软件或实现真实产品身份/缓存位置映射。[设计](software-cache-review-plan.md) · [C127记录](../iterations/2026-12-02-127-software-data-review-model/README.md)
+ 
+-另有独立的合成分类预览及12项实际窗体控件检查通过；桌面工具未枚举到交互预览窗口，尚未做真实画面验收。正式运行中的软件仍为C126；没有新增缓存分析或删除按钮。
++当时另有独立合成分类预览及12项实际窗体控件检查通过，但桌面工具未枚举到交互预览窗口；这一阻塞已由上方C128解决。正式运行中的软件仍为C126；没有新增缓存分析或删除按钮。
+ 
+ ## C126 软件位置图块显示目录名（2026-12-02）
+ 
+diff --git a/docs/software-cache-review-plan.md b/docs/software-cache-review-plan.md
+index 869977b..c1843ca 100644
+--- a/docs/software-cache-review-plan.md
++++ b/docs/software-cache-review-plan.md
+@@ -73,7 +73,7 @@ Chromium 的用户数据目录包含历史、书签、cookies 等资料；Window
+ ## 逐步交付
+ 
+ 1. **模型与规则执行器**：测试宿主已实现纯合成候选，41项检查通过，含一万节点宽树；生产产品身份与路径映射尚未实现，不依据外部给定的合成ProductId宣称可识别真实软件。
+-2. **真实程序预览**：当前测试宿主提供 `--software-data-review-preview`，只展示内存合成的分类、来源和未知占用，不读取真实目录，也没有定位文件动作。桌面工具未能枚举该独立窗口，因此尚未取得真实画面验收；控件自动检查与视觉验收分开记录。生产接入时仍需补齐已扫描位置的定位闭环、未扫描及部分状态。
++2. **真实程序预览**：当前测试宿主提供 `--software-data-review-preview` 及专用复制程序名的直接启动，只展示内存合成的分类、来源和未知占用，不读取真实目录，也没有定位文件动作。C128已通过桌面接口实际展示、切换分类并修正底部文字裁切；用户观感尚未验收，控件自动检查与视觉体验仍分开记录。生产接入时需补齐已扫描位置的定位闭环、未扫描及部分状态。
+ 3. **单位置接入**：接入已主动扫描的位置，补取消、过期隔离、数字一致、两档 DPI 与既有浏览回归；完成后交实际程序体验。
+ 4. **少量真实规则**：每条先核公开产品来源、身份和路径覆盖方式，再以用户明确选择的位置验证；没有这些证据就保留未知。清理建议与实际清理另行设计。
+ 
+diff --git a/docs/testing.md b/docs/testing.md
+index ab9468a..800b088 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -4,7 +4,9 @@
+ 
+ 测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-tests`。候选仅在 `tests/` 编译，输入内存树与合成身份，不做目录发现、文件 I/O 或缓存清理。41项检查覆盖身份/位置/扫描根绑定、精确路径、同类父子合并、异类冲突换序、规则ID矛盾、硬链接原口径、未知与部分数字守恒、取消、引用/代际/规则集版本失效，以及64/65输入预算和一万节点宽树。未知剩余不重复包含显式未知Finding；规则处理完成不代表用途全部已知。正式项目排除 `tests/**`，不能把此专项通过写成缓存分析已经可用。[C127证据](../iterations/2026-12-02-127-software-data-review-model/README.md)
+ 
+-同一测试项目构建后，`--software-data-review-preview` 打开独立合成预览，`--software-data-review-preview-tests` 执行已显示窗体的12项控件检查：分类筛选、数字、来源/未知、无悬停及最小窗口。后者仅 `control_state_only=True`，不能替代真实视觉验收。C127最终新入口通过的是本轮独立临时输出构建；该输出已清理，默认 `tests/bin` 未同步新入口，再运行前须按上方构建命令更新测试程序集。
++同一测试项目构建后，`--software-data-review-preview` 打开独立合成预览，`--software-data-review-preview-tests` 执行已显示窗体的12项控件检查：分类筛选、数字、来源/未知、无悬停及最小窗口。后者仅 `control_state_only=True`，不能替代真实视觉验收。C127最终新入口通过的是独立临时输出构建，已清理；C128的常规构建已更新默认 `tests/bin`，并在底部文字布局变化后通过12项检查。
++
++桌面启动接口不能传参时，在测试项目构建后执行 `Copy-Item -LiteralPath tests/bin/Release/net10.0-windows/DiskAtlas.Tests.exe -Destination tests/bin/Release/net10.0-windows/AsukaLens.SoftwareDataPreview.exe`，直接打开复制的程序即可。它仍依赖同目录的测试DLL/运行时文件，仅是开发预览入口，不是便携发行包。[C128实际启动与文字检查](../iterations/2026-12-02-128-software-review-launcher/README.md)
+ 
+ ## C118 完整 UI 宿主超时收尾
+ 
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 6884542..3a0fef2 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -90,6 +90,10 @@ if(args.Contains("--dib-integration-tests")) return DibMainFormTests.Run(args.Co
+ 
+ // A clearly named, copied test apphost can be opened directly on the desktop.
+ // The ordinary test apphost keeps its existing no-argument core-test behavior.
++if (args.Length == 0 && string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath),
++    "AsukaLens.SoftwareDataPreview", StringComparison.OrdinalIgnoreCase))
++    return SoftwareDataReviewPreview.Run();
++
+ if (args.Length == 0 && string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath),
+     "AsukaLens.NativeFramePrototype", StringComparison.OrdinalIgnoreCase))
+     return DiskAtlas.ResizePrototype.LiveResizePreview.Run(["--live-resize-preview", "canvas", "--coverage-candidate", "--dib-frame"]);
+diff --git a/tests/SoftwareDataReviewPreview.cs b/tests/SoftwareDataReviewPreview.cs
+index eb757f1..a31d979 100644
+--- a/tests/SoftwareDataReviewPreview.cs
++++ b/tests/SoftwareDataReviewPreview.cs
+@@ -166,7 +166,7 @@ internal static class SoftwareDataReviewPreview
+             layout.Padding = new Padding(26, 18, 26, 22);
+             foreach (float height in new[] { 88f, 56f, 60f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 144));
++            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 176));
+             Controls.Add(layout);
+             var header = Table(1, 2, WallpaperSurface.Ambient);
+             header.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
+@@ -211,6 +211,7 @@ internal static class SoftwareDataReviewPreview
+             footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+             footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+             detail.WrapText = true;
++            detail.TextAlign = ContentAlignment.TopLeft;
+             footer.Controls.Add(detailTitle, 0, 0);
+             footer.Controls.Add(detail, 0, 1);
+             layout.Controls.Add(footer, 0, 4);

@@ -4,7 +4,9 @@
 
 测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-tests`。候选仅在 `tests/` 编译，输入内存树与合成身份，不做目录发现、文件 I/O 或缓存清理。41项检查覆盖身份/位置/扫描根绑定、精确路径、同类父子合并、异类冲突换序、规则ID矛盾、硬链接原口径、未知与部分数字守恒、取消、引用/代际/规则集版本失效，以及64/65输入预算和一万节点宽树。未知剩余不重复包含显式未知Finding；规则处理完成不代表用途全部已知。正式项目排除 `tests/**`，不能把此专项通过写成缓存分析已经可用。[C127证据](../iterations/2026-12-02-127-software-data-review-model/README.md)
 
-同一测试项目构建后，`--software-data-review-preview` 打开独立合成预览，`--software-data-review-preview-tests` 执行已显示窗体的12项控件检查：分类筛选、数字、来源/未知、无悬停及最小窗口。后者仅 `control_state_only=True`，不能替代真实视觉验收。C127最终新入口通过的是本轮独立临时输出构建；该输出已清理，默认 `tests/bin` 未同步新入口，再运行前须按上方构建命令更新测试程序集。
+同一测试项目构建后，`--software-data-review-preview` 打开独立合成预览，`--software-data-review-preview-tests` 执行已显示窗体的12项控件检查：分类筛选、数字、来源/未知、无悬停及最小窗口。后者仅 `control_state_only=True`，不能替代真实视觉验收。C127最终新入口通过的是独立临时输出构建，已清理；C128的常规构建已更新默认 `tests/bin`，并在底部文字布局变化后通过12项检查。
+
+桌面启动接口不能传参时，在测试项目构建后执行 `Copy-Item -LiteralPath tests/bin/Release/net10.0-windows/DiskAtlas.Tests.exe -Destination tests/bin/Release/net10.0-windows/AsukaLens.SoftwareDataPreview.exe`，直接打开复制的程序即可。它仍依赖同目录的测试DLL/运行时文件，仅是开发预览入口，不是便携发行包。[C128实际启动与文字检查](../iterations/2026-12-02-128-software-review-launcher/README.md)
 
 ## C118 完整 UI 宿主超时收尾
 

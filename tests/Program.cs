@@ -91,6 +91,10 @@ if(args.Contains("--dib-integration-tests")) return DibMainFormTests.Run(args.Co
 // A clearly named, copied test apphost can be opened directly on the desktop.
 // The ordinary test apphost keeps its existing no-argument core-test behavior.
 if (args.Length == 0 && string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath),
+    "AsukaLens.SoftwareDataPreview", StringComparison.OrdinalIgnoreCase))
+    return SoftwareDataReviewPreview.Run();
+
+if (args.Length == 0 && string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath),
     "AsukaLens.NativeFramePrototype", StringComparison.OrdinalIgnoreCase))
     return DiskAtlas.ResizePrototype.LiveResizePreview.Run(["--live-resize-preview", "canvas", "--coverage-candidate", "--dib-frame"]);
 

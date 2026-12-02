@@ -166,7 +166,7 @@ internal static class SoftwareDataReviewPreview
             layout.Padding = new Padding(26, 18, 26, 22);
             foreach (float height in new[] { 88f, 56f, 60f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 144));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 176));
             Controls.Add(layout);
             var header = Table(1, 2, WallpaperSurface.Ambient);
             header.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
@@ -211,6 +211,7 @@ internal static class SoftwareDataReviewPreview
             footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             detail.WrapText = true;
+            detail.TextAlign = ContentAlignment.TopLeft;
             footer.Controls.Add(detailTitle, 0, 0);
             footer.Controls.Add(detail, 0, 1);
             layout.Controls.Add(footer, 0, 4);
