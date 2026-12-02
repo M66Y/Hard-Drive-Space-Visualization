@@ -57,7 +57,7 @@ internal sealed partial class MainForm
         }
         using var dialog = new FolderBrowserDialog { Description = "补充与这款软件有关的位置", UseDescriptionForTitle = true, ShowNewFolderButton = false };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        if (softwareUserLocations.Contains(dialog.SelectedPath, StringComparer.OrdinalIgnoreCase)) return;
+        if (selectedSoftware.Locations.Any(location => SameLocation(location.Path, dialog.SelectedPath))) return;
         var updated = softwareUserLocations.Append(dialog.SelectedPath).ToArray();
         await DiscoverSoftware(selectedSoftware.ExecutablePath, updated);
     }

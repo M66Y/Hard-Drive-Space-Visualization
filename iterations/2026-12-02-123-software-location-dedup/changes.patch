@@ -1,0 +1,91 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 28bd58a..5783c98 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 开发检查点
+ 
++## 当前 C123：软件位置路径去重（2026-12-02）
++
++基线 `7e40c5e`。重复补充入口/已有目录曾产生重复候选行，旧反例失败；现在规范化同路径只保留一行，添加前排除已有路径，不消耗补充名额，真正父子重叠仍候选。测试Release零警告，位置发现38通过。未读取个人目录或发布；原有规则/路线及备份保留。[记录](../../../../iterations/2026-12-02-123-software-location-dedup/README.md)。
++
+ ## 当前 C122：系统入口流程已观察，修复同名归属与刷新标记（2026-12-02）
+ 
+ 基线 `22a37d2`。正常程序经系统文件框选择自建 EXE，实际完成未扫描概览→点击两文件扫描→返回316 KB双口径摘要，夹具清理。发现同根同名不同EXE安装记录误归独占、发现期间Ctrl+F5残留强制标记，两条旧反例失败后定向修正。发现35、主窗两档各15、完整UI两档通过，双Release零警告；缺图标/非EXE图标及等价重复保持原行为。个人软件归属和Windows10新入口未验，未发布。原有未提交规则/路线及备份保留。[记录](../../../../iterations/2026-12-02-122-software-scope-and-refresh/README.md)。
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index 943bfe9..23b2977 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -57,7 +57,7 @@ internal sealed partial class MainForm
+         }
+         using var dialog = new FolderBrowserDialog { Description = "补充与这款软件有关的位置", UseDescriptionForTitle = true, ShowNewFolderButton = false };
+         if (dialog.ShowDialog(this) != DialogResult.OK) return;
+-        if (softwareUserLocations.Contains(dialog.SelectedPath, StringComparer.OrdinalIgnoreCase)) return;
++        if (selectedSoftware.Locations.Any(location => SameLocation(location.Path, dialog.SelectedPath))) return;
+         var updated = softwareUserLocations.Append(dialog.SelectedPath).ToArray();
+         await DiscoverSoftware(selectedSoftware.ExecutablePath, updated);
+     }
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 6f204a4..fe791a7 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C123 补充位置不再生成重复行（2026-12-02）
++
++重复添加入口目录或已有补充目录时，以前会显示同一路径的重复候选行。现在规范化路径后只保留一行，大小写与结尾分隔符不会造成重复；真正的父子重叠位置仍显示为未纳入候选。主窗在重新发现之前排除已有位置，避免消耗补充名额。旧代码反例失败，修正后测试项目 Release 零警告、位置发现 38 项通过。未打包发布。[C123 记录](../iterations/2026-12-02-123-software-location-dedup/README.md)
++
+ ## C122 软件入口实际流程与两处状态修正（2026-12-02）
+ 
+ 正常程序已用系统文件选择框选中本轮自建 EXE，实际观察到未扫描概览、点击位置后的两文件扫描和返回概览的 316 KB 双口径摘要；夹具已清理。此观察只覆盖自建程序入口，未核验个人软件归属。
+diff --git a/docs/testing.md b/docs/testing.md
+index a63cc39..d2dcd12 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C123 的 `--software-location-tests` 补重复入口、重复用户目录的规范化去重，并保留真正父子重叠候选；共 38 项。重复路径不得占据概览行或补充名额。
++
+ C122 的 `--software-location-tests` 增加同根同显示名但明确不同 EXE 的冲突，以及等价安装记录、缺图标、DLL/无效图标的保持行为；共 35 项。`--software-entry-mainform-tests` 增加发现软件期间 Ctrl+F5 不得排入下一次完整扫描的状态断言，两档各 15 项。修改发现或刷新 guard 时执行相应入口；正式系统文件框实际操作已在自建两文件目录走通，不能外推为个人已装软件归属正确。
+ 
+ C121 在 `--software-location-tests` 中增加自建损坏 `.lnk` 的生产 `Discover` 检查：文件不能解析为程序目标时，主窗错误文案应明确提示改选主程序 EXE 或重建快捷方式；既有可用快捷方式仍应解析。该入口共 30 项，夹具逐项清理，不启动目标程序。
+diff --git a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+index f573d8c..5df1ce4 100644
+--- a/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
++++ b/src/SoftwareAnalysis/SoftwareLocationDiscovery.cs
+@@ -140,6 +140,8 @@ internal static class SoftwareLocationDiscovery
+         {
+             string? path = TryNormalizeCandidate(supplied);
+             if (path is null) continue;
++            if (locations.Any(location => string.Equals(location.Path, path, StringComparison.OrdinalIgnoreCase)))
++                continue;
+             bool eligible = directoryEligible(path);
+             bool overlaps = locations.Any(location => location.CanScan && SoftwarePathSafety.Overlaps(location.Path, path));
+             locations.Add(new(path, "用户补充", eligible && !overlaps ? SoftwareLocationKind.UserAdded : SoftwareLocationKind.Candidate,
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index 9219021..dab688a 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -45,6 +45,19 @@ internal static class SoftwareLocationDiscoveryTests
+                 portable.Locations[0].CanScan, "portable EXE scans selected entry directory without claiming install ownership");
+             Check(portable.DisplayName == "DemoEditor", "portable display name comes from selected EXE");
+ 
++            var duplicateLocations = SoftwareLocationDiscovery.Build(exe, [],
++                [install, install + "\\", install.ToLowerInvariant(), @"X:\DemoData\Editor",
++                 @"X:\DemoData\Editor\", @"x:\demodata\editor", @"X:\DemoApps", install + "\\Cache"], Eligible);
++            Check(duplicateLocations.Locations.Count(item =>
++                string.Equals(item.Path, install, StringComparison.OrdinalIgnoreCase)) == 1,
++                "supplying the entry directory again does not add a duplicate row");
++            Check(duplicateLocations.Locations.Count(item =>
++                string.Equals(item.Path, @"X:\DemoData\Editor", StringComparison.OrdinalIgnoreCase)) == 1,
++                "repeated user directory spellings share one location row");
++            Check(duplicateLocations.Locations.Any(item => item.Path == @"X:\DemoApps" && !item.CanScan) &&
++                duplicateLocations.Locations.Any(item => item.Path == install + "\\Cache" && !item.CanScan),
++                "distinct parent and child overlap locations remain visible unscannable candidates");
++
+             var weak = SoftwareLocationDiscovery.Build(exe,
+                 [new("Editor", @"X:\DemoApps", null), new("Editor", @"X:\Other", exe)], null, Eligible);
+             Check(weak.Locations[0].Kind == SoftwareLocationKind.EntryDirectory, "parent-only install record cannot verify ownership");

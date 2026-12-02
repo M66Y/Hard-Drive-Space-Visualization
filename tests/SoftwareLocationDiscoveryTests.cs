@@ -45,6 +45,19 @@ internal static class SoftwareLocationDiscoveryTests
                 portable.Locations[0].CanScan, "portable EXE scans selected entry directory without claiming install ownership");
             Check(portable.DisplayName == "DemoEditor", "portable display name comes from selected EXE");
 
+            var duplicateLocations = SoftwareLocationDiscovery.Build(exe, [],
+                [install, install + "\\", install.ToLowerInvariant(), @"X:\DemoData\Editor",
+                 @"X:\DemoData\Editor\", @"x:\demodata\editor", @"X:\DemoApps", install + "\\Cache"], Eligible);
+            Check(duplicateLocations.Locations.Count(item =>
+                string.Equals(item.Path, install, StringComparison.OrdinalIgnoreCase)) == 1,
+                "supplying the entry directory again does not add a duplicate row");
+            Check(duplicateLocations.Locations.Count(item =>
+                string.Equals(item.Path, @"X:\DemoData\Editor", StringComparison.OrdinalIgnoreCase)) == 1,
+                "repeated user directory spellings share one location row");
+            Check(duplicateLocations.Locations.Any(item => item.Path == @"X:\DemoApps" && !item.CanScan) &&
+                duplicateLocations.Locations.Any(item => item.Path == install + "\\Cache" && !item.CanScan),
+                "distinct parent and child overlap locations remain visible unscannable candidates");
+
             var weak = SoftwareLocationDiscovery.Build(exe,
                 [new("Editor", @"X:\DemoApps", null), new("Editor", @"X:\Other", exe)], null, Eligible);
             Check(weak.Locations[0].Kind == SoftwareLocationKind.EntryDirectory, "parent-only install record cannot verify ownership");

@@ -140,6 +140,8 @@ internal static class SoftwareLocationDiscovery
         {
             string? path = TryNormalizeCandidate(supplied);
             if (path is null) continue;
+            if (locations.Any(location => string.Equals(location.Path, path, StringComparison.OrdinalIgnoreCase)))
+                continue;
             bool eligible = directoryEligible(path);
             bool overlaps = locations.Any(location => location.CanScan && SoftwarePathSafety.Overlaps(location.Path, path));
             locations.Add(new(path, "用户补充", eligible && !overlaps ? SoftwareLocationKind.UserAdded : SoftwareLocationKind.Candidate,
