@@ -452,7 +452,7 @@ internal sealed class DiskActivityPanel : Control
         else graphics.DrawLine(border, S(14), Height - 1, Math.Max(S(14), Width - S(14)), Height - 1);
         DrawText(graphics, "磁盘活动", heading, text, new Rectangle(S(14), S(3), S(82), S(24)));
         int textEnd = targetBox.Left - S(10);
-        DrawText(graphics, "整块磁盘，包含其他进程", small, muted,
+        DrawText(graphics, "物理磁盘", small, muted,
             new Rectangle(S(104), S(3), Math.Max(0, Math.Min(S(192), textEnd - S(104))), S(24)));
         if (textEnd > S(340))
         {

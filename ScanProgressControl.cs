@@ -33,7 +33,7 @@ internal sealed class ScanProgressControl : Control
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int? Percent { get; private set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string StageText { get; private set; } = "选择文件夹开始扫描";
+    public string StageText { get; private set; } = "未扫描";
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string PercentText => State == ScanDisplayState.Completed ? "100%" : State == ScanDisplayState.Running
         ? Percent is int p ? $"估算 {p}%" : "总量未知" : "—";
@@ -90,7 +90,7 @@ internal sealed class ScanProgressControl : Control
         StageText = state switch
         {
             ScanDisplayState.Completed => "扫描完成",
-            ScanDisplayState.Incomplete => "扫描结束 · 结果不完整，请查看未读取项",
+            ScanDisplayState.Incomplete => "部分完成",
             ScanDisplayState.Cancelled => "扫描已取消",
             _ => "扫描失败 · 未完成"
         };

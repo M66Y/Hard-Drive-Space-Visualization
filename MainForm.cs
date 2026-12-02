@@ -185,7 +185,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
         activityPanel.DetailsRequested += (_, _) => OpenActivityDetails();
         activityPanel.VisibleChanged += (_, _) => RefreshDiskActivity();
         activityPanel.TargetChanged += (_, _) => RefreshDiskActivity();
-        activityPanel.SetMessage("已暂停 · 启用磁盘活动后采样");
+        activityPanel.SetMessage("已暂停");
         activityClock.Tick += (_, _) => activityPanel.AdvanceClock(DateTimeOffset.UtcNow);
         reduceMotion.Checked = false;
         reduceMotion.CheckedChanged += (_, _) => ApplyMotionPreference();
@@ -619,7 +619,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
         toolbar.Controls.Add(softwareBack, 2, 0);
         toolbar.Controls.Add(new InputFrame(pathBox) { Margin = new Padding(6, 2, 10, 3) }, 3, 0);
         toolbar.Controls.Add(new InputFrame(search) { Margin = new Padding(0, 2, 0, 3) }, 4, 0);
-        pathBox.Text = "未选择文件夹（支持拖入文件夹）";
+        pathBox.Text = "未选择文件夹";
         main.Controls.Add(toolbar, 0, 3);
 
         var split = new WallpaperSplitContainer { Size = new Size(1100, 480), Dock = DockStyle.Fill, BackColor = Theme.Background, SplitterWidth = 14, Panel1MinSize = 300, Panel2MinSize = 290, Margin = Padding.Empty };
@@ -1131,11 +1131,11 @@ internal sealed partial class MainForm : Form, IWallpaperView
                 ResetCards(); PopulateGrid([]); map.SetItems([]); map.LoadingView = false;
                 map.Enabled = grid.Enabled = true; mapTitle.Text = "空间分布"; listTitle.Text = "文件与文件夹";
                 totalCard.Caption = "文件逻辑大小 · 1024 进制"; timeCard.Caption = "后台扫描，不阻塞操作";
-                map.EmptyTitle = "扫描尚未完成"; map.EmptyCaption = "选择文件夹可重新开始";
-                pathBox.Text = "未选择文件夹（支持拖入文件夹）";
+                map.EmptyTitle = "扫描尚未完成"; map.EmptyCaption = "";
+                pathBox.Text = "未选择文件夹";
                 SetScopeDetails("");
                 mapCaption.Text = ""; listCaption.Text = "";
-                navigation.RootName = "尚未选择文件夹"; navigation.RootPath = "从一个文件夹，开始探索"; navigation.Invalidate();
+                navigation.RootName = "尚未选择文件夹"; navigation.RootPath = "未扫描"; navigation.Invalidate();
                 up.Enabled = home.Enabled = false;
             }
             issues.Visible = scan != null && IsIncomplete(scan);
@@ -1278,7 +1278,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
             ApplyGridPresentation(0);
             map.LoadingView = map.Scanning = false; map.ShowNested = false; map.TotalSize = current.Size;
             map.EmptyTitle = view.Rows.Count == 0 ? "这个目录还在读取中" : "已发现项目的大小暂为 0 B";
-            map.EmptyCaption = "预览会自动更新；扫描完成后恢复搜索、大文件与文件类型视图";
+            map.EmptyCaption = "";
             map.SetItems(view.MapItems); PopulateGrid(view.Rows);
             var selected = selectedPath == null ? null : view.Rows.FirstOrDefault(i => i.Entry is { } entry &&
                 entry.Path.Equals(selectedPath, StringComparison.Ordinal) && entry.IsDirectory == previewSelection!.IsDirectory &&
@@ -1426,8 +1426,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
             map.EmptyTitle = result.Rows.Count == 0 ? (searched ? "没有找到匹配项" : directory.Incomplete ? "当前目录的内容未能读取" : "这里还是空的") : "这些文件的大小为 0 B";
             if (request.Metric == SizeMetric.Allocated && result.Rows.Count > 0) map.EmptyTitle = "这些项目没有单独计入的数据占用";
             if (request.Metric == SizeMetric.Allocated && result.Rows.Any(i => i.UnknownFiles > 0)) map.EmptyTitle = "部分项目的占用空间未知";
-            map.EmptyCaption = searched ? "试试其他名称或扩展名，按 Esc 清空搜索" : directory.Incomplete ? "查看底部的跳过项，确认访问权限后重新扫描" : "零字节文件和空文件夹仍会出现在右侧列表中";
-            if (request.Metric == SizeMetric.Allocated && directory.UnknownAllocationFiles > 0) map.EmptyCaption = "右侧保留文件名和文件大小；底部可查看占用未知的原因";
+            map.EmptyCaption = "";
             map.SetItems(result.MapItems);
             PopulateGrid(result.Rows);
             if (built.Selected != null) ApplySelection(built.Selected, true, false);
@@ -1438,7 +1437,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
             if (!IsDisposed && !Disposing && ReferenceEquals(viewCancellation, cancellation))
             {
                 status.Text = "整理视图失败：" + ex.Message;
-                map.EmptyTitle = "无法整理当前视图"; map.EmptyCaption = "请重新扫描后再试";
+                map.EmptyTitle = "无法整理当前视图"; map.EmptyCaption = "";
             }
         }
         finally
@@ -1579,7 +1578,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
         }
         var details = SelectionDetails.Create(item, metric, mode, scopeDetails);
         detailTitle.SetDetails(details, filePathFont);
-        detailPath.Text = details.Path.Length > 0 ? details.Path : details.Note;
+        detailPath.Text = details.Path.Length > 0 ? details.Path : details.Kind;
         detailTitle.AccessibleDescription = details.Note;
     }
 
@@ -1704,7 +1703,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
         var text = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, WordWrap = true,
             BackColor = Theme.Surface, ForeColor = Theme.Text, BorderStyle = BorderStyle.None, Font = Theme.Font(10) };
         var sections = new List<string>();
-        if (scan.Statistics is { } stats) sections.Add(RefreshPresentation.Details(stats) + "\n\n" + ScanPolicy.Explain(stats.Mode));
+        if (scan.Statistics is { } stats) sections.Add(RefreshPresentation.Details(stats));
         if (scan.Source is { } source)
             sections.Add($"只读快照：{source.CapturedAt.LocalDateTime:yyyy-MM-dd HH:mm:ss}（非实时）\n" +
                 $"链接及目标未纳入：{source.ExcludedReparseEntries:N0} 项");
@@ -1719,9 +1718,12 @@ internal sealed partial class MainForm : Form, IWallpaperView
         if (scan == null) return;
         using var dialog = new Form { Text = $"未读取项 · 跳过 {scan.Skipped:N0}，占用未知 {scan.Root.UnknownAllocationFiles:N0}", Size = new Size(850, 520), StartPosition = FormStartPosition.CenterParent, BackColor = Theme.Surface, ForeColor = Theme.Text, MinimizeBox = false, Font = Theme.Font(9) };
         var text = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Both, WordWrap = false, BackColor = Theme.Surface, ForeColor = Theme.Text, BorderStyle = BorderStyle.None, Font = Theme.Font(9) };
-        text.Text = "范围：本次扫描根目录及其全部子目录，不受当前视图筛选影响。\r\n跳过项未纳入文件大小统计；占用未知的文件仍计入文件大小，但不假定其占用为 0。\r\n两类各最多保留 2,000 条详情；条数可能少于实际未读取项。\r\n" +
-            (scan.Source is { ExcludedReparseEntries: > 0 } ? "本次快扫跳过链接/重解析点，链接及其目标均未纳入统计；没有跟随链接或遍历目标。详情截断时，各子目录的完整性保守标为未读全。\r\n" : "") +
-            (scan.Root.Incomplete && scan.Issues.Count == 0 ? "目录标记为未读全，但没有保留逐项原因；请重新扫描核验。\r\n" : "") + "\r\n" + string.Join("\r\n\r\n", scan.Issues.Concat(scan.AllocationIssues).Select(i => $"{i.Path}\r\n{i.Reason}"));
+        text.Text = $"范围：{scan.Root.Path}\r\n跳过：{scan.Skipped:N0} · 占用未知：{scan.Root.UnknownAllocationFiles:N0}\r\n" +
+            $"已保存详情：{scan.Issues.Count + scan.AllocationIssues.Count:N0} · 每类上限：2,000\r\n" +
+            (scan.Source is { ExcludedReparseEntries: > 0 } ? $"排除链接：{scan.Source.ExcludedReparseEntries:N0}\r\n" : "") +
+            (scan.Root.Incomplete ? "扫描：部分完成\r\n" : "") +
+            (scan.Root.Incomplete && scan.Issues.Count == 0 ? "逐项原因：未保留\r\n" : "") + "\r\n" +
+            string.Join("\r\n\r\n", scan.Issues.Concat(scan.AllocationIssues).Select(i => $"{i.Path}\r\n{i.Reason}"));
         dialog.Padding = new Padding(18); dialog.Controls.Add(text); dialog.ShowDialog(this);
     }
 

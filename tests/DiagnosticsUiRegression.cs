@@ -144,16 +144,18 @@ internal static class DiagnosticsUiRegression
                         ScanRunner = (path, _, _, _) => new DiskScanner().Scan(path, null, CancellationToken.None) with { Skipped = 1 }
                     })
                     { incomplete.Show(host); await Scan(incomplete, scanRoot); incomplete.Close(); }
+                    var failureEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     using (var failed = new MainForm(null, diagnostics: service)
                     {
-                        ScanRunner = (_, _, _, _) => { release.Task.GetAwaiter().GetResult(); throw new IOException("private-marker"); }
+                        ScanRunner = (_, _, _, _) => { failureEntered.SetResult(); release.Task.GetAwaiter().GetResult(); throw new IOException("private-marker"); }
                     })
                     {
-                        failed.Show(host); var task = Scan(failed, scanRoot); failed.Close(); release.SetResult(); await task;
+                        failed.Show(host); var task = Scan(failed, scanRoot); await failureEntered.Task.WaitAsync(TimeSpan.FromSeconds(8));
+                        failed.Close(); release.SetResult(); await task;
                     }
                     var outcomes = await service.SnapshotAsync();
                     Check(outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanCancelled) && outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanIncomplete) &&
-                        outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanFailed && r.Category == ErrorCategory.IO), "Terminal outcome logging incomplete");
+                        outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanFailed && r.Category == ErrorCategory.IO), "Terminal outcome logging incomplete: " + string.Join(",", outcomes.Records.GroupBy(r => r.Kind).Select(g => $"{g.Key}={g.Count()}")));
                     using (var image = new Bitmap(10, 10))
                     using (var background = new BackgroundDialog(image, BackgroundView.Default, Theme.DefaultAccent, new Size(100, 100),
                         Path.Combine(root, "background.dat"), reportFailure: (kind, error) => service.Failure(kind, error)))

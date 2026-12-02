@@ -60,9 +60,9 @@ internal sealed class TreemapControl : Control
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool LoadingView { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string EmptyTitle { get; set; } = "空间，都有迹可循";
+    public string EmptyTitle { get; set; } = "未扫描";
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string EmptyCaption { get; set; } = "选择电脑上的文件夹，查看文件大小与空间分布";
+    public string EmptyCaption { get; set; } = "";
     public event Action<MapItem?>? ItemSelected;
     public event Action<MapItem>? ItemActivated;
     public TreemapControl()
@@ -146,17 +146,14 @@ internal sealed class TreemapControl : Control
         float s = DeviceDpi / 96f;
         if (tiles.Count == 0)
         {
-            int cx = Width / 2, cy = Height / 2 - (int)(60 * s);
+            int cx = Width / 2, cy = Height / 2 - (int)(36 * s);
             using var outline = new Pen(Theme.Accent, 2 * s);
             g.DrawRectangle(outline, cx - 46 * s, cy - 26 * s, 56 * s, 61 * s);
             g.DrawRectangle(outline, cx + 16 * s, cy - 26 * s, 30 * s, 29 * s);
             g.DrawRectangle(outline, cx + 16 * s, cy + 9 * s, 30 * s, 26 * s);
             using var titleFont = Theme.Font(17, FontStyle.Bold);
-            using var captionFont = Theme.Font(10);
-            Theme.TextAt(g, Scanning ? "正在读取你的文件夹" : LoadingView ? "正在整理空间分布" : EmptyTitle, titleFont, Theme.Text,
+            Theme.TextAt(g, Scanning ? "扫描中" : LoadingView ? "正在整理空间分布" : EmptyTitle, titleFont, Theme.Text,
                 new Rectangle((int)(20 * s), cy + (int)(60 * s), Width - (int)(40 * s), (int)(40 * s)), TextFormatFlags.HorizontalCenter);
-            Theme.TextAt(g, Scanning ? "已读取的内容会逐步显示，无需等待整个扫描完成" : LoadingView ? "可继续搜索或切换视图，始终显示最新选择" : EmptyCaption, captionFont, Theme.Muted,
-                new Rectangle((int)(30 * s), cy + (int)(108 * s), Width - (int)(60 * s), (int)(62 * s)), TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
             DrawFocusCue(g, s);
             return;
         }

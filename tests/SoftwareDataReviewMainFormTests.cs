@@ -76,7 +76,7 @@ internal static class SoftwareDataReviewMainFormTests
                         Check(dialog.grid.RowCount == 1 && accepted.Work.Context.ProductId == "" &&
                             dialog.grid.Rows[0].Cells["logical"].Value?.ToString() == SizeFormat.Bytes(first.Root.Size) &&
                             dialog.grid.Rows[0].Cells["allocated"].Value?.ToString() == SizeFormat.Bytes(first.Root.AllocatedSize) &&
-                            dialog.detail.Text.Contains("没有经过核对的用途规则"),
+                            dialog.detail.Text.Contains("用途：未知"),
                             "RealCacheNamedDirectoryStillHasUnknownUse");
                         Check(ReferenceEquals(dialog.SelectedEntry, first.Root) && dialog.browse.Enabled &&
                             dialog.details.Enabled, "FullUnknownReviewBindsActualRootActions");
@@ -147,7 +147,7 @@ internal static class SoftwareDataReviewMainFormTests
                         Check(Contrast(Theme.Text, dataBackdrop) >= 4.5 && Contrast(Theme.Muted, dataBackdrop) >= 4.5,
                             "ReviewDataTextReadableOverCustomBlackBackground");
                         var heading = Descendants(readableDialog).OfType<NoHoverLabel>()
-                            .Single(label => label.Text == "数据用途分析");
+                            .Single(label => label.Text.EndsWith(" · " + app, StringComparison.Ordinal));
                         var headingSurface = (WallpaperTable)heading.Parent!;
                         Color titleBackdrop = PaintSample(headingSurface, headingSurface.Surface);
                         Check(Contrast(heading.ForeColor, titleBackdrop) >= 4.5,

@@ -124,8 +124,8 @@ internal static class ResultInformationRegression
                 var dialog = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.Text.StartsWith("未读取项"));
                 if (dialog == null) return;
                 string details = dialog.Controls.OfType<TextBox>().Single().Text;
-                inspected = details.Contains("不受当前视图筛选影响") && details.Contains("2,000") &&
-                    (incompleteKind != 3 || details.Contains("没有保留逐项原因"));
+                inspected = details.Contains("范围：" + path) && details.Contains("2,000") &&
+                    (incompleteKind != 3 || details.Contains("逐项原因：未保留"));
                 closer.Stop(); dialog.Close();
             };
             closer.Start(); Invoke(form, "ShowIssues");

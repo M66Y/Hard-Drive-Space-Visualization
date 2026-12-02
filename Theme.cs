@@ -641,7 +641,7 @@ internal sealed class NavigationPanel : Control
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string RootName { get; set; } = "尚未选择文件夹";
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string RootPath { get; set; } = "从一个文件夹开始探索";
+    public string RootPath { get; set; } = "未扫描";
     public event Action<int>? Navigate;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool WorkspaceEnabled
@@ -712,7 +712,7 @@ internal sealed class NavigationPanel : Control
         g.FillRectangle(accentBrush, R(39, 31, 7, 22));
         g.FillRectangle(accentBrush, R(24, 46, 12, 7));
         Theme.TextAt(g, "AsukaLens", logoFont, Theme.Text, R(57, 26, 160, 32));
-        Theme.TextAt(g, "磁 盘 空 间 可 视 化", smallFont, Theme.Muted, R(25, 67, 185, 22));
+        Theme.TextAt(g, "", smallFont, Theme.Muted, R(25, 67, 185, 22));
         using var borderPen = new Pen(Theme.Border);
         g.DrawLine(borderPen, 24 * s, 113 * s, Width - 24 * s, 113 * s);
         Theme.TextAt(g, "工作空间", smallFont, Theme.Muted, R(25, 132, 180, 22));

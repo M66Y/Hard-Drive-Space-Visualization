@@ -113,7 +113,7 @@ internal static class SoftwareOverviewPanelTests
                         Mouse("OnCellMouseClick", MouseButtons.Left, 1);
                         Check(requestCount == 2, "ClickingUnconfirmedCandidateDoesNotStartScan");
                         enter.PerformClick();
-                        Check(requestCount == 2 && evidence.Text.Contains("未证明归属"),
+                        Check(requestCount == 2 && evidence.Text.Contains("未纳入") && Field<NoHoverLabel>("evidenceTitle").Text.Contains("待确认"),
                             "CandidateIsInformationalOnly");
                         grid.CurrentCell = grid.Rows[2].Cells[0];
                         Application.DoEvents();
@@ -154,7 +154,7 @@ internal static class SoftwareOverviewPanelTests
                             "CompletedLocationIsLabelledHistoricalSummary");
 
                         overviewPanel.SetLocationScanState(install, "已取消");
-                        Check(evidence.Text.Contains("已取消") && evidence.Text.Contains("上次扫描摘要") &&
+                        Check(evidence.Text.Contains("已取消") && evidence.Text.Contains("上次结果") &&
                             logical.Value == SizeFormat.Bytes(root.Size), "CancellationKeepsOldNumbersWithoutClaimingNewCompletion");
                         overviewPanel.SetLocationScanState(install, "失败");
                         Check(evidence.Text.Contains("失败") && logical.Caption.Contains("上次扫描"),
@@ -186,7 +186,7 @@ internal static class SoftwareOverviewPanelTests
                         overviewPanel.SetRemovableLocations([data.ToLowerInvariant() + "\\", candidate.Path]);
                         grid.CurrentCell = grid.Rows[0].Cells[0];
                         OpenMenu();
-                        Check(!remove.Enabled && remove.Text == "移除此补充位置（不删除文件）",
+                        Check(!remove.Enabled && remove.Text == "移除关联",
                             "AutomaticInstallRootHasNoRemovalPermission");
                         remove.PerformClick();
                         Check(removalCount == 0, "DisabledRootRemovalDoesNotRequestAction");

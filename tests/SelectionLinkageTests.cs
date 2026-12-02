@@ -38,7 +38,7 @@ internal static class SelectionLinkageTests
                 var directoryDetails = SelectionDetails.Create(Item(root), SizeMetric.Logical, 0, "partial scope");
                 Check(directoryDetails.Allocation.Contains("未知") && directoryDetails.Scope == "partial scope", "DirectoryKnownPlusUnknownAndScope");
                 var groupDetails = SelectionDetails.Create(aggregate, SizeMetric.Logical, 0, "");
-                Check(groupDetails.Path == "" && groupDetails.Action == SelectionAction.ShowList && groupDetails.Allocation.Contains("未在"), "AggregateHasNoFileOperationOrInventedSecondMetric");
+                Check(groupDetails.Path == "" && groupDetails.Action == SelectionAction.ShowList && groupDetails.Allocation == "未汇总", "AggregateHasNoFileOperationOrInventedSecondMetric");
                 Check(SelectionDetails.Create(new(".txt", 50, null, "文档", 5), SizeMetric.Logical, 2, "").Action == SelectionAction.ShowType, "TypeSummaryHasDetailAction");
 
                 form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false);

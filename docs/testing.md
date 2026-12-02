@@ -1,5 +1,27 @@
 # 开发验证与可选基准
 
+## C151 界面与文案
+
+先按下列命令构建，再运行受影响项；每条可追加`--dpi-96`执行另一档（位置发现不依赖DPI）。构建产物与发布包分开。
+
+```powershell
+dotnet build DiskAtlas.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false --output artifacts/c151-final
+dotnet build tests/DiskAtlas.Tests.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-keyboard-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-mainform-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --selection-linkage-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-dialog-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --diagnostics-ui
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --background-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --scroll-frame-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression
+```
+
+本轮概览44、键盘14、主入口15、联动44、用途窗口28/主窗34各两档通过；诊断两档各5组、背景7组、整块滚动各92、完整UI两档通过。诊断失败夹具先等worker进入再关闭，避免误测成启动前取消；只改测试同步，失败信息仅固定事件分类/数量。实际执行次序、旧文案断言更新、首次失败及桌面观察范围见[C151](../iterations/2026-12-02-151-ui-style-and-copy/README.md)，不把自动回归当用户观感接受。
+
 ## C149 快捷方式环境变量目标
 
 `--software-location-tests`当前50项。新例在自有夹具里创建真实WScript快捷方式，确认原始目标包含独有进程变量；旧生产实际Discover拒绝，修后解析到同一EXE/根，随后清空变量仍拒绝无效目标。finally恢复变量并逐项删除四个文件及目录，不运行目标EXE。双Release零警告，最终专项退出0；入口解析不依赖DPI，不重复UI两档。准确命令与旧失败证据见[C149](../iterations/2026-12-02-149-shortcut-environment-target/README.md)。

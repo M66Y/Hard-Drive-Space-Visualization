@@ -67,7 +67,7 @@ To start from an application, choose **选择软件** (Choose software), select 
 
 Reselecting the same EXE, or a shortcut to it, retains user-added locations and still-valid scan summaries. A different EXE does not inherit them. **返回文件夹** (Return to folder) keeps the previous scan result, view and search.
 
-To detach a user-added location, right-click its row in the associated locations list, or select it and press **Shift+F10**, then choose **移除此补充位置（不删除文件）** (Remove this added location without deleting files). Actual files remain untouched; automatic entry directories and verified install locations cannot be removed. Re-added locations show “未扫描” (Not scanned) until you explicitly scan them again.
+To detach a user-added location, right-click its row in the associated locations list, or select it and press **Shift+F10**, then choose **移除关联** (Remove this added location without deleting files). Actual files remain untouched; automatic entry directories and verified install locations cannot be removed. Re-added locations show “未扫描” (Not scanned) until you explicitly scan them again.
 
 | Shortcut | Action |
 | --- | --- |
@@ -92,7 +92,7 @@ cd Hard-Drive-Space-Visualization
 .\run.ps1
 ```
 
-You can also double-click [run.cmd](run.cmd). It builds the current source before launching `bin/Release/net10.0-windows/DiskAtlas.exe`. Build failures and an already-running development app produce a message. Opening an existing EXE directly does not update it. The title keeps the product name; **诊断 → 开发记录说明** (Diagnostics → Development records) shows the version and build identifier.
+You can also double-click [run.cmd](run.cmd). It builds the current source before launching `bin/Release/net10.0-windows/DiskAtlas.exe`. Build failures and an already-running development app produce a message. Opening an existing EXE directly does not update it. The title keeps the product name; **诊断 → 开发记录** (Diagnostics → Development records) shows the version and build identifier.
 
 ```powershell
 # Build only; no package

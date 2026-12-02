@@ -16,7 +16,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private readonly Dictionary<string, string> scanStates = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> removableLocations = new(StringComparer.OrdinalIgnoreCase);
     private readonly ContextMenuStrip locationMenu = Theme.CreateContextMenu();
-    private readonly ToolStripMenuItem removeLocation = new("移除此补充位置（不删除文件）") { Enabled = false };
+    private readonly ToolStripMenuItem removeLocation = new("移除关联") { Enabled = false };
     private SoftwareOverview? overview;
     private string? selectedPath;
     private bool updatingRows;
@@ -26,22 +26,22 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private bool discoveryBusy;
 
     private readonly WallpaperTable layout = Table(1, 5, WallpaperSurface.Ambient);
-    private readonly WallpaperTable tiles = Table(2, 2, WallpaperSurface.Canvas);
+    private readonly WallpaperTable tiles = Table(1, 5, WallpaperSurface.Canvas);
     private readonly WallpaperGrid locations = new();
     private readonly List<SoftwareLocationTile> tileControls = [];
-    private readonly NoHoverLabel title = Label("软件占用概览", 20, true);
-    private readonly NoHoverLabel subtitle = Label("点击位置开始扫描，再查看空间分布和文件详情", Theme.CaptionFontSize);
-    private readonly NoHoverLabel scope = Label("由你选择的位置 · 不自动扫描候选目录", Theme.CaptionFontSize);
+    private readonly NoHoverLabel scope = Label("", Theme.BodyFontSize);
     private readonly NoHoverLabel mapHeading = Label("已纳入位置", 12, true);
     private readonly NoHoverLabel listHeading = Label("关联位置", 12, true);
     private readonly NoHoverLabel evidenceTitle = Label("尚未选择软件", Theme.BodyFontSize, true);
-    private readonly NoHoverLabel evidence = Label("选择 EXE 或快捷方式后，先核对可分析的位置。", Theme.CaptionFontSize);
+    private readonly NoHoverLabel evidence = Label("", Theme.CaptionFontSize);
     private readonly StatCard includedCard = Card("已纳入位置", "仅分析有依据的位置", true);
     private readonly StatCard logicalCard = Card("选中位置 · 文件大小", "选择位置开始扫描");
     private readonly StatCard allocatedCard = Card("选中位置 · 实际占用", "选择位置开始扫描");
     private readonly StatCard pendingCard = Card("未纳入位置", "待确认或共享，不扫描");
     private readonly ActionButton chooseFolder = new("选择文件夹") { Dock = DockStyle.Fill, Subtle = true };
     private readonly ActionButton chooseSoftware = new("＋  选择软件", true) { Dock = DockStyle.Fill };
+    internal readonly ActionButton BackgroundSettings = new("背景设置") { Dock = DockStyle.Fill, Subtle = true };
+    internal readonly ActionButton Diagnostics = new("诊断") { Dock = DockStyle.Fill, Subtle = true };
     private readonly ActionButton addLocation = new("添加位置") { Dock = DockStyle.Fill, Subtle = true };
     private readonly ActionButton backToFolder = new("返回文件夹") { Dock = DockStyle.Fill, Subtle = true };
     private readonly ActionButton enterLocation = new("进入此位置分析", true) { Dock = DockStyle.Fill, Enabled = false };
@@ -122,32 +122,26 @@ internal sealed class SoftwareOverviewPanel : UserControl
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
         layout.Dock = DockStyle.Fill;
         layout.Padding = new Padding(28, 18, 28, 12);
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 122));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
         Controls.Add(layout);
 
-        var header = Table(5, 1, WallpaperSurface.Ambient);
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 136));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
+        var header = Table(7, 1, WallpaperSurface.Ambient);
+        foreach (float width in new[] { 136f, 142f, 112f })
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, width));
         header.ColumnStyles.Add(backColumn);
-        var heading = Table(1, 2, WallpaperSurface.Ambient);
-        heading.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-        heading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        heading.Controls.Add(title, 0, 0);
-        heading.Controls.Add(subtitle, 0, 1);
-        header.Controls.Add(heading, 0, 0);
-        foreach (var button in new[] { chooseFolder, chooseSoftware, addLocation, backToFolder })
-            button.Margin = new Padding(0, 5, 8, 8);
-        backToFolder.Margin = new Padding(0, 5, 0, 8);
-        header.Controls.Add(chooseFolder, 1, 0);
-        header.Controls.Add(chooseSoftware, 2, 0);
-        header.Controls.Add(addLocation, 3, 0);
-        header.Controls.Add(backToFolder, 4, 0);
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 116));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        int buttonColumn = 0;
+        foreach (var button in new[] { chooseFolder, chooseSoftware, addLocation, backToFolder, BackgroundSettings, Diagnostics })
+        {
+            button.Margin = new Padding(0, 0, 10, 12);
+            header.Controls.Add(button, buttonColumn++, 0);
+        }
         backToFolder.Visible = false;
         layout.Controls.Add(header, 0, 0);
 
@@ -169,28 +163,27 @@ internal sealed class SoftwareOverviewPanel : UserControl
         layout.Controls.Add(breadcrumb, 0, 2);
 
         var analysis = Table(2, 1, WallpaperSurface.Ambient);
-        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
-        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 59));
+        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 41));
         var mapPanel = Table(1, 2, WallpaperSurface.Canvas);
         mapPanel.Framed = true;
         mapPanel.Padding = new Padding(1);
         mapPanel.Margin = new Padding(0, 0, 8, 0);
-        mapPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
+        mapPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         mapPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         mapHeading.Margin = new Padding(15, 0, 0, 0);
         mapPanel.Controls.Add(mapHeading, 0, 0);
         tiles.Padding = new Padding(8);
-        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58));
-        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
-        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
-        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        for (int row = 0; row < 4; row++) tiles.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
+        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         mapPanel.Controls.Add(tiles, 0, 1);
         analysis.Controls.Add(mapPanel, 0, 0);
 
         var listPanel = Table(1, 2, WallpaperSurface.Data);
         listPanel.Framed = true;
         listPanel.Padding = new Padding(1);
-        listPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
+        listPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         listPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         listHeading.Margin = new Padding(15, 0, 0, 0);
         listPanel.Controls.Add(listHeading, 0, 0);
@@ -207,16 +200,16 @@ internal sealed class SoftwareOverviewPanel : UserControl
         footer.ColumnStyles.Add(reviewColumn);
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184));
         var footerLabels = Table(1, 2, WallpaperSurface.Chrome);
-        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
-        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         footerLabels.Controls.Add(evidenceTitle, 0, 0);
         footerLabels.Controls.Add(evidence, 0, 1);
-        evidence.WrapText = true;
+        evidence.WrapText = false;
         evidence.Margin = new Padding(0, 0, 10, 0);
         footer.Controls.Add(footerLabels, 0, 0);
-        reviewLocation.Margin = new Padding(0, 8, 8, 8);
+        reviewLocation.Margin = new Padding(0, 0, 8, 0);
         footer.Controls.Add(reviewLocation, 1, 0);
-        enterLocation.Margin = new Padding(0, 8, 0, 8);
+        enterLocation.Margin = new Padding(0, 0, 0, 0);
         footer.Controls.Add(enterLocation, 2, 0);
         layout.Controls.Add(footer, 0, 4);
 
@@ -315,7 +308,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
 
     private static StatCard Card(string title, string caption, bool highlight = false) => new()
     {
-        Title = title, Caption = caption, Highlight = highlight, Value = "—", Dock = DockStyle.Fill
+        Title = title, Caption = caption, Highlight = highlight, Value = "—", Dock = DockStyle.Fill, ShowCaption = false
     };
 
     private void ConfigureGrid()
@@ -387,7 +380,6 @@ internal sealed class SoftwareOverviewPanel : UserControl
     {
         chooseFolder.Enabled = chooseSoftware.Enabled = !discoveryBusy;
         chooseSoftware.Text = discoveryBusy ? "识别中…" : "＋  选择软件";
-        subtitle.Text = discoveryBusy ? "正在识别位置…" : overview == null ? "选择一个软件开始" : "点击位置，单独扫描并分析";
         addLocation.Enabled = overview != null && !discoveryBusy;
         enterLocation.Enabled = SelectedLocation?.CanScan == true && !discoveryBusy;
         enterLocation.Text = SelectedLocation?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
@@ -399,9 +391,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private void UpdateContent(bool rebuildRows = true)
     {
         var selected = SelectedLocation;
-        title.Text = overview == null ? "软件占用概览" : $"{overview.DisplayName} · 软件占用";
-        scope.Text = overview == null ? "由你选择的软件 · 只读分析" :
-            $"{overview.DisplayName} · 已纳入 {overview.Locations.Count(location => location.CanScan)} 处，未纳入 {overview.Locations.Count(location => !location.CanScan)} 处";
+        scope.Text = overview == null ? "未选择软件" : overview.DisplayName + "  ·  " + (selected?.Path ?? "未选择位置");
         UpdateActionState();
 
         int included = overview?.Locations.Count(location => location.CanScan) ?? 0;
@@ -426,11 +416,13 @@ internal sealed class SoftwareOverviewPanel : UserControl
         foreach (StatCard card in new[] { includedCard, logicalCard, allocatedCard, pendingCard }) card.Invalidate();
 
         evidenceTitle.Text = selected == null ? "尚未发现可分析的位置" : $"{selected.Label} · {StatusLabel(selected.Status)}";
-        string evidenceText = selected?.Evidence ?? "请选择 EXE 或快捷方式，或返回文件夹扫描。";
-        if (selected != null && scanStates.TryGetValue(Key(selected.Path), out string? state))
-            evidenceText = $"{state} · " + (numbers.ContainsKey(Key(selected.Path)) ? "仍保留上次扫描摘要。" : "尚无扫描结果。") + " " + evidenceText;
-        evidence.Text = evidenceText;
-        evidence.AccessibleDescription = evidenceText;
+        string state = selected == null ? "" : scanStates.TryGetValue(Key(selected.Path), out string? activeState)
+            ? activeState : numbers.TryGetValue(Key(selected.Path), out var selectedResult)
+                ? selectedResult.Incomplete ? "上次结果 · 部分完成" : "上次结果"
+                : selected.CanScan ? "未扫描" : "未纳入";
+        evidence.Text = selected == null ? "" : state +
+            (numbers.ContainsKey(Key(selected.Path)) && scanStates.ContainsKey(Key(selected.Path)) ? " · 上次结果" : "") + "  ·  " + selected.Path;
+        evidence.AccessibleDescription = evidence.Text;
         if (rebuildRows)
         {
             RebuildTiles();
@@ -464,11 +456,11 @@ internal sealed class SoftwareOverviewPanel : UserControl
                 SelectLocation(location);
                 LocationRequested?.Invoke(location);
             };
-            tiles.Controls.Add(tile, index % 2, index / 2);
+            tiles.Controls.Add(tile, 0, index);
             tileControls.Add(tile);
         }
         mapHeading.Text = included.Length == 0 ? "没有已纳入的位置" :
-            overview.Locations.Count(location => location.CanScan) > 4 ? "已纳入位置 · 更多见右侧" : "已纳入位置";
+            overview.Locations.Count(location => location.CanScan) > 4 ? "已纳入位置（前4项）" : "已纳入位置";
     }
 
     private void RebuildRows()
@@ -486,7 +478,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
                     string key = Key(location.Path);
                     string size = numbers.TryGetValue(key, out var result) ? SizeFormat.Bytes(result.Logical) : "未扫描";
                     if (scanStates.TryGetValue(key, out string? state)) size = state;
-                    int index = locations.Rows.Add(location.Label + Environment.NewLine + location.Path,
+                    int index = locations.Rows.Add(Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path)) + Environment.NewLine + location.Path,
                         location.CanScan ? size : "—", StatusLabel(location.Status));
                     locations.Rows[index].Tag = location;
                     locations.Rows[index].Height = (int)Math.Round(66 * DeviceDpi / 96f);
@@ -620,9 +612,9 @@ internal sealed class SoftwareLocationTile : Control
         using var headingFont = Theme.Font(11.5f, FontStyle.Bold);
         using var sizeFont = Theme.Font(Theme.BodyFontSize);
         Theme.TextAt(e.Graphics, directoryName, headingFont, Theme.Text,
-            new Rectangle(inset, (int)(12 * scale), width, (int)(28 * scale)));
+            new Rectangle(inset, (int)(6 * scale), width, (int)(28 * scale)));
         Theme.TextAt(e.Graphics, size, sizeFont, Theme.Text,
-            new Rectangle(inset, (int)(42 * scale), width, (int)(26 * scale)));
+            new Rectangle(inset, (int)(34 * scale), width, (int)(26 * scale)));
         if (Focused && ShowFocusCues)
         {
             using var focus = Theme.Round(RectangleF.Inflate(bounds, -4 * scale, -4 * scale), Theme.SmallRadius * scale);

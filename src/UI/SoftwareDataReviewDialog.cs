@@ -62,7 +62,7 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = OwnedFont(Theme.BodyFontSize);
         detail.Font = OwnedFont(Theme.BodyFontSize);
-        detailTitle = TextLabel("选择一项，核对判断依据", 12, true);
+        detailTitle = TextLabel("未选择项目", 12, true);
         BackColor = Theme.Background;
         ForeColor = Theme.Text;
         ownedBackground = sharedBackground == null ? Wallpaper.Load() : null;
@@ -71,18 +71,16 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
 
         var layout = Table(1, 6, WallpaperSurface.Ambient);
         layout.Padding = new Padding(26, 18, 26, 20);
-        foreach (float height in new[] { 84f, 64f, 60f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+        foreach (float height in new[] { 54f, 42f, 50f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 176));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 128));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         Controls.Add(layout);
 
-        var header = Table(1, 2, WallpaperSurface.Chrome);
+        var header = Table(1, 1, WallpaperSurface.Chrome);
         header.Framed = true;
-        header.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
         header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        header.Controls.Add(TextLabel("数据用途分析", 23, true), 0, 0);
-        header.Controls.Add(TextLabel(review.Context.Software.DisplayName + " · " + review.Context.Location.Path, 11), 0, 1);
+        header.Controls.Add(TextLabel(review.Context.Software.DisplayName + " · " + review.Context.Location.Path, 11), 0, 0);
         layout.Controls.Add(header, 0, 0);
 
         var scope = Table(1, 1, WallpaperSurface.Chrome);
@@ -92,8 +90,8 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
         string scanTime = review.Context.Scan.Source is { } source
             ? $"只读快照 {source.CapturedAt.LocalDateTime:yyyy-MM-dd HH:mm:ss}，非实时"
             : "本次已完成扫描，非实时";
-        string coverage = !review.CoverageComplete ? "用途分析未完成，当前范围保持未知" :
-            review.Findings.Count == 0 ? "尚无可核对的用途规则" : "按用途参考匹配";
+        string coverage = !review.CoverageComplete ? "分析未完成" :
+            review.Findings.Count == 0 ? "规则：0" : "规则匹配";
         string completeness = review.Incomplete ? " · 扫描范围不完整" : "";
         scope.Controls.Add(TextLabel(scanTime + " · " + coverage + completeness, 11), 0, 0);
         layout.Controls.Add(scope, 0, 1);
@@ -208,7 +206,7 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
         details.Enabled = reveal.Enabled = SelectedEntry != null;
         if (row == null)
         {
-            detailTitle.Text = "此分类没有命中项";
+            detailTitle.Text = "无结果";
             detail.Text = "";
             detail.AccessibleDescription = "";
             return;
@@ -217,16 +215,16 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
         detailTitle.Text = CategoryName(finding.Category) + " · " + (row.Remainder ? "未分类范围" : finding.RelativePath);
         var lines = new List<string>();
         if (finding.Rules.Count == 0)
-            lines.Add("没有经过核对的用途规则；当前只展示已扫描结果，不推断缓存位置或可删除性。");
+            lines.Add("用途：未知");
         else
         {
-            if (finding.Conflict) lines.Add("用途规则相互冲突，此范围保持未知。");
+            if (finding.Conflict) lines.Add("规则冲突 · 用途未知");
             lines.AddRange(finding.Rules.Select(rule => $"来源：{rule.SourceTitle} · {rule.Id} v{rule.Version}\n{rule.SourceUrl}"));
         }
-        if (finding.UnknownAllocationFiles > 0) lines.Add($"{SizeFormat.Number(finding.UnknownAllocationFiles)} 项实际占用未知，不能按零计算。");
-        if (finding.Incomplete) lines.Add("当前范围保留扫描未完整读取的状态。");
-        if (finding.SharedAllocation) lines.Add("此范围含硬链接共用占用；这不证明其他软件也使用此目录。");
-        if (row.Remainder && row.Entry == null) lines.Add("这一行是未分类范围的数字汇总，没有单一目录可进入或定位。");
+        if (finding.UnknownAllocationFiles > 0) lines.Add($"{SizeFormat.Number(finding.UnknownAllocationFiles)} 项实际占用未知");
+        if (finding.Incomplete) lines.Add("扫描：部分完成");
+        if (finding.SharedAllocation) lines.Add("硬链接：共享占用");
+        if (row.Remainder && row.Entry == null) lines.Add("对象：未分类汇总");
         detail.Text = string.Join(Environment.NewLine, lines);
         detail.AccessibleDescription = detail.Text;
     }

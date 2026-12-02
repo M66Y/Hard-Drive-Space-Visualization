@@ -12,7 +12,7 @@ internal sealed partial class BackgroundDialog : Form
     private readonly Button cancel = new() { Text = "取消", AutoSize = true, DialogResult = DialogResult.Cancel };
     private readonly FlowLayoutPanel adjustments = new() { AutoSize = true, Dock = DockStyle.Bottom, Padding = new Padding(8) };
     private readonly FlowLayoutPanel commands = new() { AutoSize = true, Dock = DockStyle.Bottom, Padding = new Padding(8) };
-    private readonly Label status = new() { Dock = DockStyle.Bottom, Height = 44, Text = "选择 PNG、JPEG 或 BMP。拖动画面或输入焦点百分比。", AutoEllipsis = false };
+    private readonly Label status = new() { Dock = DockStyle.Bottom, Height = 0, Text = "", AutoEllipsis = false };
     private readonly Size referenceSize;
     private readonly string settingsPath;
     private BackgroundChoice? choice;
@@ -54,6 +54,7 @@ internal sealed partial class BackgroundDialog : Form
         Controls.Add(preview);
         Controls.Add(adjustments);
         Controls.Add(status);
+        status.TextChanged += (_, _) => status.Height = status.Text.Length == 0 ? 0 : (int)(32 * DeviceDpi / 96f);
         Controls.Add(commands);
         CancelButton = cancel;
         AcceptButton = apply;
@@ -96,7 +97,7 @@ internal sealed partial class BackgroundDialog : Form
         FormClosing += (_, e) =>
         {
             if (committing && DialogResult != DialogResult.OK && e.CloseReason == CloseReason.UserClosing)
-            { e.Cancel = true; status.Text = "正在保存，请稍候。完成后窗口会自动关闭。"; }
+            { e.Cancel = true; status.Text = "保存中…"; }
             else lifetime.Cancel();
         };
         SetView(view);
@@ -112,7 +113,7 @@ internal sealed partial class BackgroundDialog : Form
         choice?.Dispose(); choice = loaded;
         SetView(loaded.View); resetPending = false;
         imageChanged = true;
-        status.Text = "图片已载入。调整后点击应用；取消会保留原设置。";
+        status.Text = "已载入";
     });
 
     internal Task RestoreDefaultAsync() => RunFileWork("读取默认背景", DiagnosticKind.BackgroundReadFailed, false, async () =>
@@ -123,7 +124,7 @@ internal sealed partial class BackgroundDialog : Form
         choice?.Dispose(); choice = new(image, BackgroundView.Default, Theme.DefaultAccent);
         SetView(BackgroundView.Default); resetPending = true;
         imageChanged = true;
-        status.Text = "已预览默认背景。点击应用后生效，取消会保留原设置。";
+        status.Text = "默认背景";
         preview.Invalidate();
     });
 
@@ -160,7 +161,7 @@ internal sealed partial class BackgroundDialog : Form
         foreach (Control control in commands.Controls) control.Enabled = !commit && control == cancel;
         adjustments.Enabled = preview.Enabled = false;
         if (appearanceTabs != null) appearanceTabs.Enabled = false;
-        status.Text = $"正在{operation}…" + (commit ? "请稍候。" : "可以取消。若读取较慢，可关闭窗口。");
+        status.Text = $"{operation}中…";
         try { await work(); }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception error) when (BackgroundSettings.IsFileError(error))
@@ -168,9 +169,9 @@ internal sealed partial class BackgroundDialog : Form
             if (initialDisplay != null) previewDisplay?.Invoke(initialDisplay);
             reportFailure?.Invoke(failureKind, error);
             if (!IsDisposed && !Disposing)
-                status.Text = error is AppearanceRestoreException ? "设置未能完整恢复，本地恢复副本已保留。请检查存储后重试。"
-                    : commit ? $"{operation}失败，原设置保留。请检查本地存储是否可写，或稍后重试。"
-                    : "读取失败。请选择可读取且不超过 24 MiB、4000 万像素的 PNG、JPEG 或 BMP。";
+                status.Text = error is AppearanceRestoreException ? "恢复失败 · 已保留恢复副本"
+                    : commit ? $"{operation}失败 · 原设置保留"
+                    : "读取失败 · 支持 PNG/JPEG/BMP，≤24 MiB、4000 万像素";
         }
         finally
         {

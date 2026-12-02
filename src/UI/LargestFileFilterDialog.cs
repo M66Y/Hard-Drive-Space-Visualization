@@ -35,7 +35,7 @@ internal sealed class LargestFileFilterDialog : Form
         {
             string? value = Extension;
             if (value != null && value != "无扩展名" && (!value.StartsWith('.') || value.Length < 2 || value.IndexOfAny(['\\','/',':','*','?','"','<','>','|']) >= 0))
-            { error.Text = "请输入如 .zip 的扩展名，或选择全部。"; return; }
+            { error.Text = "扩展名格式无效"; return; }
             DialogResult = DialogResult.OK;
         };
         actions.Controls.AddRange([apply, cancel, clear]); layout.Controls.Add(actions, 0, 5); Controls.Add(layout);

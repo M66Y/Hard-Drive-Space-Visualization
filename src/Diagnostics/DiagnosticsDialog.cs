@@ -5,7 +5,7 @@ internal sealed class DiagnosticsDialog : Form
     private readonly DiagnosticService service;
     private readonly CheckBox enabled = new() { Name = "loggingEnabled", Text = "开启本地运行诊断", AutoSize = true };
     private readonly Label summary = Caption("正在读取本地诊断…");
-    private readonly Label message = Caption("只记录必要计数与状态，不记录路径、文件名或异常原文。");
+    private readonly Label message = Caption("");
     private readonly ComboBox period = Selector("timeFilter", ["全部时间", "最近 24 小时", "最近 7 天"]);
     private readonly ComboBox severity = Selector("levelFilter", ["全部级别", "信息", "警告", "错误"]);
     private readonly DataGridView records = Grid("diagnosticRecords");
@@ -36,7 +36,7 @@ internal sealed class DiagnosticsDialog : Form
         var heading = Flow(enabled, summary); root.Controls.Add(heading, 0, 0);
         var tabs = new TabControl { Dock = DockStyle.Fill, Name = "diagnosticTabs" };
         root.Controls.Add(tabs, 0, 1);
-        var runtime = new TabPage("运行诊断"); var user = new TabPage("问题记录"); var dev = new TabPage("开发记录说明");
+        var runtime = new TabPage("运行诊断"); var user = new TabPage("问题记录"); var dev = new TabPage("开发记录");
         tabs.TabPages.AddRange([runtime, user, dev]);
         var runtimeLayout = Rows(SizeType.AutoSize, 0, SizeType.Percent, 100, SizeType.Absolute, 130, SizeType.AutoSize, 0);
         runtimeLayout.Padding = new Padding(8); runtime.Controls.Add(runtimeLayout);
@@ -46,25 +46,22 @@ internal sealed class DiagnosticsDialog : Form
         AddColumn(records, "time", "本地时间", 28); AddColumn(records, "level", "级别", 12);
         AddColumn(records, "event", "事件", 29); AddColumn(records, "phase", "阶段 / 刷新方式", 31);
         runtimeLayout.Controls.Add(records, 0, 1); runtimeLayout.Controls.Add(detail, 0, 2);
-        runtimeLayout.Controls.Add(Flow(clear, export, Caption("先勾选记录，再预览；不会自动上传。")), 0, 3);
+        runtimeLayout.Controls.Add(Flow(clear, export), 0, 3);
         var noteLayout = Rows(SizeType.AutoSize, 0, SizeType.Percent, 100, SizeType.AutoSize, 0);
         noteLayout.Padding = new Padding(8); user.Controls.Add(noteLayout);
-        var noteHint = Caption("仅保存你主动填写的内容；最多 100 条。不自动采集，也不纳入运行诊断导出。");
-        noteHint.MaximumSize = new Size(680, 0); noteLayout.Controls.Add(noteHint, 0, 0);
+        noteLayout.RowStyles[0].SizeType = SizeType.Absolute; noteLayout.RowStyles[0].Height = 0;
         AddColumn(notes, "title", "问题标题", 65); AddColumn(notes, "modified", "最后修改", 35);
         noteLayout.Controls.Add(notes, 0, 1); noteLayout.Controls.Add(Flow(add, edit, delete), 0, 2);
         dev.Controls.Add(new TextBox
         {
             Name = "developmentInfo", AccessibleName = "当前程序与开发记录", Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, ScrollBars = ScrollBars.Vertical,
-            Text = "开发记录保存在项目 Git 历史与 iterations/ 中。\r\n\r\n" +
-                "每轮记录包含需求、决策、关键文件、验证结果、限制和可恢复补丁。此窗口不读取本机开发目录，也不从网络自动获取记录。\r\n\r\n" +
-                "当前程序：\r\n" + AppInfo.Summary + "\r\n" +
-                "项目仓库：https://github.com/M66Y/Hard-Drive-Space-Visualization\r\n\r\n" +
-                "运行诊断与问题记录只保存在本机的软件数据目录中。分享问题时，请先自行核对所选内容。"
+            Text = AppInfo.Summary + "\r\n\r\n" +
+                "Git · iterations/\r\nhttps://github.com/M66Y/Hard-Drive-Space-Visualization"
         });
         var close = Command("关闭", "closeDiagnostics"); close.Click += (_, _) => Close();
         root.Controls.Add(Flow(message, close), 0, 2); Controls.Add(root);
         message.MaximumSize = new Size(710, 0);
+        message.Visible = false; message.TextChanged += (_, _) => message.Visible = message.Text.Length > 0;
         enabled.CheckedChanged += async (_, _) => { if (!updating) await ToggleAsync(enabled.Checked); };
         refresh.Click += async (_, _) => await RefreshAsync();
         period.SelectedIndexChanged += (_, _) => RenderRecords(); severity.SelectedIndexChanged += (_, _) => RenderRecords();
@@ -79,7 +76,7 @@ internal sealed class DiagnosticsDialog : Form
         export.Click += (_, _) =>
         {
             string? text = SelectedPreview();
-            if (text == null) { message.Text = "请先勾选需要导出的记录。"; return; }
+            if (text == null) { message.Text = "未选择导出记录"; return; }
             using var preview = new DiagnosticExportDialog(text); preview.ShowDialog(this);
         };
         add.Click += async (_, _) => await EditNoteAsync(null);
@@ -114,16 +111,16 @@ internal sealed class DiagnosticsDialog : Form
         if (Gone) return "";
         snapshot = result; RenderPolicy(); RenderRecords();
         await LoadNotesAsync();
-        return !result.Policy.Healthy ? "诊断设置不可用，自动记录已暂停；请重新选择开关。" :
-            service.StorageFailed || result.MaintenanceFailed ? "部分诊断未保存或未能清理；当前仅显示可读取内容。请检查文件占用后重试。" :
-            $"已刷新。拒绝 / 无法读取 {result.Rejected} 条；本进程队列遗漏 {service.Dropped} 条。" +
+        return !result.Policy.Healthy ? "诊断设置不可用 · 记录已暂停" :
+            service.StorageFailed || result.MaintenanceFailed ? "诊断存储异常 · 部分记录不可用" :
+            $"拒绝 / 无法读取 {result.Rejected} 条；本进程队列遗漏 {service.Dropped} 条。" +
             (result.Limited ? "仅显示最近 2,000 条。" : "");
     });
 
     internal async Task ToggleAsync(bool value) => await WorkAsync(async () =>
     {
         await service.SetEnabledAsync(value); RenderPolicy();
-        return value ? "运行诊断已开启，仅记录必要状态与计数。" : "运行诊断已关闭，待写队列已丢弃；已有记录仍保留。";
+        return value ? "运行诊断已开启" : "运行诊断已关闭";
     });
 
     internal async Task ClearAsync() => await WorkAsync(async () =>
@@ -131,20 +128,20 @@ internal sealed class DiagnosticsDialog : Form
         var result = await service.ClearAsync();
         var current = await service.SnapshotAsync();
         if (!Gone) { snapshot = current; RenderRecords(); RenderPolicy(); }
-        return result.Failed == 0 ? "运行诊断已清空；之后发生的新事件仍按开关记录。" :
-            $"已清除 {result.Deleted} 个文件，{result.Failed} 个未清除；请解除占用后重试。";
+        return result.Failed == 0 ? "运行诊断已清空" :
+            $"已清除 {result.Deleted} 个文件，{result.Failed} 个未清除";
     });
 
     private bool Gone => IsDisposed || Disposing || closed;
     private async Task WorkAsync(Func<Task<string>> work)
     {
         if (busy || Gone) return;
-        busy = true; ControlsEnabled(false); message.Text = "正在处理，请稍候…";
+        busy = true; ControlsEnabled(false); message.Text = "处理中…";
         try { string result = await work(); if (!Gone) message.Text = result; }
         catch (Exception ex) when (DiagnosticStore.IsStorageError(ex))
         {
-            if (!Gone) message.Text = ex is NoteConflictException ? "记录已被另一个窗口修改。请刷新后重试。" :
-                "操作未完成；请检查存储空间、文件占用或数据是否损坏。已有文件不会被当作空数据覆盖。";
+            if (!Gone) message.Text = ex is NoteConflictException ? "记录已改变 · 操作冲突" :
+                "操作失败 · 原数据保留";
         }
         finally { busy = false; if (!Gone) { RenderPolicy(); ControlsEnabled(true); } }
     }

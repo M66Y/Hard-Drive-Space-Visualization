@@ -1,0 +1,1281 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 3da237f..ca0aec0 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,32 +1,28 @@
+ # AsukaLens 开发检查点
+ 
+-## 当前基线与范围（2026-12-02）
+-
+-- 用户本轮要求连续1小时，13:46:04–14:46:04 UTC（本地21:46:04–22:46:04）。阶段内不重复请示；保持布局/背景/动效，不发布，没有新个人目录、VHD/VSS/raw、提权或系统设置许可。
+-- 起点main/origin为2e31c39；C144/C145已合并推送main a8e763a，通过同一最终代码树的必要验收；新正常程序artifacts/c145-normal/AsukaLens.exe实际打开，选择自建EXE→未扫描→主动扫描1文件312KB→返回双312KB摘要。旧C140仍保留。
+-- C144：旧恢复无条件记录会绕过移除重添后的未扫描约束，反例第4项失败。只用既有HasScanSummary限制恢复摘要，不加身份字段/缓存；恢复旧树/查询/口径不变，新扫描恢复资格。新专项144/96各12项通过，独立审查无必修项。[记录](../../../../iterations/2026-12-02-144-software-recovery-association/README.md)。
+-- C145：IsBroadRoot补公共桌面和公共文档两个枚举，专用子目录不排除。旧公共桌面断言失败，修后发现46通过，仅查询已知路径字符串/合成分类，不读公共目录内容。[记录](../../../../iterations/2026-12-02-145-common-location-roots/README.md)。
+-- C144/C145合并验收：双Release0警告0错误；移除20、用途主窗34、导航34、多位置22各两档；完整UI两档17.395/15.027秒退出0。首次测试构建漏既定TargetPlatformDisplayName属性失败，按文档命令修正；不改系统设置。不要重复已通过检查。
+-- C146已修空分类AccessibleDescription残留：旧第12项失败，补一行清空；对话框144/96各28项、双Release0警告。已提交推送c784cbc；专用bin候选已打开，实际键盘检查因桌面输入冲突停止，不能宣称Esc/Tab或读屏播报通过。APP02仍独立候选，普通版不默认启用。[记录](../../../../iterations/2026-12-02-146-review-accessible-details/README.md)。
+-- 用户原有AGENTS.md、docs/development-plan.md、docs/ui-design-roadmap.md与三个日期备份不覆盖、不提交；计划仅加入用户本轮明确要求的新任务，旧修改仍留工作区。本轮只暂存明确自有文件。
+-
+-- 最新产品基线为908c40b（C149），普通开发输出artifacts/c149-normal/AsukaLens.exe；C150只补交接、决策与自绘文案清单，不新增运行验收。已合并的本轮codex/software-recovery-scope-c144分支已清理。窗口结束后不延续一次性许可；UI新任务仍仅登记，不能从本次收尾推断已实施。[小时汇总](../../../../iterations/2026-12-02-150-hour-close/README.md)。
+-
+-## 本小时新增用户反馈
+-
+-- 用户明确要求把“选择软件”概览样式统一为“选择文件夹”后的现有分析页，添加为后续任务，暂不实施。已登记docs/development-plan.md顶部APP-UI-01，保留背景/动效及首次不自动扫描；现有概览观感未通过。用户又要求全软件去除解释性语句，覆盖旧模块，已新增UI-COPY-01；本次只记录，不更改界面。只提交本次新增计划段，不提交原用户旧修改。[C147](../../../../iterations/2026-12-02-147-software-style-followup/README.md)。
+-- C146已提交推送c784cbc，首次远程查询TLS失败，后续重试已成功；只读元数据/构建检查已通过，桌面输入冲突后暂停UI操作。
+-
+-- C147已提交推送527acee：两项新用户要求只登记，不实施UI，原计划旧hunk仍未提交。C148已提交推送2f705b0，完成源码文案/布局清单，覆盖直接绘制、主动详情、辅助窗口、固定行高及已隐藏文字；不把纯文档检查说成视觉验收。[清单](../../../../docs/ui-style-and-copy-inventory.md) · [C148](../../../../iterations/2026-12-02-148-ui-copy-inventory/README.md)。
+-
+-- C149已提交推送908c40b：SLGP_RAWPATH保留变量时旧Discover拒绝有效快捷方式；真实WScript反例已成立。只展开.lnk目标后走原核验，最终位置专项50、双Release零警告；未定义变量拒绝，临时变量/四文件/目录清理。新正常构建artifacts/c149-normal/AsukaLens.exe，未接管桌面。只读去重/16名额/结果根绑定审查无新增问题，不为假想分支加代码。[C149](../../../../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
+-
+-## 上一小时交付索引
+-
+-- C138 f2137b5：同EXE/真实快捷方式重选保留补充位置；C139 243aebf：右键/键盘移除补充关联不删文件，重添须新扫描；C140 1d415d3：关闭后取消/失败不得回写软件面板。[C140记录](../../../../iterations/2026-12-02-140-scan-close-publication/README.md)。
+-- C141 49591cc：真实键盘菜单、返回查询及双语说明；清理本轮重复输出9,216,040B。C142 3808a1f：详细使用说明对齐当前产品。C143 fb58db8：关闭期间解除关联的晚到IO错误5项新增，导航两档各34通过。[上一小时收尾](../../../../iterations/2026-12-02-143-software-removal-close/README.md)。
+-- 上小时窗口10:06:17–11:06:17 UTC已结束，许可不延续。六个已合并本地临时分支已清；C140/C145均保留为旧正常输出，最新普通构建见顶部C149。
+-
++## 当前基线与范围（2026-12-02）
++
++- 本轮用户要求连续30分钟，14:49:31–15:19:31 UTC（本地22:49:31–23:19:31），从main/origin 8606b55接续。采用codex/ui-style-copy-c151隔离实施APP-UI-01/UI-COPY-01；不发布、无新个人目录/VHD/VSS/raw/提权或系统设置许可。
++- C151概览工具栏50/统计卡80/底栏66，位置78高紧凑条目，补齐背景设置/诊断入口及Enabled同步；目录名＋路径、真实短状态保留。全软件解释句清理至实际显示入口，详情和设置空白收紧，背景/动效/扫描不改。[C151](../../../../iterations/2026-12-02-151-ui-style-and-copy/README.md)。
++- 最终正常开发构建artifacts/c151-final/AsukaLens.exe；DLL SHA256 8429EE6FE1CB734F2FE9FDAB95EFD87980F2962FD9984411ED742D1ED029F173。普通开发输出不是Release，旧C149/C145/C55保留。
++- 应用/测试Release零警告；概览44、键盘14、入口15、联动44、用途窗28/主窗34各两档通过；位置50，恢复/移除144各12/20；背景7组；诊断各5组；滚动各92零差异；完整UI两档通过（具体执行次序见归档），通过项无新改动不重跑。
++- 旧文案/旧大标题/菜单名断言已改为新事实和原操作，未知/数字/权限/对比度未移除。诊断测试关闭早于worker进入曾得到取消而非IO失败，已等进入再关闭，两档通过；产品采集没改。一次误用诊断参数落入通用38项通过，另以正确参数验诊断，不混称证据。
++- 正常程序已启动并看到主扫描页，桌面其他软件持续切前台后停止输入；最终概览人工观感仍待用户，不声称接受。下一步是用户体验新布局和无说明效果后的定向修正，不自动扩用途规则或磁盘范围。
++- 用户原有AGENTS.md、docs/development-plan.md旧流程段、docs/ui-design-roadmap.md及三个日期备份保留未提交；计划只暂存本轮顶部任务状态。没有打包、标签、Release。
++
++## 前轮修复与用户决策
++
++- C144/C145 a8e763a：旧完整结果不能复活解除重添/换EXE后的摘要资格；公共桌面/文档整根拒绝，专用子目录可用。旧反例后恢复两档12/发现46，必要完整UI通过；C149已扩至50项。实际自建EXE→未扫描→主动扫描→返回双口径曾走通。
++- C146 c784cbc：空分类清空读屏描述，一行修复，两档各28；未作实际读屏播报。C149 908c40b：真实变量快捷方式旧失败后仅展开.lnk目标，50项/双Release通过，未定义变量仍拒绝。
++- C147 527acee登记统一概览与全软件无解释文案；C148 2f705b0及C150 8606b55整理源码清单/决策。本轮用户“继续后续任务”已接续实施C151，旧“仅登记”状态由本节替代，观感认可仍独立。[清单](../../../../docs/ui-style-and-copy-inventory.md)。
++- 原一小时窗口结束，不延续一次性实测许可；历史详细证据见各轮iterations。只读去重/16名额/结果根绑定审查没有新产品漏洞，不为假想输入加防御。
++
++## 上一小时交付索引
++
++- C138 f2137b5：同EXE/真实快捷方式重选保留补充位置；C139 243aebf：右键/键盘移除补充关联不删文件，重添须新扫描；C140 1d415d3：关闭后取消/失败不得回写软件面板。[C140记录](../../../../iterations/2026-12-02-140-scan-close-publication/README.md)。
++- C141 49591cc：真实键盘菜单、返回查询及双语说明；清理本轮重复输出9,216,040B。C142 3808a1f：详细使用说明对齐当前产品。C143 fb58db8：关闭期间解除关联的晚到IO错误5项新增，导航两档各34通过。[上一小时收尾](../../../../iterations/2026-12-02-143-software-removal-close/README.md)。
++- 上小时窗口10:06:17–11:06:17 UTC已结束，许可不延续。六个已合并本地临时分支已清；C140/C145均保留为旧正常输出，最新普通构建见顶部C149。
++
+ ## C137 当前实现与验收
+ 
+ - 旧DragEnter未查忙/AllowedCopy且拒绝不清旧Effect；Drop未再验目录便清旧软件上下文。旧反例checks3失败，worker/fixture clean；helper初构建因lambda _遮蔽out discard失败，更名sender后通过。
+diff --git a/BackgroundDialog.cs b/BackgroundDialog.cs
+index 8cf792f..92db675 100644
+--- a/BackgroundDialog.cs
++++ b/BackgroundDialog.cs
+@@ -12,7 +12,7 @@ internal sealed partial class BackgroundDialog : Form
+     private readonly Button cancel = new() { Text = "取消", AutoSize = true, DialogResult = DialogResult.Cancel };
+     private readonly FlowLayoutPanel adjustments = new() { AutoSize = true, Dock = DockStyle.Bottom, Padding = new Padding(8) };
+     private readonly FlowLayoutPanel commands = new() { AutoSize = true, Dock = DockStyle.Bottom, Padding = new Padding(8) };
+-    private readonly Label status = new() { Dock = DockStyle.Bottom, Height = 44, Text = "选择 PNG、JPEG 或 BMP。拖动画面或输入焦点百分比。", AutoEllipsis = false };
++    private readonly Label status = new() { Dock = DockStyle.Bottom, Height = 0, Text = "", AutoEllipsis = false };
+     private readonly Size referenceSize;
+     private readonly string settingsPath;
+     private BackgroundChoice? choice;
+@@ -54,6 +54,7 @@ internal sealed partial class BackgroundDialog : Form
+         Controls.Add(preview);
+         Controls.Add(adjustments);
+         Controls.Add(status);
++        status.TextChanged += (_, _) => status.Height = status.Text.Length == 0 ? 0 : (int)(32 * DeviceDpi / 96f);
+         Controls.Add(commands);
+         CancelButton = cancel;
+         AcceptButton = apply;
+@@ -96,7 +97,7 @@ internal sealed partial class BackgroundDialog : Form
+         FormClosing += (_, e) =>
+         {
+             if (committing && DialogResult != DialogResult.OK && e.CloseReason == CloseReason.UserClosing)
+-            { e.Cancel = true; status.Text = "正在保存，请稍候。完成后窗口会自动关闭。"; }
++            { e.Cancel = true; status.Text = "保存中…"; }
+             else lifetime.Cancel();
+         };
+         SetView(view);
+@@ -112,7 +113,7 @@ internal sealed partial class BackgroundDialog : Form
+         choice?.Dispose(); choice = loaded;
+         SetView(loaded.View); resetPending = false;
+         imageChanged = true;
+-        status.Text = "图片已载入。调整后点击应用；取消会保留原设置。";
++        status.Text = "已载入";
+     });
+ 
+     internal Task RestoreDefaultAsync() => RunFileWork("读取默认背景", DiagnosticKind.BackgroundReadFailed, false, async () =>
+@@ -123,7 +124,7 @@ internal sealed partial class BackgroundDialog : Form
+         choice?.Dispose(); choice = new(image, BackgroundView.Default, Theme.DefaultAccent);
+         SetView(BackgroundView.Default); resetPending = true;
+         imageChanged = true;
+-        status.Text = "已预览默认背景。点击应用后生效，取消会保留原设置。";
++        status.Text = "默认背景";
+         preview.Invalidate();
+     });
+ 
+@@ -160,7 +161,7 @@ internal sealed partial class BackgroundDialog : Form
+         foreach (Control control in commands.Controls) control.Enabled = !commit && control == cancel;
+         adjustments.Enabled = preview.Enabled = false;
+         if (appearanceTabs != null) appearanceTabs.Enabled = false;
+-        status.Text = $"正在{operation}…" + (commit ? "请稍候。" : "可以取消。若读取较慢，可关闭窗口。");
++        status.Text = $"{operation}中…";
+         try { await work(); }
+         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+         catch (Exception error) when (BackgroundSettings.IsFileError(error))
+@@ -168,9 +169,9 @@ internal sealed partial class BackgroundDialog : Form
+             if (initialDisplay != null) previewDisplay?.Invoke(initialDisplay);
+             reportFailure?.Invoke(failureKind, error);
+             if (!IsDisposed && !Disposing)
+-                status.Text = error is AppearanceRestoreException ? "设置未能完整恢复，本地恢复副本已保留。请检查存储后重试。"
+-                    : commit ? $"{operation}失败，原设置保留。请检查本地存储是否可写，或稍后重试。"
+-                    : "读取失败。请选择可读取且不超过 24 MiB、4000 万像素的 PNG、JPEG 或 BMP。";
++                status.Text = error is AppearanceRestoreException ? "恢复失败 · 已保留恢复副本"
++                    : commit ? $"{operation}失败 · 原设置保留"
++                    : "读取失败 · 支持 PNG/JPEG/BMP，≤24 MiB、4000 万像素";
+         }
+         finally
+         {
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index 1d25dab..407e2f8 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -30,6 +30,12 @@ internal sealed partial class MainForm
+     {
+         chooseSoftware.Click += async (_, _) => await ChooseSoftware();
+         softwareBack.Click += (_, _) => ShowSoftwareOverview();
++        softwarePanel.BackgroundSettings.Enabled = backgroundSettings.Enabled;
++        softwarePanel.Diagnostics.Enabled = diagnosticsButton.Enabled;
++        backgroundSettings.EnabledChanged += (_, _) => softwarePanel.BackgroundSettings.Enabled = backgroundSettings.Enabled;
++        diagnosticsButton.EnabledChanged += (_, _) => softwarePanel.Diagnostics.Enabled = diagnosticsButton.Enabled;
++        softwarePanel.BackgroundSettings.Click += (_, _) => EditBackground();
++        softwarePanel.Diagnostics.Click += (_, _) => OpenDiagnostics();
+         softwarePanel.LocationRequested += async location => await AnalyzeSoftwareLocation(location);
+         softwarePanel.AddLocationRequested += async () => await AddSoftwareLocation();
+         softwarePanel.RemoveLocationRequested += async location => await RemoveSoftwareLocation(location);
+@@ -70,7 +76,7 @@ internal sealed partial class MainForm
+         InvalidateSoftwareReview();
+         if (softwareUserLocations.Count >= 16)
+         {
+-            MessageBox.Show(this, "每次最多补充 16 个位置。", "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
++            MessageBox.Show(this, "补充位置上限：16", "软件占用", MessageBoxButtons.OK, MessageBoxIcon.Information);
+             return;
+         }
+         using var dialog = new FolderBrowserDialog { Description = "补充与这款软件有关的位置", UseDescriptionForTitle = true, ShowNewFolderButton = false };
+@@ -149,19 +155,19 @@ internal sealed partial class MainForm
+     internal static string SoftwareDiscoveryErrorText(Exception error)
+     {
+         if (error is ArgumentException && error.Message.StartsWith("选择的程序或快捷方式不可访问。", StringComparison.Ordinal))
+-            return "所选程序或快捷方式不可访问。请确认文件仍存在，并选择可直接访问的本地入口。";
++            return "程序或快捷方式不可访问";
+         if (error is ArgumentException && (error.Message.StartsWith("快捷方式的本地 EXE 目标不可访问。", StringComparison.Ordinal) ||
+             error.Message.StartsWith("快捷方式没有可用的本地程序目标。", StringComparison.Ordinal)))
+-            return "快捷方式目标不可访问。请直接选择软件的主程序 EXE，或更新快捷方式后重试。";
++            return "快捷方式目标不可访问";
+         if (error is ArgumentException && error.Message.StartsWith("无法读取快捷方式的程序目标。", StringComparison.Ordinal))
+-            return "无法读取这个快捷方式。请直接选择软件的主程序 EXE，或重新创建快捷方式后重试。";
++            return "无法读取快捷方式";
+         if (error is ArgumentException && error.Message.StartsWith("请选择 EXE 程序或指向 EXE 的快捷方式。", StringComparison.Ordinal))
+-            return "请选择本地 EXE，或指向本地 EXE 的快捷方式。";
++            return "入口格式无效 · 支持本地 EXE / 快捷方式";
+         if (error is ArgumentException && error.Message.StartsWith("所选 EXE 位于下载、桌面等公共目录。", StringComparison.Ordinal))
+-            return "所选 EXE 直接位于下载、桌面等公共目录。这里可能还有其他文件，不能把整个目录算成这款软件的占用。安装包请选安装后的主程序；便携版请放进独立文件夹后再选择。";
++            return "目录范围过大 · 需要软件专用目录";
+         if (error is ArgumentException && error.Message.StartsWith("选择的程序目录不可安全扫描", StringComparison.Ordinal))
+-            return "所选程序位于范围过大的目录或经由链接定位。请将便携软件放进独立文件夹后重试；你仍可使用文件夹扫描。";
+-        return "无法识别该软件入口或位置。请检查所选 EXE、快捷方式及补充目录。";
++            return "目录范围过大或包含链接";
++        return "无法识别软件入口或位置";
+     }
+ 
+     private static Task<SoftwareOverview> DiscoverSoftwareOnSta(string selection, IReadOnlyList<string> userLocations, string? locationsOwner)
+@@ -184,7 +190,7 @@ internal sealed partial class MainForm
+         if (!SoftwarePathSafety.IsSafeExistingDirectory(location.Path))
+         {
+             softwarePanel.SetLocationScanState(location.Path, "失败");
+-            MessageBox.Show(this, "此位置已不可访问或不适合扫描，请重新选择。", "软件占用",
++            MessageBox.Show(this, "位置不可访问或不可扫描", "软件占用",
+                 MessageBoxButtons.OK, MessageBoxIcon.Information);
+             return;
+         }
+@@ -247,7 +253,7 @@ internal sealed partial class MainForm
+         navigation.WorkspaceEnabled = true;
+         navigation.SelectedIndex = mode;
+         navigation.RootName = scan?.Root.Name ?? "尚未选择文件夹";
+-        navigation.RootPath = scan?.Root.Path ?? "从一个文件夹开始探索";
++        navigation.RootPath = scan?.Root.Path ?? "未扫描";
+         navigation.Invalidate();
+         softwareBack.Visible = selectedSoftware != null;
+         if (softwareBackColumn != null) softwareBackColumn.Width = selectedSoftware == null ? 0 : 116 * DeviceDpi / 96f;
+diff --git a/MainForm.cs b/MainForm.cs
+index 4e96ca5..9256e5d 100644
+--- a/MainForm.cs
++++ b/MainForm.cs
+@@ -185,7 +185,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         activityPanel.DetailsRequested += (_, _) => OpenActivityDetails();
+         activityPanel.VisibleChanged += (_, _) => RefreshDiskActivity();
+         activityPanel.TargetChanged += (_, _) => RefreshDiskActivity();
+-        activityPanel.SetMessage("已暂停 · 启用磁盘活动后采样");
++        activityPanel.SetMessage("已暂停");
+         activityClock.Tick += (_, _) => activityPanel.AdvanceClock(DateTimeOffset.UtcNow);
+         reduceMotion.Checked = false;
+         reduceMotion.CheckedChanged += (_, _) => ApplyMotionPreference();
+@@ -619,7 +619,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         toolbar.Controls.Add(softwareBack, 2, 0);
+         toolbar.Controls.Add(new InputFrame(pathBox) { Margin = new Padding(6, 2, 10, 3) }, 3, 0);
+         toolbar.Controls.Add(new InputFrame(search) { Margin = new Padding(0, 2, 0, 3) }, 4, 0);
+-        pathBox.Text = "未选择文件夹（支持拖入文件夹）";
++        pathBox.Text = "未选择文件夹";
+         main.Controls.Add(toolbar, 0, 3);
+ 
+         var split = new WallpaperSplitContainer { Size = new Size(1100, 480), Dock = DockStyle.Fill, BackColor = Theme.Background, SplitterWidth = 14, Panel1MinSize = 300, Panel2MinSize = 290, Margin = Padding.Empty };
+@@ -1131,11 +1131,11 @@ internal sealed partial class MainForm : Form, IWallpaperView
+                 ResetCards(); PopulateGrid([]); map.SetItems([]); map.LoadingView = false;
+                 map.Enabled = grid.Enabled = true; mapTitle.Text = "空间分布"; listTitle.Text = "文件与文件夹";
+                 totalCard.Caption = "文件逻辑大小 · 1024 进制"; timeCard.Caption = "后台扫描，不阻塞操作";
+-                map.EmptyTitle = "扫描尚未完成"; map.EmptyCaption = "选择文件夹可重新开始";
+-                pathBox.Text = "未选择文件夹（支持拖入文件夹）";
++                map.EmptyTitle = "扫描尚未完成"; map.EmptyCaption = "";
++                pathBox.Text = "未选择文件夹";
+                 SetScopeDetails("");
+                 mapCaption.Text = ""; listCaption.Text = "";
+-                navigation.RootName = "尚未选择文件夹"; navigation.RootPath = "从一个文件夹，开始探索"; navigation.Invalidate();
++                navigation.RootName = "尚未选择文件夹"; navigation.RootPath = "未扫描"; navigation.Invalidate();
+                 up.Enabled = home.Enabled = false;
+             }
+             issues.Visible = scan != null && IsIncomplete(scan);
+@@ -1278,7 +1278,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+             ApplyGridPresentation(0);
+             map.LoadingView = map.Scanning = false; map.ShowNested = false; map.TotalSize = current.Size;
+             map.EmptyTitle = view.Rows.Count == 0 ? "这个目录还在读取中" : "已发现项目的大小暂为 0 B";
+-            map.EmptyCaption = "预览会自动更新；扫描完成后恢复搜索、大文件与文件类型视图";
++            map.EmptyCaption = "";
+             map.SetItems(view.MapItems); PopulateGrid(view.Rows);
+             var selected = selectedPath == null ? null : view.Rows.FirstOrDefault(i => i.Entry is { } entry &&
+                 entry.Path.Equals(selectedPath, StringComparison.Ordinal) && entry.IsDirectory == previewSelection!.IsDirectory &&
+@@ -1426,8 +1426,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+             map.EmptyTitle = result.Rows.Count == 0 ? (searched ? "没有找到匹配项" : directory.Incomplete ? "当前目录的内容未能读取" : "这里还是空的") : "这些文件的大小为 0 B";
+             if (request.Metric == SizeMetric.Allocated && result.Rows.Count > 0) map.EmptyTitle = "这些项目没有单独计入的数据占用";
+             if (request.Metric == SizeMetric.Allocated && result.Rows.Any(i => i.UnknownFiles > 0)) map.EmptyTitle = "部分项目的占用空间未知";
+-            map.EmptyCaption = searched ? "试试其他名称或扩展名，按 Esc 清空搜索" : directory.Incomplete ? "查看底部的跳过项，确认访问权限后重新扫描" : "零字节文件和空文件夹仍会出现在右侧列表中";
+-            if (request.Metric == SizeMetric.Allocated && directory.UnknownAllocationFiles > 0) map.EmptyCaption = "右侧保留文件名和文件大小；底部可查看占用未知的原因";
++            map.EmptyCaption = "";
+             map.SetItems(result.MapItems);
+             PopulateGrid(result.Rows);
+             if (built.Selected != null) ApplySelection(built.Selected, true, false);
+@@ -1438,7 +1437,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+             if (!IsDisposed && !Disposing && ReferenceEquals(viewCancellation, cancellation))
+             {
+                 status.Text = "整理视图失败：" + ex.Message;
+-                map.EmptyTitle = "无法整理当前视图"; map.EmptyCaption = "请重新扫描后再试";
++                map.EmptyTitle = "无法整理当前视图"; map.EmptyCaption = "";
+             }
+         }
+         finally
+@@ -1579,7 +1578,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         }
+         var details = SelectionDetails.Create(item, metric, mode, scopeDetails);
+         detailTitle.SetDetails(details, filePathFont);
+-        detailPath.Text = details.Path.Length > 0 ? details.Path : details.Note;
++        detailPath.Text = details.Path.Length > 0 ? details.Path : details.Kind;
+         detailTitle.AccessibleDescription = details.Note;
+     }
+ 
+@@ -1704,7 +1703,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         var text = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, WordWrap = true,
+             BackColor = Theme.Surface, ForeColor = Theme.Text, BorderStyle = BorderStyle.None, Font = Theme.Font(10) };
+         var sections = new List<string>();
+-        if (scan.Statistics is { } stats) sections.Add(RefreshPresentation.Details(stats) + "\n\n" + ScanPolicy.Explain(stats.Mode));
++        if (scan.Statistics is { } stats) sections.Add(RefreshPresentation.Details(stats));
+         if (scan.Source is { } source)
+             sections.Add($"只读快照：{source.CapturedAt.LocalDateTime:yyyy-MM-dd HH:mm:ss}（非实时）\n" +
+                 $"链接及目标未纳入：{source.ExcludedReparseEntries:N0} 项");
+@@ -1719,9 +1718,12 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         if (scan == null) return;
+         using var dialog = new Form { Text = $"未读取项 · 跳过 {scan.Skipped:N0}，占用未知 {scan.Root.UnknownAllocationFiles:N0}", Size = new Size(850, 520), StartPosition = FormStartPosition.CenterParent, BackColor = Theme.Surface, ForeColor = Theme.Text, MinimizeBox = false, Font = Theme.Font(9) };
+         var text = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Both, WordWrap = false, BackColor = Theme.Surface, ForeColor = Theme.Text, BorderStyle = BorderStyle.None, Font = Theme.Font(9) };
+-        text.Text = "范围：本次扫描根目录及其全部子目录，不受当前视图筛选影响。\r\n跳过项未纳入文件大小统计；占用未知的文件仍计入文件大小，但不假定其占用为 0。\r\n两类各最多保留 2,000 条详情；条数可能少于实际未读取项。\r\n" +
+-            (scan.Source is { ExcludedReparseEntries: > 0 } ? "本次快扫跳过链接/重解析点，链接及其目标均未纳入统计；没有跟随链接或遍历目标。详情截断时，各子目录的完整性保守标为未读全。\r\n" : "") +
+-            (scan.Root.Incomplete && scan.Issues.Count == 0 ? "目录标记为未读全，但没有保留逐项原因；请重新扫描核验。\r\n" : "") + "\r\n" + string.Join("\r\n\r\n", scan.Issues.Concat(scan.AllocationIssues).Select(i => $"{i.Path}\r\n{i.Reason}"));
++        text.Text = $"范围：{scan.Root.Path}\r\n跳过：{scan.Skipped:N0} · 占用未知：{scan.Root.UnknownAllocationFiles:N0}\r\n" +
++            $"已保存详情：{scan.Issues.Count + scan.AllocationIssues.Count:N0} · 每类上限：2,000\r\n" +
++            (scan.Source is { ExcludedReparseEntries: > 0 } ? $"排除链接：{scan.Source.ExcludedReparseEntries:N0}\r\n" : "") +
++            (scan.Root.Incomplete ? "扫描：部分完成\r\n" : "") +
++            (scan.Root.Incomplete && scan.Issues.Count == 0 ? "逐项原因：未保留\r\n" : "") + "\r\n" +
++            string.Join("\r\n\r\n", scan.Issues.Concat(scan.AllocationIssues).Select(i => $"{i.Path}\r\n{i.Reason}"));
+         dialog.Padding = new Padding(18); dialog.Controls.Add(text); dialog.ShowDialog(this);
+     }
+ 
+diff --git a/README.en.md b/README.en.md
+index 16b9e0f..de19bc2 100644
+--- a/README.en.md
++++ b/README.en.md
+@@ -67,7 +67,7 @@ To start from an application, choose **选择软件** (Choose software), select
+ 
+ Reselecting the same EXE, or a shortcut to it, retains user-added locations and still-valid scan summaries. A different EXE does not inherit them. **返回文件夹** (Return to folder) keeps the previous scan result, view and search.
+ 
+-To detach a user-added location, right-click its row in the associated locations list, or select it and press **Shift+F10**, then choose **移除此补充位置（不删除文件）** (Remove this added location without deleting files). Actual files remain untouched; automatic entry directories and verified install locations cannot be removed. Re-added locations show “未扫描” (Not scanned) until you explicitly scan them again.
++To detach a user-added location, right-click its row in the associated locations list, or select it and press **Shift+F10**, then choose **移除关联** (Remove this added location without deleting files). Actual files remain untouched; automatic entry directories and verified install locations cannot be removed. Re-added locations show “未扫描” (Not scanned) until you explicitly scan them again.
+ 
+ | Shortcut | Action |
+ | --- | --- |
+@@ -92,7 +92,7 @@ cd Hard-Drive-Space-Visualization
+ .\run.ps1
+ ```
+ 
+-You can also double-click [run.cmd](run.cmd). It builds the current source before launching `bin/Release/net10.0-windows/DiskAtlas.exe`. Build failures and an already-running development app produce a message. Opening an existing EXE directly does not update it. The title keeps the product name; **诊断 → 开发记录说明** (Diagnostics → Development records) shows the version and build identifier.
++You can also double-click [run.cmd](run.cmd). It builds the current source before launching `bin/Release/net10.0-windows/DiskAtlas.exe`. Build failures and an already-running development app produce a message. Opening an existing EXE directly does not update it. The title keeps the product name; **诊断 → 开发记录** (Diagnostics → Development records) shows the version and build identifier.
+ 
+ ```powershell
+ # Build only; no package
+diff --git a/README.md b/README.md
+index 88978f8..6b7fa7b 100644
+--- a/README.md
++++ b/README.md
+@@ -67,7 +67,7 @@ SDK 和运行时从[微软官方下载页](https://dotnet.microsoft.com/en-us/do
+ 
+ 重新选择同一 EXE 或指向它的快捷方式，会保留补充位置及仍有效的扫描摘要；选择不同 EXE 不会继承。点击 **返回文件夹** 可继续查看原扫描结果，视图与搜索条件保留。
+ 
+-要解除关联，在关联列表右键某个补充位置，或选中后按 **Shift+F10**，选择 **移除此补充位置（不删除文件）**。该操作不删除实际文件，自动入口与已核验安装位置不能移除；重新添加的位置显示“未扫描”，需再次主动扫描。
++要解除关联，在关联列表右键某个补充位置，或选中后按 **Shift+F10**，选择 **移除关联**。该操作不删除实际文件，自动入口与已核验安装位置不能移除；重新添加的位置显示“未扫描”，需再次主动扫描。
+ 
+ | 快捷键 | 操作 |
+ | --- | --- |
+@@ -92,7 +92,7 @@ cd Hard-Drive-Space-Visualization
+ .\run.ps1
+ ```
+ 
+-也可双击根目录 [run.cmd](run.cmd)。入口先构建当前源码，再启动 `bin/Release/net10.0-windows/DiskAtlas.exe`；构建失败或当前开发版仍在运行时会提示。直接打开已有 EXE 不会更新源码。标题保留软件名，“诊断 → 开发记录说明”可查看版本和构建标识。
++也可双击根目录 [run.cmd](run.cmd)。入口先构建当前源码，再启动 `bin/Release/net10.0-windows/DiskAtlas.exe`；构建失败或当前开发版仍在运行时会提示。直接打开已有 EXE 不会更新源码。标题保留软件名，“诊断 → 开发记录”可查看版本和构建标识。
+ 
+ ```powershell
+ # 普通构建，不打包
+diff --git a/RefreshStatus.cs b/RefreshStatus.cs
+index 6163db9..113b350 100644
+--- a/RefreshStatus.cs
++++ b/RefreshStatus.cs
+@@ -62,8 +62,8 @@ public static class RefreshPresentation
+     public static string Details(ScanStatistics stats) =>
+         $"{Summary(stats)}\n原因：{stats.Reason}\n日志：{stats.Journal?.Description ?? "未提供诊断"}；处理记录 {stats.JournalRecords:N0} 条。\n" +
+         $"准备与核验 {stats.PreparationMilliseconds:N1} ms；读取与整理 {stats.ScanMilliseconds:N1} ms。\n" +
+-        $"核验峰值 {stats.PeakVerificationWorkers}；目录峰值 {stats.PeakDirectoryWorkers}/{stats.Workers}。任务峰值含等待，不表示 CPU 核数或瞬时磁盘 I/O。\n" +
++        $"核验峰值 {stats.PeakVerificationWorkers}；目录峰值 {stats.PeakDirectoryWorkers}/{stats.Workers}。\n" +
+         (stats.FileReaderLimit > 0
+-            ? $"文件读取调用峰值 {stats.PeakFileReaders}/{stats.FileReaderLimit}；补充读取额度峰值 {stats.PeakSupplementalReaders}；并行批次读取 {stats.ParallelFileReads:N0} 个文件；待发布文件缓冲峰值 {stats.PeakBufferedFiles}/{FileReadBudget.BufferLimit}。目录优先，空余额度才用于批次读取。"
+-            : "文件元信息在各目录任务内逐项读取。此扫描未启用目录内并行批次。");
++            ? $"文件读取调用峰值 {stats.PeakFileReaders}/{stats.FileReaderLimit}；补充读取额度峰值 {stats.PeakSupplementalReaders}；并行批次读取 {stats.ParallelFileReads:N0} 个文件；待发布文件缓冲峰值 {stats.PeakBufferedFiles}/{FileReadBudget.BufferLimit}。"
++            : "目录内并行：未启用");
+ }
+diff --git a/ScanProgressControl.cs b/ScanProgressControl.cs
+index d8f0b6f..7da60c9 100644
+--- a/ScanProgressControl.cs
++++ b/ScanProgressControl.cs
+@@ -33,7 +33,7 @@ internal sealed class ScanProgressControl : Control
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+     public int? Percent { get; private set; }
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+-    public string StageText { get; private set; } = "选择文件夹开始扫描";
++    public string StageText { get; private set; } = "未扫描";
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+     public string PercentText => State == ScanDisplayState.Completed ? "100%" : State == ScanDisplayState.Running
+         ? Percent is int p ? $"估算 {p}%" : "总量未知" : "—";
+@@ -90,7 +90,7 @@ internal sealed class ScanProgressControl : Control
+         StageText = state switch
+         {
+             ScanDisplayState.Completed => "扫描完成",
+-            ScanDisplayState.Incomplete => "扫描结束 · 结果不完整，请查看未读取项",
++            ScanDisplayState.Incomplete => "部分完成",
+             ScanDisplayState.Cancelled => "扫描已取消",
+             _ => "扫描失败 · 未完成"
+         };
+diff --git a/Theme.cs b/Theme.cs
+index cf4cf83..52c6b55 100644
+--- a/Theme.cs
++++ b/Theme.cs
+@@ -641,7 +641,7 @@ internal sealed class NavigationPanel : Control
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+     public string RootName { get; set; } = "尚未选择文件夹";
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+-    public string RootPath { get; set; } = "从一个文件夹开始探索";
++    public string RootPath { get; set; } = "未扫描";
+     public event Action<int>? Navigate;
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+     internal bool WorkspaceEnabled
+@@ -712,7 +712,7 @@ internal sealed class NavigationPanel : Control
+         g.FillRectangle(accentBrush, R(39, 31, 7, 22));
+         g.FillRectangle(accentBrush, R(24, 46, 12, 7));
+         Theme.TextAt(g, "AsukaLens", logoFont, Theme.Text, R(57, 26, 160, 32));
+-        Theme.TextAt(g, "磁 盘 空 间 可 视 化", smallFont, Theme.Muted, R(25, 67, 185, 22));
++        Theme.TextAt(g, "", smallFont, Theme.Muted, R(25, 67, 185, 22));
+         using var borderPen = new Pen(Theme.Border);
+         g.DrawLine(borderPen, 24 * s, 113 * s, Width - 24 * s, 113 * s);
+         Theme.TextAt(g, "工作空间", smallFont, Theme.Muted, R(25, 132, 180, 22));
+diff --git a/TreemapControl.cs b/TreemapControl.cs
+index 38d5104..461e6f1 100644
+--- a/TreemapControl.cs
++++ b/TreemapControl.cs
+@@ -60,9 +60,9 @@ internal sealed class TreemapControl : Control
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+     public bool LoadingView { get; set; }
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+-    public string EmptyTitle { get; set; } = "空间，都有迹可循";
++    public string EmptyTitle { get; set; } = "未扫描";
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+-    public string EmptyCaption { get; set; } = "选择电脑上的文件夹，查看文件大小与空间分布";
++    public string EmptyCaption { get; set; } = "";
+     public event Action<MapItem?>? ItemSelected;
+     public event Action<MapItem>? ItemActivated;
+     public TreemapControl()
+@@ -146,17 +146,14 @@ internal sealed class TreemapControl : Control
+         float s = DeviceDpi / 96f;
+         if (tiles.Count == 0)
+         {
+-            int cx = Width / 2, cy = Height / 2 - (int)(60 * s);
++            int cx = Width / 2, cy = Height / 2 - (int)(36 * s);
+             using var outline = new Pen(Theme.Accent, 2 * s);
+             g.DrawRectangle(outline, cx - 46 * s, cy - 26 * s, 56 * s, 61 * s);
+             g.DrawRectangle(outline, cx + 16 * s, cy - 26 * s, 30 * s, 29 * s);
+             g.DrawRectangle(outline, cx + 16 * s, cy + 9 * s, 30 * s, 26 * s);
+             using var titleFont = Theme.Font(17, FontStyle.Bold);
+-            using var captionFont = Theme.Font(10);
+-            Theme.TextAt(g, Scanning ? "正在读取你的文件夹" : LoadingView ? "正在整理空间分布" : EmptyTitle, titleFont, Theme.Text,
++            Theme.TextAt(g, Scanning ? "扫描中" : LoadingView ? "正在整理空间分布" : EmptyTitle, titleFont, Theme.Text,
+                 new Rectangle((int)(20 * s), cy + (int)(60 * s), Width - (int)(40 * s), (int)(40 * s)), TextFormatFlags.HorizontalCenter);
+-            Theme.TextAt(g, Scanning ? "已读取的内容会逐步显示，无需等待整个扫描完成" : LoadingView ? "可继续搜索或切换视图，始终显示最新选择" : EmptyCaption, captionFont, Theme.Muted,
+-                new Rectangle((int)(30 * s), cy + (int)(108 * s), Width - (int)(60 * s), (int)(62 * s)), TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+             DrawFocusCue(g, s);
+             return;
+         }
+diff --git a/docs/development-plan.md b/docs/development-plan.md
+index aec339f..ae7a9b0 100644
+--- a/docs/development-plan.md
++++ b/docs/development-plan.md
+@@ -1,23 +1,25 @@
+ # 后续开发计划
+ 
+-## APP-UI-01：软件概览沿用文件夹分析页样式（2026-12-02，待实施）
++<a id="app-ui-01软件概览沿用文件夹分析页样式2026-12-02待实施"></a>
+ 
+-用户对最新“选择软件”后的概览观感不满意，明确要求与“选择文件夹”后的页面使用同一套样式，并添加为后续优化任务。本次只记录，不代表界面已接受或已改版。
++## APP-UI-01：软件概览沿用文件夹分析页样式（2026-12-02，C151已实施，待观感验收）
++
++用户对最新“选择软件”后的概览观感不满意，明确要求与“选择文件夹”后的页面使用同一套样式，并添加为后续优化任务。登记后由本轮“继续后续任务”接续实施C151；当前代码已改，用户观感仍待验收。
+ 
+ - 以现有文件夹分析页为视觉基准：统一紧凑工具栏、统计卡高度、路径/上下文栏、左右分区比例、列表表头与行距、底部详情及按钮尺寸；去掉概览额外的大标题、说明行和过大位置卡片形成的另一套比例。
+ - 保留当前背景、裁切、透明度、圆角、字体与动效；“添加位置”、解除补充关联、归属依据、未扫描和部分结果继续可用。统一样式不等于把多位置拼成一棵树或假造占用比例。
+ - 首选软件仍只发现位置，点击位置才扫描。未扫描位置不显示虚构大小；已扫描数字不跨根相加，位置选择面积不冒充占用大小。
+ - 后续完成标准：常用/最小窗口与文件夹视图并排核对比例；真实走通选择、添加/移除、主动扫描、返回概览及未扫描/部分状态；同时核对现有滚动、背景及沿边动效。交付真实程序效果供用户评价，暂不打包发布。
+ 
+-用户截图仅作本机视觉参照，不纳入仓库。本项优先于新增概览装饰或继续扩大用途分类界面；不在本次记录任务中实施。
++用户截图仅作本机视觉参照，不纳入仓库。本项优先于新增概览装饰或继续扩大用途分类界面；C151已完成上述视觉比例与入口的实现，真实观感待用户评价。
+ 
+-## UI-COPY-01：全软件去除解释性文案（2026-12-02，待实施）
++## UI-COPY-01：全软件去除解释性文案（2026-12-02，C151已实施，待观感验收）
+ 
+ 用户补充要求：软件中不要出现解释性语句，范围包含此前已经开发的模块，不只本轮软件概览。后续统一清理标题下解释、副标题、卡片脚注、操作引导、重复功能说明和解释性空状态文案；不换成悬停气泡、弹出提示或另加说明区。
+ 
+ 按钮/菜单名称、字段名称、真实数据、短状态与明确错误信息继续承担必要操作反馈；涉及实际读取范围和权限的确认保留必要短文本，不将未知、部分结果或未扫描伪装成成功。主动详情中的文件属性和用途来源证据属于可核对的数据，清理重复解说，不删除事实字段。
+ 
+-验收须覆盖主扫描页、软件概览、用途分析候选、大文件/类型页、文件详情、背景/显示设置、筛选、磁盘活动及诊断等已有模块。实施前列出文案清单，实施后检查空闲、扫描中、成功、部分完成、失败、取消与空结果；保持布局、背景、动效及现有功能，不因删文案遗留空白条或遮断反馈。本次只登记，不修改控件文案。
++验收须覆盖主扫描页、软件概览、用途分析候选、大文件/类型页、文件详情、背景/显示设置、筛选、磁盘活动及诊断等已有模块。实施前列出文案清单，实施后检查空闲、扫描中、成功、部分完成、失败、取消与空结果；保持布局、背景、动效及现有功能，不因删文案遗留空白条或遮断反馈。C151已清理相应显示入口并收紧布局；[实施及验证](../iterations/2026-12-02-151-ui-style-and-copy/README.md)。
+ 
+ ## C115 之后：先验收逐位置的软件入口，再决定关联规则（2026-12-01）
+ 
+diff --git a/docs/diagnostics.md b/docs/diagnostics.md
+index 7803c5d..43815d0 100644
+--- a/docs/diagnostics.md
++++ b/docs/diagnostics.md
+@@ -33,7 +33,7 @@
+ 
+ 问题记录可能含你主动输入的个人信息，因此**不纳入运行诊断导出**，也不会自动附加文件、截图、剪贴板或操作历史。分享其内容时需要自行核对。
+ 
+-“开发记录说明”指出 Git 历史和 `iterations/` 的位置与作用，显示当前构建版本；不自动读取本机源码目录或联网抓取开发历史。
++“开发记录”显示当前构建版本、Git / `iterations/` 入口与仓库地址；不自动读取本机源码目录或联网抓取开发历史。
+ 
+ ## 开发验证
+ 
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 511032e..ed3df37 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C151 软件概览与文案已实施，观感待验收（2026-12-02）
++
++概览工具栏/统计卡/底栏已按文件夹页比例收紧，位置改紧凑条目，补背景设置与诊断入口。新旧模块的解释段落已清理，真实状态、错误、数据和必要确认保留；背景、动效和扫描语义不改。双Release零警告，概览/键盘/联动/用途/诊断两档及整块滚动通过，完整UI两档通过。诊断测试的worker进入竞争已定向修正，没有改采集逻辑。正常开发输出`artifacts/c151-final/AsukaLens.exe`；主扫描页实际观察完成，桌面输入冲突后停止操作，概览最终观感由用户验收。[C151记录](../iterations/2026-12-02-151-ui-style-and-copy/README.md)
++
+ ## C149 快捷方式变量目标已修复（2026-12-02）
+ 
+ 有效快捷方式的原始目标含环境变量时，旧入口会在规范化前拒绝。真实自建WScript快捷方式复现后，仅在`.lnk`目标处展开变量，后续本地路径、EXE、存在性、重解析点和公共根核验不变。修后位置专项50项通过，临时变量及夹具清理通过，双Release零警告；正常开发输出`artifacts/c149-normal/AsukaLens.exe`。未修改界面或发布，人工观感没有新增验收结论。[C149记录](../iterations/2026-12-02-149-shortcut-environment-target/README.md)
+@@ -352,10 +356,10 @@ C76 的补查阶段还包括并行工作结束后的全索引汇总。两次快
+ 
+ 新增94项、受影响回归共540项通过，应用与测试零警告构建。合成共享祖先和深链回调数下降，目录打开/身份标签/分页不减；不是实际I/O或耗时结论。特殊大小补查、原Resolve、界面和已接受的正常程序不改。未做真实磁盘/VSS/raw/VHD，未打包发布；候选待单独授权实测后再决定采纳。实现和限制见[候选说明](ntfs-namespace-ancestor-candidate.md)、[C71证据](../iterations/2026-11-24-71-namespace-ancestor-reuse/README.md)。以下为历史状态。
+ 
+-## C70 项目工作规则分流（2026-11-24）
+-
+-根规则保留跨任务约束，专项检查、授权及回退从[任务索引](../AGENTS.md#按任务读取的规则)进入。逐条迁移与三场景走查见[C70 记录](../iterations/2026-11-24-70-project-rules/README.md)。产品源码、C69 评审范围与开发计划沿用原基线。
+-
++## C70 项目工作规则分流（2026-11-24）
++
++根规则保留跨任务约束，专项检查、授权及回退从[任务索引](../AGENTS.md#按任务读取的规则)进入。逐条迁移与三场景走查见[C70 记录](../iterations/2026-11-24-70-project-rules/README.md)。产品源码、C69 评审范围与开发计划沿用原基线。
++
+ ## C69 目录元信息重复读取审查完成（2026-11-24）
+ 
+ 产品源码仍为`2781ebb`，本轮未修改C#或程序。确认同源Resolve逐级祖先属性查询重复；句柄检查、内存校验与实际额外读取分开计，特殊对象补查已按FileIdentity去重。范围阶段还包含页面解析/集合处理和重解析点过滤，不能将该阶段全部时间当可节省量。三组现有纯合成namespace84/index27/source52检查通过；计数例子仅数学推导，不是实际IO或提速结论。见[审查报告](ntfs-namespace-metadata-audit.md)与[C69证据](../iterations/2026-11-24-69-namespace-audit/README.md)。
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index 7437b39..1b2aa78 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -8,7 +8,7 @@
+ 2. 在概览中核对每个位置的名称、路径、归属依据和状态。图块主标题是目录名，列表与详情显示它的角色和归属依据。已纳入的位置起初显示“未扫描”，待确认或共享位置不纳入扫描。“添加位置”可补充你自己确认的独立目录。
+ 3. 点击可分析位置的图块或列表行即开始扫描；也可选中后点击“进入此位置分析”。扫描完成后，使用原有的空间分布、大文件、文件类型、搜索、文件详情和两种大小口径。
+ 4. 点击“软件概览”返回，只查看各位置已得到的**数字摘要**；再次进入其他位置时，该位置才开始扫描。概览本身按 F5 不会重扫此前的文件夹。
+-5. 不再需要某个手动补充位置时，在关联列表中右键该行，选择“移除此补充位置（不删除文件）”；键盘选中行后也可打开上下文菜单。它只解除当前软件的补充关联，释放补充名额，不删除磁盘文件。自动入口和安装根不能通过此动作移除。
++5. 不再需要某个手动补充位置时，在关联列表中右键该行，选择“移除关联”；键盘选中行后也可打开上下文菜单。它只解除当前软件的补充关联，释放补充名额，不删除磁盘文件。自动入口和安装根不能通过此动作移除。
+ 
+ 普通“选择文件夹”仍可直接使用。扫描取消或失败时，原有的旧结果恢复规则不变；概览不会把失败位置标为完整成功。
+ 
+diff --git a/docs/testing.md b/docs/testing.md
+index 972f5f6..e7ded65 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,27 @@
+ # 开发验证与可选基准
+ 
++## C151 界面与文案
++
++先按下列命令构建，再运行受影响项；每条可追加`--dpi-96`执行另一档（位置发现不依赖DPI）。构建产物与发布包分开。
++
++```powershell
++dotnet build DiskAtlas.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false --output artifacts/c151-final
++dotnet build tests/DiskAtlas.Tests.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-keyboard-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-entry-mainform-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --selection-linkage-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-dialog-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --diagnostics-ui
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --background-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --scroll-frame-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression
++```
++
++本轮概览44、键盘14、主入口15、联动44、用途窗口28/主窗34各两档通过；诊断两档各5组、背景7组、整块滚动各92、完整UI两档通过。诊断失败夹具先等worker进入再关闭，避免误测成启动前取消；只改测试同步，失败信息仅固定事件分类/数量。实际执行次序、旧文案断言更新、首次失败及桌面观察范围见[C151](../iterations/2026-12-02-151-ui-style-and-copy/README.md)，不把自动回归当用户观感接受。
++
+ ## C149 快捷方式环境变量目标
+ 
+ `--software-location-tests`当前50项。新例在自有夹具里创建真实WScript快捷方式，确认原始目标包含独有进程变量；旧生产实际Discover拒绝，修后解析到同一EXE/根，随后清空变量仍拒绝无效目标。finally恢复变量并逐项删除四个文件及目录，不运行目标EXE。双Release零警告，最终专项退出0；入口解析不依赖DPI，不重复UI两档。准确命令与旧失败证据见[C149](../iterations/2026-12-02-149-shortcut-environment-target/README.md)。
+diff --git a/docs/ui-style-and-copy-inventory.md b/docs/ui-style-and-copy-inventory.md
+index 79e90b0..704c7e0 100644
+--- a/docs/ui-style-and-copy-inventory.md
++++ b/docs/ui-style-and-copy-inventory.md
+@@ -1,6 +1,6 @@
+ # 软件概览样式与全软件文案清单
+ 
+-日期：2026-12-02。代码核对基线：`527acee`。对应开发计划中的APP-UI-01与UI-COPY-01；**本页是后续实施清单，尚未修改界面**。用户要求软件概览沿用文件夹分析页样式，并去除全软件的解释性语句，包括既有模块。
++日期：2026-12-02。原只读核对基线：`527acee`。对应开发计划中的APP-UI-01与UI-COPY-01；**本页保存原核对清单，C151已按此实施，用户观感待验收**。[C151结果](../iterations/2026-12-02-151-ui-style-and-copy/README.md)。用户要求软件概览沿用文件夹分析页样式，并去除全软件的解释性语句，包括既有模块。
+ 
+ ## 本次只读整理的完成标准
+ 
+@@ -8,7 +8,7 @@
+ 2. 列明删除说明时需要一起调整的行、列和空状态，避免只清文字留下空白。
+ 3. 保留操作名称、数据、短状态、明确错误及实际操作的必要确认，不改变扫描、统计或权限行为。
+ 
+-证据是源码调用关系与控件配置检查，不是修改后的运行验收。所有尺寸均为源码中的96 DPI逻辑尺寸。尚未取得新视觉方案的实际效果；现有软件概览观感未被用户接受。
++证据是源码调用关系与控件配置检查，不是修改后的运行验收。所有尺寸均为源码中的96 DPI逻辑尺寸。以下表格记录原尺寸与处理依据；新尺寸、可运行输出和实际验证范围见C151，不把原观感未通过的结论覆盖为用户认可。
+ 
+ ## APP-UI-01：沿用现有文件夹页
+ 
+diff --git a/src/Diagnostics/DiagnosticEditors.cs b/src/Diagnostics/DiagnosticEditors.cs
+index 8d24f78..f8b9f32 100644
+--- a/src/Diagnostics/DiagnosticEditors.cs
++++ b/src/Diagnostics/DiagnosticEditors.cs
+@@ -13,7 +13,8 @@ internal sealed class DiagnosticExportDialog : Form
+         AutoScaleDimensions = new SizeF(96, 96); ClientSize = new Size(760, 530); MinimumSize = new Size(580, 400);
+         StartPosition = FormStartPosition.CenterParent;
+         var root = DiagnosticsDialog.Rows(SizeType.AutoSize, 0, SizeType.Percent, 100, SizeType.AutoSize, 0); root.Padding = new Padding(12);
+-        var status = DiagnosticsDialog.Caption("这是固定快照，只包含勾选的诊断；问题记录和之后的新事件不在其中。");
++        var status = DiagnosticsDialog.Caption("");
++        status.Visible = false; status.TextChanged += (_, _) => status.Visible = status.Text.Length > 0;
+         status.MaximumSize = new Size(700, 0); root.Controls.Add(status, 0, 0);
+         root.Controls.Add(new TextBox { Name = "exportPreview", Multiline = true, ReadOnly = true, Dock = DockStyle.Fill,
+             ScrollBars = ScrollBars.Both, WordWrap = false, Text = preview.Replace("\n", "\r\n", StringComparison.Ordinal) }, 0, 1);
+@@ -32,12 +33,12 @@ internal sealed class DiagnosticExportDialog : Form
+             }
+             catch (OperationCanceledException) { }
+             catch (Exception ex) when (DiagnosticStore.IsStorageError(ex))
+-            { if (!IsDisposed) status.Text = "保存失败，已有目标未被替换。可以换一个位置重试；预览内容保持不变。"; }
++            { if (!IsDisposed) status.Text = "保存失败 · 原文件保留"; }
+             finally { saving = false; if (!IsDisposed) save.Enabled = cancel.Enabled = true; }
+         };
+         FormClosing += (_, e) =>
+         {
+-            if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "正在保存，请稍候。"; }
++            if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "保存中…"; }
+             else lifetime.Cancel();
+         };
+         DiagnosticsDialog.ApplyPalette(this);
+@@ -60,7 +61,9 @@ internal sealed class ProblemNoteDialog : Form
+         root.Padding = new Padding(12); Controls.Add(root);
+         root.Controls.Add(DiagnosticsDialog.Caption("标题（最多 100 字符）"), 0, 0); root.Controls.Add(TitleInput, 0, 1);
+         root.Controls.Add(DiagnosticsDialog.Caption("现象、复现步骤、备注（合计最多 2,000 字符）"), 0, 2); root.Controls.Add(BodyInput, 0, 3);
+-        var status = DiagnosticsDialog.Caption("仅在本机保存，不自动附加路径或截图，也不纳入诊断导出。"); status.MaximumSize = new Size(580, 0);
++        var status = DiagnosticsDialog.Caption("");
++        status.Visible = false; status.TextChanged += (_, _) => status.Visible = status.Text.Length > 0;
++        status.MaximumSize = new Size(580, 0);
+         root.Controls.Add(status, 0, 4);
+         TitleInput.Text = previous?.Title ?? ""; BodyInput.Text = previous?.Body ?? "";
+         var save = DiagnosticsDialog.Command("保存", "saveNote"); var cancel = DiagnosticsDialog.Command("取消", "cancelNote");
+@@ -68,7 +71,7 @@ internal sealed class ProblemNoteDialog : Form
+         root.Controls.Add(DiagnosticsDialog.Flow(save, cancel), 0, 5);
+         save.Click += async (_, _) =>
+         {
+-            if (string.IsNullOrWhiteSpace(TitleInput.Text)) { status.Text = "请填写问题标题。"; TitleInput.Focus(); return; }
++            if (string.IsNullOrWhiteSpace(TitleInput.Text)) { status.Text = "标题不能为空"; TitleInput.Focus(); return; }
+             saving = true; save.Enabled = cancel.Enabled = TitleInput.Enabled = BodyInput.Enabled = false;
+             try
+             {
+@@ -77,13 +80,13 @@ internal sealed class ProblemNoteDialog : Form
+             }
+             catch (Exception ex) when (DiagnosticStore.IsStorageError(ex))
+             {
+-                if (!IsDisposed) status.Text = ex is NoteConflictException ? "原记录已在其他窗口改变。请保留当前文字，关闭后刷新再编辑。" :
+-                    ex is NoteLimitException ? "已达到条数或大小限制，请先整理问题记录；当前内容仍保留。" :
+-                    "保存失败。请检查存储空间或文件占用；当前内容仍保留。";
++                if (!IsDisposed) status.Text = ex is NoteConflictException ? "保存冲突 · 原记录已改变" :
++                    ex is NoteLimitException ? "已达到记录数量或大小上限" :
++                    "保存失败 · 内容保留";
+             }
+             finally { saving = false; if (!IsDisposed) save.Enabled = cancel.Enabled = TitleInput.Enabled = BodyInput.Enabled = true; }
+         };
+-        FormClosing += (_, e) => { if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "正在保存，请稍候。"; } };
++        FormClosing += (_, e) => { if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "保存中…"; } };
+         DiagnosticsDialog.ApplyPalette(this);
+     }
+ }
+diff --git a/src/Diagnostics/DiagnosticsDialog.cs b/src/Diagnostics/DiagnosticsDialog.cs
+index 7951c89..c231e39 100644
+--- a/src/Diagnostics/DiagnosticsDialog.cs
++++ b/src/Diagnostics/DiagnosticsDialog.cs
+@@ -5,7 +5,7 @@ internal sealed class DiagnosticsDialog : Form
+     private readonly DiagnosticService service;
+     private readonly CheckBox enabled = new() { Name = "loggingEnabled", Text = "开启本地运行诊断", AutoSize = true };
+     private readonly Label summary = Caption("正在读取本地诊断…");
+-    private readonly Label message = Caption("只记录必要计数与状态，不记录路径、文件名或异常原文。");
++    private readonly Label message = Caption("");
+     private readonly ComboBox period = Selector("timeFilter", ["全部时间", "最近 24 小时", "最近 7 天"]);
+     private readonly ComboBox severity = Selector("levelFilter", ["全部级别", "信息", "警告", "错误"]);
+     private readonly DataGridView records = Grid("diagnosticRecords");
+@@ -36,7 +36,7 @@ internal sealed class DiagnosticsDialog : Form
+         var heading = Flow(enabled, summary); root.Controls.Add(heading, 0, 0);
+         var tabs = new TabControl { Dock = DockStyle.Fill, Name = "diagnosticTabs" };
+         root.Controls.Add(tabs, 0, 1);
+-        var runtime = new TabPage("运行诊断"); var user = new TabPage("问题记录"); var dev = new TabPage("开发记录说明");
++        var runtime = new TabPage("运行诊断"); var user = new TabPage("问题记录"); var dev = new TabPage("开发记录");
+         tabs.TabPages.AddRange([runtime, user, dev]);
+         var runtimeLayout = Rows(SizeType.AutoSize, 0, SizeType.Percent, 100, SizeType.Absolute, 130, SizeType.AutoSize, 0);
+         runtimeLayout.Padding = new Padding(8); runtime.Controls.Add(runtimeLayout);
+@@ -46,25 +46,22 @@ internal sealed class DiagnosticsDialog : Form
+         AddColumn(records, "time", "本地时间", 28); AddColumn(records, "level", "级别", 12);
+         AddColumn(records, "event", "事件", 29); AddColumn(records, "phase", "阶段 / 刷新方式", 31);
+         runtimeLayout.Controls.Add(records, 0, 1); runtimeLayout.Controls.Add(detail, 0, 2);
+-        runtimeLayout.Controls.Add(Flow(clear, export, Caption("先勾选记录，再预览；不会自动上传。")), 0, 3);
++        runtimeLayout.Controls.Add(Flow(clear, export), 0, 3);
+         var noteLayout = Rows(SizeType.AutoSize, 0, SizeType.Percent, 100, SizeType.AutoSize, 0);
+         noteLayout.Padding = new Padding(8); user.Controls.Add(noteLayout);
+-        var noteHint = Caption("仅保存你主动填写的内容；最多 100 条。不自动采集，也不纳入运行诊断导出。");
+-        noteHint.MaximumSize = new Size(680, 0); noteLayout.Controls.Add(noteHint, 0, 0);
++        noteLayout.RowStyles[0].SizeType = SizeType.Absolute; noteLayout.RowStyles[0].Height = 0;
+         AddColumn(notes, "title", "问题标题", 65); AddColumn(notes, "modified", "最后修改", 35);
+         noteLayout.Controls.Add(notes, 0, 1); noteLayout.Controls.Add(Flow(add, edit, delete), 0, 2);
+         dev.Controls.Add(new TextBox
+         {
+             Name = "developmentInfo", AccessibleName = "当前程序与开发记录", Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, ScrollBars = ScrollBars.Vertical,
+-            Text = "开发记录保存在项目 Git 历史与 iterations/ 中。\r\n\r\n" +
+-                "每轮记录包含需求、决策、关键文件、验证结果、限制和可恢复补丁。此窗口不读取本机开发目录，也不从网络自动获取记录。\r\n\r\n" +
+-                "当前程序：\r\n" + AppInfo.Summary + "\r\n" +
+-                "项目仓库：https://github.com/M66Y/Hard-Drive-Space-Visualization\r\n\r\n" +
+-                "运行诊断与问题记录只保存在本机的软件数据目录中。分享问题时，请先自行核对所选内容。"
++            Text = AppInfo.Summary + "\r\n\r\n" +
++                "Git · iterations/\r\nhttps://github.com/M66Y/Hard-Drive-Space-Visualization"
+         });
+         var close = Command("关闭", "closeDiagnostics"); close.Click += (_, _) => Close();
+         root.Controls.Add(Flow(message, close), 0, 2); Controls.Add(root);
+         message.MaximumSize = new Size(710, 0);
++        message.Visible = false; message.TextChanged += (_, _) => message.Visible = message.Text.Length > 0;
+         enabled.CheckedChanged += async (_, _) => { if (!updating) await ToggleAsync(enabled.Checked); };
+         refresh.Click += async (_, _) => await RefreshAsync();
+         period.SelectedIndexChanged += (_, _) => RenderRecords(); severity.SelectedIndexChanged += (_, _) => RenderRecords();
+@@ -79,7 +76,7 @@ internal sealed class DiagnosticsDialog : Form
+         export.Click += (_, _) =>
+         {
+             string? text = SelectedPreview();
+-            if (text == null) { message.Text = "请先勾选需要导出的记录。"; return; }
++            if (text == null) { message.Text = "未选择导出记录"; return; }
+             using var preview = new DiagnosticExportDialog(text); preview.ShowDialog(this);
+         };
+         add.Click += async (_, _) => await EditNoteAsync(null);
+@@ -114,16 +111,16 @@ internal sealed class DiagnosticsDialog : Form
+         if (Gone) return "";
+         snapshot = result; RenderPolicy(); RenderRecords();
+         await LoadNotesAsync();
+-        return !result.Policy.Healthy ? "诊断设置不可用，自动记录已暂停；请重新选择开关。" :
+-            service.StorageFailed || result.MaintenanceFailed ? "部分诊断未保存或未能清理；当前仅显示可读取内容。请检查文件占用后重试。" :
+-            $"已刷新。拒绝 / 无法读取 {result.Rejected} 条；本进程队列遗漏 {service.Dropped} 条。" +
++        return !result.Policy.Healthy ? "诊断设置不可用 · 记录已暂停" :
++            service.StorageFailed || result.MaintenanceFailed ? "诊断存储异常 · 部分记录不可用" :
++            $"拒绝 / 无法读取 {result.Rejected} 条；本进程队列遗漏 {service.Dropped} 条。" +
+             (result.Limited ? "仅显示最近 2,000 条。" : "");
+     });
+ 
+     internal async Task ToggleAsync(bool value) => await WorkAsync(async () =>
+     {
+         await service.SetEnabledAsync(value); RenderPolicy();
+-        return value ? "运行诊断已开启，仅记录必要状态与计数。" : "运行诊断已关闭，待写队列已丢弃；已有记录仍保留。";
++        return value ? "运行诊断已开启" : "运行诊断已关闭";
+     });
+ 
+     internal async Task ClearAsync() => await WorkAsync(async () =>
+@@ -131,20 +128,20 @@ internal sealed class DiagnosticsDialog : Form
+         var result = await service.ClearAsync();
+         var current = await service.SnapshotAsync();
+         if (!Gone) { snapshot = current; RenderRecords(); RenderPolicy(); }
+-        return result.Failed == 0 ? "运行诊断已清空；之后发生的新事件仍按开关记录。" :
+-            $"已清除 {result.Deleted} 个文件，{result.Failed} 个未清除；请解除占用后重试。";
++        return result.Failed == 0 ? "运行诊断已清空" :
++            $"已清除 {result.Deleted} 个文件，{result.Failed} 个未清除";
+     });
+ 
+     private bool Gone => IsDisposed || Disposing || closed;
+     private async Task WorkAsync(Func<Task<string>> work)
+     {
+         if (busy || Gone) return;
+-        busy = true; ControlsEnabled(false); message.Text = "正在处理，请稍候…";
++        busy = true; ControlsEnabled(false); message.Text = "处理中…";
+         try { string result = await work(); if (!Gone) message.Text = result; }
+         catch (Exception ex) when (DiagnosticStore.IsStorageError(ex))
+         {
+-            if (!Gone) message.Text = ex is NoteConflictException ? "记录已被另一个窗口修改。请刷新后重试。" :
+-                "操作未完成；请检查存储空间、文件占用或数据是否损坏。已有文件不会被当作空数据覆盖。";
++            if (!Gone) message.Text = ex is NoteConflictException ? "记录已改变 · 操作冲突" :
++                "操作失败 · 原数据保留";
+         }
+         finally { busy = false; if (!Gone) { RenderPolicy(); ControlsEnabled(true); } }
+     }
+diff --git a/src/Monitoring/DiskActivityPanel.cs b/src/Monitoring/DiskActivityPanel.cs
+index 59b4f0d..84626f5 100644
+--- a/src/Monitoring/DiskActivityPanel.cs
++++ b/src/Monitoring/DiskActivityPanel.cs
+@@ -452,7 +452,7 @@ internal sealed class DiskActivityPanel : Control
+         else graphics.DrawLine(border, S(14), Height - 1, Math.Max(S(14), Width - S(14)), Height - 1);
+         DrawText(graphics, "磁盘活动", heading, text, new Rectangle(S(14), S(3), S(82), S(24)));
+         int textEnd = targetBox.Left - S(10);
+-        DrawText(graphics, "整块磁盘，包含其他进程", small, muted,
++        DrawText(graphics, "物理磁盘", small, muted,
+             new Rectangle(S(104), S(3), Math.Max(0, Math.Min(S(192), textEnd - S(104))), S(24)));
+         if (textEnd > S(340))
+         {
+diff --git a/src/UI/LargestFileFilterDialog.cs b/src/UI/LargestFileFilterDialog.cs
+index a56bd0c..ea23451 100644
+--- a/src/UI/LargestFileFilterDialog.cs
++++ b/src/UI/LargestFileFilterDialog.cs
+@@ -35,7 +35,7 @@ internal sealed class LargestFileFilterDialog : Form
+         {
+             string? value = Extension;
+             if (value != null && value != "无扩展名" && (!value.StartsWith('.') || value.Length < 2 || value.IndexOfAny(['\\','/',':','*','?','"','<','>','|']) >= 0))
+-            { error.Text = "请输入如 .zip 的扩展名，或选择全部。"; return; }
++            { error.Text = "扩展名格式无效"; return; }
+             DialogResult = DialogResult.OK;
+         };
+         actions.Controls.AddRange([apply, cancel, clear]); layout.Controls.Add(actions, 0, 5); Controls.Add(layout);
+diff --git a/src/UI/SelectionDetailsDialog.cs b/src/UI/SelectionDetailsDialog.cs
+index fb60320..a1fca24 100644
+--- a/src/UI/SelectionDetailsDialog.cs
++++ b/src/UI/SelectionDetailsDialog.cs
+@@ -18,10 +18,10 @@ internal sealed class SelectionDetailsDialog : Form
+         MinimizeBox = MaximizeBox = false;
+         AutoScaleMode = AutoScaleMode.None;
+         Font = bodyFont; BackColor = Theme.Surface; ForeColor = Theme.Text;
+-        ClientSize = new Size(760, 470); MinimumSize = new Size(560, 390);
++        ClientSize = new Size(760, details.Path.Length > 0 ? 350 : 260); MinimumSize = new Size(560, 240);
+         Padding = new Padding(18);
+         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Margin = Padding.Empty };
+-        foreach (int height in new[] { 50, 105, 23, 98 }) layout.RowStyles.Add(new(SizeType.Absolute, height));
++        foreach (int height in new[] { 42, 90, details.Path.Length > 0 ? 23 : 0, details.Path.Length > 0 ? 64 : 0 }) layout.RowStyles.Add(new(SizeType.Absolute, height));
+         layout.RowStyles.Add(new(SizeType.Percent, 100)); layout.RowStyles.Add(new(SizeType.Absolute, 42));
+         layout.Controls.Add(new NoHoverLabel { Text = details.Name, Font = nameFont, Dock = DockStyle.Fill,
+             AutoEllipsis = false, AutoSize = false, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+diff --git a/src/UI/SelectionLinkage.cs b/src/UI/SelectionLinkage.cs
+index 73d1e99..8736bb8 100644
+--- a/src/UI/SelectionLinkage.cs
++++ b/src/UI/SelectionLinkage.cs
+@@ -60,10 +60,10 @@ internal sealed record SelectionDetails(string Name, string Kind, string Logical
+             bool type = !item.IsAggregate && mode == 2;
+             string value = item.UnknownFiles > 0 ? item.Size > 0 ? SizeFormat.Bytes(item.Size) + " + 未知" : "未知" : SizeFormat.Bytes(item.Size);
+             return new(item.Name, type ? "文件类型汇总" : "合并图块",
+-                metric == SizeMetric.Logical ? value : "未在当前汇总中计算",
+-                metric == SizeMetric.Allocated ? value : "未在当前汇总中计算", "", "—",
+-                type ? $"{item.Count:N0} 个文件（含子目录）。查看明细后可选择具体文件。" :
+-                    $"合并展示 {item.Count:N0} 项；这不是单个文件。请在当前列表选择单项，不能据名称猜测成员。",
++                metric == SizeMetric.Logical ? value : "未汇总",
++                metric == SizeMetric.Allocated ? value : "未汇总", "", "—",
++                type ? $"文件：{item.Count:N0} · 含子目录" :
++                    $"合并项：{item.Count:N0}",
+                 scope, type ? SelectionAction.ShowType : SelectionAction.ShowList);
+         }
+         long nativeAllocation = entry.IsDirectory ? entry.AllocatedSize : entry.Storage?.AllocatedBytes ?? entry.AllocatedSize;
+@@ -71,12 +71,11 @@ internal sealed record SelectionDetails(string Name, string Kind, string Logical
+             ? entry.IsDirectory && nativeAllocation > 0 ? SizeFormat.Bytes(nativeAllocation) + " + 未知" : "未知"
+             : SizeFormat.Bytes(nativeAllocation);
+         var notes = new List<string>();
+-        if (entry.UnknownAllocationFiles > 0) notes.Add("实际占用包含未知项；未知不按零计算。");
++        if (entry.UnknownAllocationFiles > 0) notes.Add("实际占用：含未知项");
+         if (entry.Storage is { LinkCount: > 1 } storage)
+-            notes.Add($"{storage.LinkCount:N0} 个硬链接。" + (entry.SharedAllocation
+-                ? "此路径共享同一对象，本路径未重复计入范围占用。" : "范围占用已按文件身份去重。"));
+-        if (entry.Incomplete) notes.Add("部分内容未读取，目录统计并不完整。");
+-        notes.Add("实际占用不等于删除后一定释放的空间；当前统计仅覆盖支持的文件数据分配。");
++            notes.Add($"硬链接：{storage.LinkCount:N0} · " + (entry.SharedAllocation
++                ? "共享占用 · 未重复计入" : "已去重"));
++        if (entry.Incomplete) notes.Add("扫描：部分完成");
+         return new(entry.Name, entry.IsDirectory ? "文件夹" : "文件", SizeFormat.Bytes(entry.Size), allocation,
+             entry.Path, entry.Modified == default ? "未知" : entry.Modified.ToString("yyyy-MM-dd HH:mm:ss"),
+             string.Join("\r\n", notes), scope, entry.IsDirectory ? SelectionAction.EnterDirectory : SelectionAction.RevealFile);
+diff --git a/src/UI/SoftwareDataReviewDialog.cs b/src/UI/SoftwareDataReviewDialog.cs
+index 69e86a8..fd86507 100644
+--- a/src/UI/SoftwareDataReviewDialog.cs
++++ b/src/UI/SoftwareDataReviewDialog.cs
+@@ -62,7 +62,7 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
+         AutoScaleMode = AutoScaleMode.Dpi;
+         Font = OwnedFont(Theme.BodyFontSize);
+         detail.Font = OwnedFont(Theme.BodyFontSize);
+-        detailTitle = TextLabel("选择一项，核对判断依据", 12, true);
++        detailTitle = TextLabel("未选择项目", 12, true);
+         BackColor = Theme.Background;
+         ForeColor = Theme.Text;
+         ownedBackground = sharedBackground == null ? Wallpaper.Load() : null;
+@@ -71,18 +71,16 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
+ 
+         var layout = Table(1, 6, WallpaperSurface.Ambient);
+         layout.Padding = new Padding(26, 18, 26, 20);
+-        foreach (float height in new[] { 84f, 64f, 60f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
++        foreach (float height in new[] { 54f, 42f, 50f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 176));
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 128));
+         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+         Controls.Add(layout);
+ 
+-        var header = Table(1, 2, WallpaperSurface.Chrome);
++        var header = Table(1, 1, WallpaperSurface.Chrome);
+         header.Framed = true;
+-        header.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
+         header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+-        header.Controls.Add(TextLabel("数据用途分析", 23, true), 0, 0);
+-        header.Controls.Add(TextLabel(review.Context.Software.DisplayName + " · " + review.Context.Location.Path, 11), 0, 1);
++        header.Controls.Add(TextLabel(review.Context.Software.DisplayName + " · " + review.Context.Location.Path, 11), 0, 0);
+         layout.Controls.Add(header, 0, 0);
+ 
+         var scope = Table(1, 1, WallpaperSurface.Chrome);
+@@ -92,8 +90,8 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
+         string scanTime = review.Context.Scan.Source is { } source
+             ? $"只读快照 {source.CapturedAt.LocalDateTime:yyyy-MM-dd HH:mm:ss}，非实时"
+             : "本次已完成扫描，非实时";
+-        string coverage = !review.CoverageComplete ? "用途分析未完成，当前范围保持未知" :
+-            review.Findings.Count == 0 ? "尚无可核对的用途规则" : "按用途参考匹配";
++        string coverage = !review.CoverageComplete ? "分析未完成" :
++            review.Findings.Count == 0 ? "规则：0" : "规则匹配";
+         string completeness = review.Incomplete ? " · 扫描范围不完整" : "";
+         scope.Controls.Add(TextLabel(scanTime + " · " + coverage + completeness, 11), 0, 0);
+         layout.Controls.Add(scope, 0, 1);
+@@ -208,7 +206,7 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
+         details.Enabled = reveal.Enabled = SelectedEntry != null;
+         if (row == null)
+         {
+-            detailTitle.Text = "此分类没有命中项";
++            detailTitle.Text = "无结果";
+             detail.Text = "";
+             detail.AccessibleDescription = "";
+             return;
+@@ -217,16 +215,16 @@ internal sealed class SoftwareDataReviewDialog : Form, IWallpaperView
+         detailTitle.Text = CategoryName(finding.Category) + " · " + (row.Remainder ? "未分类范围" : finding.RelativePath);
+         var lines = new List<string>();
+         if (finding.Rules.Count == 0)
+-            lines.Add("没有经过核对的用途规则；当前只展示已扫描结果，不推断缓存位置或可删除性。");
++            lines.Add("用途：未知");
+         else
+         {
+-            if (finding.Conflict) lines.Add("用途规则相互冲突，此范围保持未知。");
++            if (finding.Conflict) lines.Add("规则冲突 · 用途未知");
+             lines.AddRange(finding.Rules.Select(rule => $"来源：{rule.SourceTitle} · {rule.Id} v{rule.Version}\n{rule.SourceUrl}"));
+         }
+-        if (finding.UnknownAllocationFiles > 0) lines.Add($"{SizeFormat.Number(finding.UnknownAllocationFiles)} 项实际占用未知，不能按零计算。");
+-        if (finding.Incomplete) lines.Add("当前范围保留扫描未完整读取的状态。");
+-        if (finding.SharedAllocation) lines.Add("此范围含硬链接共用占用；这不证明其他软件也使用此目录。");
+-        if (row.Remainder && row.Entry == null) lines.Add("这一行是未分类范围的数字汇总，没有单一目录可进入或定位。");
++        if (finding.UnknownAllocationFiles > 0) lines.Add($"{SizeFormat.Number(finding.UnknownAllocationFiles)} 项实际占用未知");
++        if (finding.Incomplete) lines.Add("扫描：部分完成");
++        if (finding.SharedAllocation) lines.Add("硬链接：共享占用");
++        if (row.Remainder && row.Entry == null) lines.Add("对象：未分类汇总");
+         detail.Text = string.Join(Environment.NewLine, lines);
+         detail.AccessibleDescription = detail.Text;
+     }
+diff --git a/src/UI/SoftwareOverviewPanel.cs b/src/UI/SoftwareOverviewPanel.cs
+index ca0db33..93382ff 100644
+--- a/src/UI/SoftwareOverviewPanel.cs
++++ b/src/UI/SoftwareOverviewPanel.cs
+@@ -16,7 +16,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     private readonly Dictionary<string, string> scanStates = new(StringComparer.OrdinalIgnoreCase);
+     private readonly HashSet<string> removableLocations = new(StringComparer.OrdinalIgnoreCase);
+     private readonly ContextMenuStrip locationMenu = Theme.CreateContextMenu();
+-    private readonly ToolStripMenuItem removeLocation = new("移除此补充位置（不删除文件）") { Enabled = false };
++    private readonly ToolStripMenuItem removeLocation = new("移除关联") { Enabled = false };
+     private SoftwareOverview? overview;
+     private string? selectedPath;
+     private bool updatingRows;
+@@ -26,22 +26,22 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     private bool discoveryBusy;
+ 
+     private readonly WallpaperTable layout = Table(1, 5, WallpaperSurface.Ambient);
+-    private readonly WallpaperTable tiles = Table(2, 2, WallpaperSurface.Canvas);
++    private readonly WallpaperTable tiles = Table(1, 5, WallpaperSurface.Canvas);
+     private readonly WallpaperGrid locations = new();
+     private readonly List<SoftwareLocationTile> tileControls = [];
+-    private readonly NoHoverLabel title = Label("软件占用概览", 20, true);
+-    private readonly NoHoverLabel subtitle = Label("点击位置开始扫描，再查看空间分布和文件详情", Theme.CaptionFontSize);
+-    private readonly NoHoverLabel scope = Label("由你选择的位置 · 不自动扫描候选目录", Theme.CaptionFontSize);
++    private readonly NoHoverLabel scope = Label("", Theme.BodyFontSize);
+     private readonly NoHoverLabel mapHeading = Label("已纳入位置", 12, true);
+     private readonly NoHoverLabel listHeading = Label("关联位置", 12, true);
+     private readonly NoHoverLabel evidenceTitle = Label("尚未选择软件", Theme.BodyFontSize, true);
+-    private readonly NoHoverLabel evidence = Label("选择 EXE 或快捷方式后，先核对可分析的位置。", Theme.CaptionFontSize);
++    private readonly NoHoverLabel evidence = Label("", Theme.CaptionFontSize);
+     private readonly StatCard includedCard = Card("已纳入位置", "仅分析有依据的位置", true);
+     private readonly StatCard logicalCard = Card("选中位置 · 文件大小", "选择位置开始扫描");
+     private readonly StatCard allocatedCard = Card("选中位置 · 实际占用", "选择位置开始扫描");
+     private readonly StatCard pendingCard = Card("未纳入位置", "待确认或共享，不扫描");
+     private readonly ActionButton chooseFolder = new("选择文件夹") { Dock = DockStyle.Fill, Subtle = true };
+     private readonly ActionButton chooseSoftware = new("＋  选择软件", true) { Dock = DockStyle.Fill };
++    internal readonly ActionButton BackgroundSettings = new("背景设置") { Dock = DockStyle.Fill, Subtle = true };
++    internal readonly ActionButton Diagnostics = new("诊断") { Dock = DockStyle.Fill, Subtle = true };
+     private readonly ActionButton addLocation = new("添加位置") { Dock = DockStyle.Fill, Subtle = true };
+     private readonly ActionButton backToFolder = new("返回文件夹") { Dock = DockStyle.Fill, Subtle = true };
+     private readonly ActionButton enterLocation = new("进入此位置分析", true) { Dock = DockStyle.Fill, Enabled = false };
+@@ -122,32 +122,26 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+         layout.Dock = DockStyle.Fill;
+         layout.Padding = new Padding(28, 18, 28, 12);
+-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 122));
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
+         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
++        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
+         Controls.Add(layout);
+ 
+-        var header = Table(5, 1, WallpaperSurface.Ambient);
+-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
+-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 136));
+-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
++        var header = Table(7, 1, WallpaperSurface.Ambient);
++        foreach (float width in new[] { 136f, 142f, 112f })
++            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, width));
+         header.ColumnStyles.Add(backColumn);
+-        var heading = Table(1, 2, WallpaperSurface.Ambient);
+-        heading.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+-        heading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+-        heading.Controls.Add(title, 0, 0);
+-        heading.Controls.Add(subtitle, 0, 1);
+-        header.Controls.Add(heading, 0, 0);
+-        foreach (var button in new[] { chooseFolder, chooseSoftware, addLocation, backToFolder })
+-            button.Margin = new Padding(0, 5, 8, 8);
+-        backToFolder.Margin = new Padding(0, 5, 0, 8);
+-        header.Controls.Add(chooseFolder, 1, 0);
+-        header.Controls.Add(chooseSoftware, 2, 0);
+-        header.Controls.Add(addLocation, 3, 0);
+-        header.Controls.Add(backToFolder, 4, 0);
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 116));
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
++        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
++        int buttonColumn = 0;
++        foreach (var button in new[] { chooseFolder, chooseSoftware, addLocation, backToFolder, BackgroundSettings, Diagnostics })
++        {
++            button.Margin = new Padding(0, 0, 10, 12);
++            header.Controls.Add(button, buttonColumn++, 0);
++        }
+         backToFolder.Visible = false;
+         layout.Controls.Add(header, 0, 0);
+ 
+@@ -169,28 +163,27 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         layout.Controls.Add(breadcrumb, 0, 2);
+ 
+         var analysis = Table(2, 1, WallpaperSurface.Ambient);
+-        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+-        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
++        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 59));
++        analysis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 41));
+         var mapPanel = Table(1, 2, WallpaperSurface.Canvas);
+         mapPanel.Framed = true;
+         mapPanel.Padding = new Padding(1);
+         mapPanel.Margin = new Padding(0, 0, 8, 0);
+-        mapPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
++        mapPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+         mapPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+         mapHeading.Margin = new Padding(15, 0, 0, 0);
+         mapPanel.Controls.Add(mapHeading, 0, 0);
+         tiles.Padding = new Padding(8);
+-        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58));
+-        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
+-        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
+-        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
++        tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
++        for (int row = 0; row < 4; row++) tiles.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
++        tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+         mapPanel.Controls.Add(tiles, 0, 1);
+         analysis.Controls.Add(mapPanel, 0, 0);
+ 
+         var listPanel = Table(1, 2, WallpaperSurface.Data);
+         listPanel.Framed = true;
+         listPanel.Padding = new Padding(1);
+-        listPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
++        listPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+         listPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+         listHeading.Margin = new Padding(15, 0, 0, 0);
+         listPanel.Controls.Add(listHeading, 0, 0);
+@@ -207,16 +200,16 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         footer.ColumnStyles.Add(reviewColumn);
+         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184));
+         var footerLabels = Table(1, 2, WallpaperSurface.Chrome);
+-        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+-        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
++        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
++        footerLabels.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+         footerLabels.Controls.Add(evidenceTitle, 0, 0);
+         footerLabels.Controls.Add(evidence, 0, 1);
+-        evidence.WrapText = true;
++        evidence.WrapText = false;
+         evidence.Margin = new Padding(0, 0, 10, 0);
+         footer.Controls.Add(footerLabels, 0, 0);
+-        reviewLocation.Margin = new Padding(0, 8, 8, 8);
++        reviewLocation.Margin = new Padding(0, 0, 8, 0);
+         footer.Controls.Add(reviewLocation, 1, 0);
+-        enterLocation.Margin = new Padding(0, 8, 0, 8);
++        enterLocation.Margin = new Padding(0, 0, 0, 0);
+         footer.Controls.Add(enterLocation, 2, 0);
+         layout.Controls.Add(footer, 0, 4);
+ 
+@@ -315,7 +308,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+ 
+     private static StatCard Card(string title, string caption, bool highlight = false) => new()
+     {
+-        Title = title, Caption = caption, Highlight = highlight, Value = "—", Dock = DockStyle.Fill
++        Title = title, Caption = caption, Highlight = highlight, Value = "—", Dock = DockStyle.Fill, ShowCaption = false
+     };
+ 
+     private void ConfigureGrid()
+@@ -387,7 +380,6 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     {
+         chooseFolder.Enabled = chooseSoftware.Enabled = !discoveryBusy;
+         chooseSoftware.Text = discoveryBusy ? "识别中…" : "＋  选择软件";
+-        subtitle.Text = discoveryBusy ? "正在识别位置…" : overview == null ? "选择一个软件开始" : "点击位置，单独扫描并分析";
+         addLocation.Enabled = overview != null && !discoveryBusy;
+         enterLocation.Enabled = SelectedLocation?.CanScan == true && !discoveryBusy;
+         enterLocation.Text = SelectedLocation?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
+@@ -399,9 +391,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     private void UpdateContent(bool rebuildRows = true)
+     {
+         var selected = SelectedLocation;
+-        title.Text = overview == null ? "软件占用概览" : $"{overview.DisplayName} · 软件占用";
+-        scope.Text = overview == null ? "由你选择的软件 · 只读分析" :
+-            $"{overview.DisplayName} · 已纳入 {overview.Locations.Count(location => location.CanScan)} 处，未纳入 {overview.Locations.Count(location => !location.CanScan)} 处";
++        scope.Text = overview == null ? "未选择软件" : overview.DisplayName + "  ·  " + (selected?.Path ?? "未选择位置");
+         UpdateActionState();
+ 
+         int included = overview?.Locations.Count(location => location.CanScan) ?? 0;
+@@ -426,11 +416,13 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         foreach (StatCard card in new[] { includedCard, logicalCard, allocatedCard, pendingCard }) card.Invalidate();
+ 
+         evidenceTitle.Text = selected == null ? "尚未发现可分析的位置" : $"{selected.Label} · {StatusLabel(selected.Status)}";
+-        string evidenceText = selected?.Evidence ?? "请选择 EXE 或快捷方式，或返回文件夹扫描。";
+-        if (selected != null && scanStates.TryGetValue(Key(selected.Path), out string? state))
+-            evidenceText = $"{state} · " + (numbers.ContainsKey(Key(selected.Path)) ? "仍保留上次扫描摘要。" : "尚无扫描结果。") + " " + evidenceText;
+-        evidence.Text = evidenceText;
+-        evidence.AccessibleDescription = evidenceText;
++        string state = selected == null ? "" : scanStates.TryGetValue(Key(selected.Path), out string? activeState)
++            ? activeState : numbers.TryGetValue(Key(selected.Path), out var selectedResult)
++                ? selectedResult.Incomplete ? "上次结果 · 部分完成" : "上次结果"
++                : selected.CanScan ? "未扫描" : "未纳入";
++        evidence.Text = selected == null ? "" : state +
++            (numbers.ContainsKey(Key(selected.Path)) && scanStates.ContainsKey(Key(selected.Path)) ? " · 上次结果" : "") + "  ·  " + selected.Path;
++        evidence.AccessibleDescription = evidence.Text;
+         if (rebuildRows)
+         {
+             RebuildTiles();
+@@ -464,11 +456,11 @@ internal sealed class SoftwareOverviewPanel : UserControl
+                 SelectLocation(location);
+                 LocationRequested?.Invoke(location);
+             };
+-            tiles.Controls.Add(tile, index % 2, index / 2);
++            tiles.Controls.Add(tile, 0, index);
+             tileControls.Add(tile);
+         }
+         mapHeading.Text = included.Length == 0 ? "没有已纳入的位置" :
+-            overview.Locations.Count(location => location.CanScan) > 4 ? "已纳入位置 · 更多见右侧" : "已纳入位置";
++            overview.Locations.Count(location => location.CanScan) > 4 ? "已纳入位置（前4项）" : "已纳入位置";
+     }
+ 
+     private void RebuildRows()
+@@ -486,7 +478,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+                     string key = Key(location.Path);
+                     string size = numbers.TryGetValue(key, out var result) ? SizeFormat.Bytes(result.Logical) : "未扫描";
+                     if (scanStates.TryGetValue(key, out string? state)) size = state;
+-                    int index = locations.Rows.Add(location.Label + Environment.NewLine + location.Path,
++                    int index = locations.Rows.Add(Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path)) + Environment.NewLine + location.Path,
+                         location.CanScan ? size : "—", StatusLabel(location.Status));
+                     locations.Rows[index].Tag = location;
+                     locations.Rows[index].Height = (int)Math.Round(66 * DeviceDpi / 96f);
+@@ -620,9 +612,9 @@ internal sealed class SoftwareLocationTile : Control
+         using var headingFont = Theme.Font(11.5f, FontStyle.Bold);
+         using var sizeFont = Theme.Font(Theme.BodyFontSize);
+         Theme.TextAt(e.Graphics, directoryName, headingFont, Theme.Text,
+-            new Rectangle(inset, (int)(12 * scale), width, (int)(28 * scale)));
++            new Rectangle(inset, (int)(6 * scale), width, (int)(28 * scale)));
+         Theme.TextAt(e.Graphics, size, sizeFont, Theme.Text,
+-            new Rectangle(inset, (int)(42 * scale), width, (int)(26 * scale)));
++            new Rectangle(inset, (int)(34 * scale), width, (int)(26 * scale)));
+         if (Focused && ShowFocusCues)
+         {
+             using var focus = Theme.Round(RectangleF.Inflate(bounds, -4 * scale, -4 * scale), Theme.SmallRadius * scale);
+diff --git a/tests/DiagnosticsUiRegression.cs b/tests/DiagnosticsUiRegression.cs
+index ac57d76..ac1f5f5 100644
+--- a/tests/DiagnosticsUiRegression.cs
++++ b/tests/DiagnosticsUiRegression.cs
+@@ -144,16 +144,18 @@ internal static class DiagnosticsUiRegression
+                         ScanRunner = (path, _, _, _) => new DiskScanner().Scan(path, null, CancellationToken.None) with { Skipped = 1 }
+                     })
+                     { incomplete.Show(host); await Scan(incomplete, scanRoot); incomplete.Close(); }
++                    var failureEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                     using (var failed = new MainForm(null, diagnostics: service)
+                     {
+-                        ScanRunner = (_, _, _, _) => { release.Task.GetAwaiter().GetResult(); throw new IOException("private-marker"); }
++                        ScanRunner = (_, _, _, _) => { failureEntered.SetResult(); release.Task.GetAwaiter().GetResult(); throw new IOException("private-marker"); }
+                     })
+                     {
+-                        failed.Show(host); var task = Scan(failed, scanRoot); failed.Close(); release.SetResult(); await task;
++                        failed.Show(host); var task = Scan(failed, scanRoot); await failureEntered.Task.WaitAsync(TimeSpan.FromSeconds(8));
++                        failed.Close(); release.SetResult(); await task;
+                     }
+                     var outcomes = await service.SnapshotAsync();
+                     Check(outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanCancelled) && outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanIncomplete) &&
+-                        outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanFailed && r.Category == ErrorCategory.IO), "Terminal outcome logging incomplete");
++                        outcomes.Records.Any(r => r.Kind == DiagnosticKind.ScanFailed && r.Category == ErrorCategory.IO), "Terminal outcome logging incomplete: " + string.Join(",", outcomes.Records.GroupBy(r => r.Kind).Select(g => $"{g.Key}={g.Count()}")));
+                     using (var image = new Bitmap(10, 10))
+                     using (var background = new BackgroundDialog(image, BackgroundView.Default, Theme.DefaultAccent, new Size(100, 100),
+                         Path.Combine(root, "background.dat"), reportFailure: (kind, error) => service.Failure(kind, error)))
+diff --git a/tests/ResultInformationRegression.cs b/tests/ResultInformationRegression.cs
+index d934f82..cbfd1b4 100644
+--- a/tests/ResultInformationRegression.cs
++++ b/tests/ResultInformationRegression.cs
+@@ -124,8 +124,8 @@ internal static class ResultInformationRegression
+                 var dialog = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.Text.StartsWith("未读取项"));
+                 if (dialog == null) return;
+                 string details = dialog.Controls.OfType<TextBox>().Single().Text;
+-                inspected = details.Contains("不受当前视图筛选影响") && details.Contains("2,000") &&
+-                    (incompleteKind != 3 || details.Contains("没有保留逐项原因"));
++                inspected = details.Contains("范围：" + path) && details.Contains("2,000") &&
++                    (incompleteKind != 3 || details.Contains("逐项原因：未保留"));
+                 closer.Stop(); dialog.Close();
+             };
+             closer.Start(); Invoke(form, "ShowIssues");
+diff --git a/tests/SelectionLinkageTests.cs b/tests/SelectionLinkageTests.cs
+index 707cf5b..2625795 100644
+--- a/tests/SelectionLinkageTests.cs
++++ b/tests/SelectionLinkageTests.cs
+@@ -38,7 +38,7 @@ internal static class SelectionLinkageTests
+                 var directoryDetails = SelectionDetails.Create(Item(root), SizeMetric.Logical, 0, "partial scope");
+                 Check(directoryDetails.Allocation.Contains("未知") && directoryDetails.Scope == "partial scope", "DirectoryKnownPlusUnknownAndScope");
+                 var groupDetails = SelectionDetails.Create(aggregate, SizeMetric.Logical, 0, "");
+-                Check(groupDetails.Path == "" && groupDetails.Action == SelectionAction.ShowList && groupDetails.Allocation.Contains("未在"), "AggregateHasNoFileOperationOrInventedSecondMetric");
++                Check(groupDetails.Path == "" && groupDetails.Action == SelectionAction.ShowList && groupDetails.Allocation == "未汇总", "AggregateHasNoFileOperationOrInventedSecondMetric");
+                 Check(SelectionDetails.Create(new(".txt", 50, null, "文档", 5), SizeMetric.Logical, 2, "").Action == SelectionAction.ShowType, "TypeSummaryHasDetailAction");
+ 
+                 form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false);
+diff --git a/tests/SoftwareDataReviewMainFormTests.cs b/tests/SoftwareDataReviewMainFormTests.cs
+index acaf697..ed78615 100644
+--- a/tests/SoftwareDataReviewMainFormTests.cs
++++ b/tests/SoftwareDataReviewMainFormTests.cs
+@@ -76,7 +76,7 @@ internal static class SoftwareDataReviewMainFormTests
+                         Check(dialog.grid.RowCount == 1 && accepted.Work.Context.ProductId == "" &&
+                             dialog.grid.Rows[0].Cells["logical"].Value?.ToString() == SizeFormat.Bytes(first.Root.Size) &&
+                             dialog.grid.Rows[0].Cells["allocated"].Value?.ToString() == SizeFormat.Bytes(first.Root.AllocatedSize) &&
+-                            dialog.detail.Text.Contains("没有经过核对的用途规则"),
++                            dialog.detail.Text.Contains("用途：未知"),
+                             "RealCacheNamedDirectoryStillHasUnknownUse");
+                         Check(ReferenceEquals(dialog.SelectedEntry, first.Root) && dialog.browse.Enabled &&
+                             dialog.details.Enabled, "FullUnknownReviewBindsActualRootActions");
+@@ -147,7 +147,7 @@ internal static class SoftwareDataReviewMainFormTests
+                         Check(Contrast(Theme.Text, dataBackdrop) >= 4.5 && Contrast(Theme.Muted, dataBackdrop) >= 4.5,
+                             "ReviewDataTextReadableOverCustomBlackBackground");
+                         var heading = Descendants(readableDialog).OfType<NoHoverLabel>()
+-                            .Single(label => label.Text == "数据用途分析");
++                            .Single(label => label.Text.EndsWith(" · " + app, StringComparison.Ordinal));
+                         var headingSurface = (WallpaperTable)heading.Parent!;
+                         Color titleBackdrop = PaintSample(headingSurface, headingSurface.Surface);
+                         Check(Contrast(heading.ForeColor, titleBackdrop) >= 4.5,
+diff --git a/tests/SoftwareLocationDiscoveryTests.cs b/tests/SoftwareLocationDiscoveryTests.cs
+index 49db319..4d822bf 100644
+--- a/tests/SoftwareLocationDiscoveryTests.cs
++++ b/tests/SoftwareLocationDiscoveryTests.cs
+@@ -150,10 +150,9 @@ internal static class SoftwareLocationDiscoveryTests
+             }
+             string broadRootText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
+                 "所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。"));
+-            Check(broadRootText.Contains("不能把整个目录算成这款软件的占用", StringComparison.Ordinal) &&
+-                broadRootText.Contains("安装后的主程序", StringComparison.Ordinal) &&
+-                broadRootText.Contains("独立文件夹", StringComparison.Ordinal),
+-                "download-root rejection explains the scope and next action");
++            Check(broadRootText.Contains("目录范围过大", StringComparison.Ordinal) &&
++                broadRootText.Contains("软件专用目录", StringComparison.Ordinal),
++                "download-root rejection retains concise scope and directory feedback");
+             string inaccessibleSelectionText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
+                 "选择的程序或快捷方式不可访问。"));
+             Check(inaccessibleSelectionText.Contains("程序或快捷方式", StringComparison.Ordinal) &&
+@@ -223,8 +222,7 @@ internal static class SoftwareLocationDiscoveryTests
+                 {
+                     string message = MainForm.SoftwareDiscoveryErrorText(error);
+                     malformedReported = error.Message.StartsWith("无法读取快捷方式的程序目标。", StringComparison.Ordinal) &&
+-                        message.Contains("无法读取这个快捷方式", StringComparison.Ordinal) &&
+-                        message.Contains("主程序 EXE", StringComparison.Ordinal);
++                        message == "无法读取快捷方式";
+                 }
+                 Check(malformedReported, "production discovery explains an unreadable shortcut");
+                 File.WriteAllBytes(target, []);
+diff --git a/tests/SoftwareOverviewPanelTests.cs b/tests/SoftwareOverviewPanelTests.cs
+index 6ad66b7..0d5ae0d 100644
+--- a/tests/SoftwareOverviewPanelTests.cs
++++ b/tests/SoftwareOverviewPanelTests.cs
+@@ -113,7 +113,7 @@ internal static class SoftwareOverviewPanelTests
+                         Mouse("OnCellMouseClick", MouseButtons.Left, 1);
+                         Check(requestCount == 2, "ClickingUnconfirmedCandidateDoesNotStartScan");
+                         enter.PerformClick();
+-                        Check(requestCount == 2 && evidence.Text.Contains("未证明归属"),
++                        Check(requestCount == 2 && evidence.Text.Contains("未纳入") && Field<NoHoverLabel>("evidenceTitle").Text.Contains("待确认"),
+                             "CandidateIsInformationalOnly");
+                         grid.CurrentCell = grid.Rows[2].Cells[0];
+                         Application.DoEvents();
+@@ -154,7 +154,7 @@ internal static class SoftwareOverviewPanelTests
+                             "CompletedLocationIsLabelledHistoricalSummary");
+ 
+                         overviewPanel.SetLocationScanState(install, "已取消");
+-                        Check(evidence.Text.Contains("已取消") && evidence.Text.Contains("上次扫描摘要") &&
++                        Check(evidence.Text.Contains("已取消") && evidence.Text.Contains("上次结果") &&
+                             logical.Value == SizeFormat.Bytes(root.Size), "CancellationKeepsOldNumbersWithoutClaimingNewCompletion");
+                         overviewPanel.SetLocationScanState(install, "失败");
+                         Check(evidence.Text.Contains("失败") && logical.Caption.Contains("上次扫描"),
+@@ -186,7 +186,7 @@ internal static class SoftwareOverviewPanelTests
+                         overviewPanel.SetRemovableLocations([data.ToLowerInvariant() + "\\", candidate.Path]);
+                         grid.CurrentCell = grid.Rows[0].Cells[0];
+                         OpenMenu();
+-                        Check(!remove.Enabled && remove.Text == "移除此补充位置（不删除文件）",
++                        Check(!remove.Enabled && remove.Text == "移除关联",
+                             "AutomaticInstallRootHasNoRemovalPermission");
+                         remove.PerformClick();
+                         Check(removalCount == 0, "DisabledRootRemovalDoesNotRequestAction");

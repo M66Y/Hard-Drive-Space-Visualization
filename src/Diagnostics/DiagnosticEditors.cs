@@ -13,7 +13,8 @@ internal sealed class DiagnosticExportDialog : Form
         AutoScaleDimensions = new SizeF(96, 96); ClientSize = new Size(760, 530); MinimumSize = new Size(580, 400);
         StartPosition = FormStartPosition.CenterParent;
         var root = DiagnosticsDialog.Rows(SizeType.AutoSize, 0, SizeType.Percent, 100, SizeType.AutoSize, 0); root.Padding = new Padding(12);
-        var status = DiagnosticsDialog.Caption("这是固定快照，只包含勾选的诊断；问题记录和之后的新事件不在其中。");
+        var status = DiagnosticsDialog.Caption("");
+        status.Visible = false; status.TextChanged += (_, _) => status.Visible = status.Text.Length > 0;
         status.MaximumSize = new Size(700, 0); root.Controls.Add(status, 0, 0);
         root.Controls.Add(new TextBox { Name = "exportPreview", Multiline = true, ReadOnly = true, Dock = DockStyle.Fill,
             ScrollBars = ScrollBars.Both, WordWrap = false, Text = preview.Replace("\n", "\r\n", StringComparison.Ordinal) }, 0, 1);
@@ -32,12 +33,12 @@ internal sealed class DiagnosticExportDialog : Form
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) when (DiagnosticStore.IsStorageError(ex))
-            { if (!IsDisposed) status.Text = "保存失败，已有目标未被替换。可以换一个位置重试；预览内容保持不变。"; }
+            { if (!IsDisposed) status.Text = "保存失败 · 原文件保留"; }
             finally { saving = false; if (!IsDisposed) save.Enabled = cancel.Enabled = true; }
         };
         FormClosing += (_, e) =>
         {
-            if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "正在保存，请稍候。"; }
+            if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "保存中…"; }
             else lifetime.Cancel();
         };
         DiagnosticsDialog.ApplyPalette(this);
@@ -60,7 +61,9 @@ internal sealed class ProblemNoteDialog : Form
         root.Padding = new Padding(12); Controls.Add(root);
         root.Controls.Add(DiagnosticsDialog.Caption("标题（最多 100 字符）"), 0, 0); root.Controls.Add(TitleInput, 0, 1);
         root.Controls.Add(DiagnosticsDialog.Caption("现象、复现步骤、备注（合计最多 2,000 字符）"), 0, 2); root.Controls.Add(BodyInput, 0, 3);
-        var status = DiagnosticsDialog.Caption("仅在本机保存，不自动附加路径或截图，也不纳入诊断导出。"); status.MaximumSize = new Size(580, 0);
+        var status = DiagnosticsDialog.Caption("");
+        status.Visible = false; status.TextChanged += (_, _) => status.Visible = status.Text.Length > 0;
+        status.MaximumSize = new Size(580, 0);
         root.Controls.Add(status, 0, 4);
         TitleInput.Text = previous?.Title ?? ""; BodyInput.Text = previous?.Body ?? "";
         var save = DiagnosticsDialog.Command("保存", "saveNote"); var cancel = DiagnosticsDialog.Command("取消", "cancelNote");
@@ -68,7 +71,7 @@ internal sealed class ProblemNoteDialog : Form
         root.Controls.Add(DiagnosticsDialog.Flow(save, cancel), 0, 5);
         save.Click += async (_, _) =>
         {
-            if (string.IsNullOrWhiteSpace(TitleInput.Text)) { status.Text = "请填写问题标题。"; TitleInput.Focus(); return; }
+            if (string.IsNullOrWhiteSpace(TitleInput.Text)) { status.Text = "标题不能为空"; TitleInput.Focus(); return; }
             saving = true; save.Enabled = cancel.Enabled = TitleInput.Enabled = BodyInput.Enabled = false;
             try
             {
@@ -77,13 +80,13 @@ internal sealed class ProblemNoteDialog : Form
             }
             catch (Exception ex) when (DiagnosticStore.IsStorageError(ex))
             {
-                if (!IsDisposed) status.Text = ex is NoteConflictException ? "原记录已在其他窗口改变。请保留当前文字，关闭后刷新再编辑。" :
-                    ex is NoteLimitException ? "已达到条数或大小限制，请先整理问题记录；当前内容仍保留。" :
-                    "保存失败。请检查存储空间或文件占用；当前内容仍保留。";
+                if (!IsDisposed) status.Text = ex is NoteConflictException ? "保存冲突 · 原记录已改变" :
+                    ex is NoteLimitException ? "已达到记录数量或大小上限" :
+                    "保存失败 · 内容保留";
             }
             finally { saving = false; if (!IsDisposed) save.Enabled = cancel.Enabled = TitleInput.Enabled = BodyInput.Enabled = true; }
         };
-        FormClosing += (_, e) => { if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "正在保存，请稍候。"; } };
+        FormClosing += (_, e) => { if (saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; status.Text = "保存中…"; } };
         DiagnosticsDialog.ApplyPalette(this);
     }
 }

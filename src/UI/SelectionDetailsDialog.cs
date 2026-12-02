@@ -18,10 +18,10 @@ internal sealed class SelectionDetailsDialog : Form
         MinimizeBox = MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.None;
         Font = bodyFont; BackColor = Theme.Surface; ForeColor = Theme.Text;
-        ClientSize = new Size(760, 470); MinimumSize = new Size(560, 390);
+        ClientSize = new Size(760, details.Path.Length > 0 ? 350 : 260); MinimumSize = new Size(560, 240);
         Padding = new Padding(18);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Margin = Padding.Empty };
-        foreach (int height in new[] { 50, 105, 23, 98 }) layout.RowStyles.Add(new(SizeType.Absolute, height));
+        foreach (int height in new[] { 42, 90, details.Path.Length > 0 ? 23 : 0, details.Path.Length > 0 ? 64 : 0 }) layout.RowStyles.Add(new(SizeType.Absolute, height));
         layout.RowStyles.Add(new(SizeType.Percent, 100)); layout.RowStyles.Add(new(SizeType.Absolute, 42));
         layout.Controls.Add(new NoHoverLabel { Text = details.Name, Font = nameFont, Dock = DockStyle.Fill,
             AutoEllipsis = false, AutoSize = false, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);

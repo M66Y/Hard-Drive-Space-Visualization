@@ -60,10 +60,10 @@ internal sealed record SelectionDetails(string Name, string Kind, string Logical
             bool type = !item.IsAggregate && mode == 2;
             string value = item.UnknownFiles > 0 ? item.Size > 0 ? SizeFormat.Bytes(item.Size) + " + 未知" : "未知" : SizeFormat.Bytes(item.Size);
             return new(item.Name, type ? "文件类型汇总" : "合并图块",
-                metric == SizeMetric.Logical ? value : "未在当前汇总中计算",
-                metric == SizeMetric.Allocated ? value : "未在当前汇总中计算", "", "—",
-                type ? $"{item.Count:N0} 个文件（含子目录）。查看明细后可选择具体文件。" :
-                    $"合并展示 {item.Count:N0} 项；这不是单个文件。请在当前列表选择单项，不能据名称猜测成员。",
+                metric == SizeMetric.Logical ? value : "未汇总",
+                metric == SizeMetric.Allocated ? value : "未汇总", "", "—",
+                type ? $"文件：{item.Count:N0} · 含子目录" :
+                    $"合并项：{item.Count:N0}",
                 scope, type ? SelectionAction.ShowType : SelectionAction.ShowList);
         }
         long nativeAllocation = entry.IsDirectory ? entry.AllocatedSize : entry.Storage?.AllocatedBytes ?? entry.AllocatedSize;
@@ -71,12 +71,11 @@ internal sealed record SelectionDetails(string Name, string Kind, string Logical
             ? entry.IsDirectory && nativeAllocation > 0 ? SizeFormat.Bytes(nativeAllocation) + " + 未知" : "未知"
             : SizeFormat.Bytes(nativeAllocation);
         var notes = new List<string>();
-        if (entry.UnknownAllocationFiles > 0) notes.Add("实际占用包含未知项；未知不按零计算。");
+        if (entry.UnknownAllocationFiles > 0) notes.Add("实际占用：含未知项");
         if (entry.Storage is { LinkCount: > 1 } storage)
-            notes.Add($"{storage.LinkCount:N0} 个硬链接。" + (entry.SharedAllocation
-                ? "此路径共享同一对象，本路径未重复计入范围占用。" : "范围占用已按文件身份去重。"));
-        if (entry.Incomplete) notes.Add("部分内容未读取，目录统计并不完整。");
-        notes.Add("实际占用不等于删除后一定释放的空间；当前统计仅覆盖支持的文件数据分配。");
+            notes.Add($"硬链接：{storage.LinkCount:N0} · " + (entry.SharedAllocation
+                ? "共享占用 · 未重复计入" : "已去重"));
+        if (entry.Incomplete) notes.Add("扫描：部分完成");
         return new(entry.Name, entry.IsDirectory ? "文件夹" : "文件", SizeFormat.Bytes(entry.Size), allocation,
             entry.Path, entry.Modified == default ? "未知" : entry.Modified.ToString("yyyy-MM-dd HH:mm:ss"),
             string.Join("\r\n", notes), scope, entry.IsDirectory ? SelectionAction.EnterDirectory : SelectionAction.RevealFile);

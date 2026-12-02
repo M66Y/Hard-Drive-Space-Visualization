@@ -150,10 +150,9 @@ internal static class SoftwareLocationDiscoveryTests
             }
             string broadRootText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
                 "所选 EXE 位于下载、桌面等公共目录。请先选择该软件的专用文件夹中的 EXE。"));
-            Check(broadRootText.Contains("不能把整个目录算成这款软件的占用", StringComparison.Ordinal) &&
-                broadRootText.Contains("安装后的主程序", StringComparison.Ordinal) &&
-                broadRootText.Contains("独立文件夹", StringComparison.Ordinal),
-                "download-root rejection explains the scope and next action");
+            Check(broadRootText.Contains("目录范围过大", StringComparison.Ordinal) &&
+                broadRootText.Contains("软件专用目录", StringComparison.Ordinal),
+                "download-root rejection retains concise scope and directory feedback");
             string inaccessibleSelectionText = MainForm.SoftwareDiscoveryErrorText(new ArgumentException(
                 "选择的程序或快捷方式不可访问。"));
             Check(inaccessibleSelectionText.Contains("程序或快捷方式", StringComparison.Ordinal) &&
@@ -223,8 +222,7 @@ internal static class SoftwareLocationDiscoveryTests
                 {
                     string message = MainForm.SoftwareDiscoveryErrorText(error);
                     malformedReported = error.Message.StartsWith("无法读取快捷方式的程序目标。", StringComparison.Ordinal) &&
-                        message.Contains("无法读取这个快捷方式", StringComparison.Ordinal) &&
-                        message.Contains("主程序 EXE", StringComparison.Ordinal);
+                        message == "无法读取快捷方式";
                 }
                 Check(malformedReported, "production discovery explains an unreadable shortcut");
                 File.WriteAllBytes(target, []);
