@@ -1,5 +1,17 @@
 # 开发验证与可选基准
 
+## C143 软件解除关联与窗口关闭
+
+仅测试变更，构建测试项目后执行以下两档；不重复构建未修改的产品或完整UI：
+
+```powershell
+dotnet build tests/DiskAtlas.Tests.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests --dpi-96
+```
+
+当前专项每档34项。原29项含关闭后成功晚到，新增5项覆盖补充位置移除发现仍在等待时关闭、IOException晚到：原软件/补充关联不变，不重建销毁面板子控件，不弹迟到错误，异步任务正常结束并释放忙态。独立宿主保持STA消息泵，受控来源在finally释放；不等同于中断真实COM/I/O。构建零警告零错误、两档通过、夹具清理。产品门禁已有正确实现，因此未改生产。见[C143证据](../iterations/2026-12-02-143-software-removal-close/README.md)。
+
 ## C140 扫描关闭后的界面发布
 
 构建应用与测试项目 Release 后执行：

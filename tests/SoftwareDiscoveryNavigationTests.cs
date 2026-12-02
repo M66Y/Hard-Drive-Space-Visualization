@@ -235,6 +235,44 @@ internal static class SoftwareDiscoveryNavigationTests
                                 !Field<ActionButton>(freshPanel, "reviewLocation").Enabled &&
                                 !Field<ActionButton>(freshPanel, "backToFolder").Visible,
                                 "FirstDiscoveryCompletionRestoresActionsButDoesNotInventScanOrRefresh");
+
+                            var removalTiles = Field<WallpaperTable>(freshPanel, "tiles");
+                            bool removalOwnerClosed = false;
+                            int postCloseAdds = 0;
+                            removalTiles.ControlAdded += (_, _) => { if (removalOwnerClosed) postCloseAdds++; };
+                            Task removing = Call(fresh, "RemoveSoftwareLocation",
+                                oldOverview.Locations.Single(location => location.Path == oldData));
+                            activeDiscovery = removing;
+                            Pending removalRequest = pending[^1];
+                            try
+                            {
+                                Check(pending.Count == 7 && !removing.IsCompleted && Field<bool>(fresh, "discoveringSoftware") &&
+                                    removalRequest.Selection == oldExe && removalRequest.Locations.Length == 0 &&
+                                    ReferenceEquals(Field<SoftwareOverview>(fresh, "selectedSoftware"), oldOverview) &&
+                                    Field<List<string>>(fresh, "softwareUserLocations").SequenceEqual(new[] { oldData }),
+                                    "RemovalWaitsForDiscoveryWithoutCommittingFilteredAssociation");
+                                fresh.Close();
+                                removalOwnerClosed = true;
+                                Check(fresh.IsDisposed && freshPanel.IsDisposed && !removing.IsCompleted,
+                                    "RemovalOwnerClosesNormallyBeforeExpectedFailureArrives");
+                                int closedChildren = removalTiles.Controls.Count;
+                                removalRequest.Completion.SetException(new IOException("Synthetic removal discovery failure after close"));
+                                await Finish(removing);
+                                Check(ReferenceEquals(Field<SoftwareOverview>(fresh, "selectedSoftware"), oldOverview) &&
+                                    Field<List<string>>(fresh, "softwareUserLocations").SequenceEqual(new[] { oldData }) &&
+                                    Field<ScanResult?>(fresh, "scan") == null,
+                                    "RemovalFailureAfterCloseKeepsOriginalOverviewAndSupplementAssociation");
+                                Check(!Field<bool>(fresh, "discoveringSoftware") && removing.IsCompletedSuccessfully &&
+                                    removalRequest.Completion.Task.IsFaulted,
+                                    "RemovalExpectedFailureAfterCloseFinishesWithoutModalAndReleasesBusyState");
+                                Check(removalTiles.Controls.Count == closedChildren && postCloseAdds == 0,
+                                    "RemovalFailureAfterCloseDoesNotRebuildDisposedPanelChildren");
+                            }
+                            finally
+                            {
+                                fresh.Close();
+                                removalRequest.Completion.TrySetResult(oldOverview);
+                            }
                             Check(pending.All(request => request.Completion.Task.IsCompleted),
                                 "AllBusyStateTestSourcesHaveReachedCompletion");
                         }
