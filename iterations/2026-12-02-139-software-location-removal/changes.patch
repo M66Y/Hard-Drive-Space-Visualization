@@ -1,0 +1,733 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 6ef2cfb..b5e1e3d 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,13 +2,12 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- 本轮从 main `753e6a8` 接续，C137已合并推送；C138在codex/software-reselection-c138修同EXE/快捷方式重选丢补充位置；验收完成，提交推送以Git实查为准。
+-- 选择入口快照原补充路径及所属EXE；同一次STA解析后匹配规范化EXE路径才沿用，异EXE不继承。原位置重新核资格，仍有效摘要由既有Panel保存，不新增扫描/缓存。
+-- 旧真实选择参数等价反例checks3失败，worker/fixture已清；双Release0警告，新专项两档14、发现38、导航各29、多位置各22及完整UI两档通过（16.8/15.2秒）。
+-- 原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 与3份日期备份属于用户改动，不覆盖或提交。没有个人目录、VHD/VSS/raw、提权或系统设置许可，不打包发布。
+-- 当前规则默认直接推进，阶段内不重复确认；不可恢复覆盖/关键缺失信息才问，数据范围须核对当轮授权。
+-正常开发版artifacts/c138-normal/AsukaLens.exe已实际打开；重选验证为主窗入口调用+真实发现扫描，不冒称完整系统选择框鼠标验收。[C138记录](../../../../iterations/2026-12-02-138-software-reselection/README.md)。后续补充位置单独解除关联缺口已有只读评审，尚未实施。
+-
++- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前推进C139，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
++- C138已合并推送main `f2137b5`。同EXE/真实快捷方式重选保留补充位置，异EXE不继承；单次STA解析，原资格重核、摘要机制不变。新两档14、发现38、导航各29、多位置各22、完整UI两档通过，双Release0警告；正常版artifacts/c138-normal/AsukaLens.exe已实际打开。[C138记录](../../../../iterations/2026-12-02-138-software-reselection/README.md)。
++- C139分支codex/software-location-removal-c139已完成待提交：补充列表右键解除关联，不删文件；重新发现后发布，保留旧scan/query，root不可移除，右键不扫描。移除20/概览44/导航29/用途主窗34各两档、完整UI两档18.958/17.170秒通过，双Release0警告。实际系统选择框→补充→右键移除2变1、文件8192字节仍在、自动根菜单禁用已观察。正常版artifacts/c139-normal/AsukaLens.exe留开，无截图归档。
++- C139补反例checks7失败：移除再加同path时未扫描却可拿旧tree做用途分析；已用既有HasScanSummary门禁修复，不加新缓存/状态。最终20两档已覆盖重新扫描才恢复、自动候选重新出现不归属、16名额释放、晚到取消发布。
++- C140仅准备ignored草稿：扫描未完关闭可能由取消catch回写disposed面板；尚未实测/改生产。只先取受控反例，禁止盲加catch或Timer/Refresh guard。
++- 原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 与3份日期备份属于用户改动，不覆盖或提交。当前规则默认直接推进，阶段内不重复确认；不可恢复覆盖/关键缺失信息才问。
+ ## C137 当前实现与验收
+ 
+ - 旧DragEnter未查忙/AllowedCopy且拒绝不清旧Effect；Drop未再验目录便清旧软件上下文。旧反例checks3失败，worker/fixture clean；helper初构建因lambda _遮蔽out discard失败，更名sender后通过。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 88026ed..acfdf58 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,4 +1,6 @@
+-# 影响后续开发的决定
++# 影响后续开发的决定
++
++- 2026-12-02 C139：解除补充位置仅移除用户提供的关联，不删除文件、不建立永久排除表；剩余来源重新发现成功后发布，独立自动来源可重新分类出现。重新添加且摘要为空的路径不能借旧scan做用途分析，复用现有摘要资格判断，不加第二份状态；旧树仍可普通浏览。原有导航测试曾清空摘要后期待分析可用，与既有未扫描规则矛盾，修为保持旧树但禁止分析并保留有效摘要正例。见 [C139](../../../../iterations/2026-12-02-139-software-location-removal/README.md)。
+ 
+ - 2026-12-02 C138：补充位置归属绑定解析后的EXE路径，同EXE或快捷方式重选保留；显示名或父目录相同不代表同软件。同一次STA解析后选择有效输入，原Panel按仍可纳入路径保留摘要；失效后重建须重新扫描，不复活旧数字。不增加第二次发现或跨软件历史缓存。见 [C138](../../../../iterations/2026-12-02-138-software-reselection/README.md)。
+ 
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index 476deda..1d25dab 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -32,6 +32,7 @@ internal sealed partial class MainForm
+         softwareBack.Click += (_, _) => ShowSoftwareOverview();
+         softwarePanel.LocationRequested += async location => await AnalyzeSoftwareLocation(location);
+         softwarePanel.AddLocationRequested += async () => await AddSoftwareLocation();
++        softwarePanel.RemoveLocationRequested += async location => await RemoveSoftwareLocation(location);
+         softwarePanel.ChooseSoftwareRequested += async () => await ChooseSoftware();
+         softwarePanel.ChooseFolderRequested += async () => await ChooseFolder();
+         softwarePanel.BackToFolderRequested += () => ShowScanWorkspace();
+@@ -82,6 +83,21 @@ internal sealed partial class MainForm
+     private Task DiscoverSoftware(string selection, IReadOnlyList<string> userLocations) =>
+         DiscoverSoftwareCore(selection, userLocations, null);
+ 
++    private bool CanRemoveSoftwareLocation(SoftwareLocation location) =>
++        selectedSoftware?.Locations.Any(item => ReferenceEquals(item, location)) == true &&
++        location.Kind is not (SoftwareLocationKind.EntryDirectory or SoftwareLocationKind.InstallDirectory) &&
++        softwareUserLocations.Any(path => SameLocation(path, location.Path));
++
++    private async Task RemoveSoftwareLocation(SoftwareLocation location)
++    {
++        if (scanCancellation != null || discoveringSoftware || !CanRemoveSoftwareLocation(location)) return;
++        string executable = selectedSoftware!.ExecutablePath;
++        var remaining = softwareUserLocations.Where(path => !SameLocation(path, location.Path)).ToArray();
++        // Reclassify the remaining user and installation sources before publishing.
++        // The existing scan remains available independently of this association.
++        await DiscoverSoftware(executable, remaining);
++    }
++
+     private async Task DiscoverSoftwareCore(string selection, IReadOnlyList<string> userLocations, string? locationsOwner)
+     {
+         if (discoveringSoftware || scanCancellation != null) return;
+@@ -104,6 +120,7 @@ internal sealed partial class MainForm
+             if (locationsOwner == null || SameLocation(locationsOwner, overview.ExecutablePath))
+                 softwareUserLocations.AddRange(userLocations);
+             selectedSoftware = overview;
++            softwarePanel.SetRemovableLocations(overview.Locations.Where(CanRemoveSoftwareLocation).Select(location => location.Path));
+             softwarePanel.SetOverview(overview);
+             ShowSoftwareOverview();
+         }
+@@ -252,6 +269,7 @@ internal sealed partial class MainForm
+         if (!softwareReviewEnabled || !softwareOverviewActive || selectedSoftware == null || scan == null || scanCancellation != null ||
+             discoveringSoftware || showingPreview || softwarePanel.SelectedLocation is not { CanScan: true } location ||
+             !selectedSoftware.Locations.Any(item => ReferenceEquals(item, location)) ||
++            !softwarePanel.HasScanSummary(location.Path) ||
+             !SameLocation(location.Path, scan.Root.Path)) return null;
+         // No real product mapping has been validated yet. Empty identity/rules
+         // deliberately leave uses unknown instead of guessing from names.
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 0b40275..2fc86b7 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C139 补充位置可解除关联，重新添加须重新扫描（2026-12-02）
++
++软件位置列表新增“移除此补充位置（不删除文件）”菜单，失效/重叠补充项同样可释放名额；自动入口/安装根不能移除。右键只选择，原左键扫描保留。后台重新核验剩余来源成功后才提交关联，原文件、旧扫描和查询保留；同路径由独立自动来源再次出现时重新分类。移除后重新添加的未扫描位置不能借旧树开启用途分析，实际重新扫描后恢复资格。
++
++旧反例在第7项后发现未扫描位置误用旧树；修后移除专项两档各20、概览各44、导航各29、用途分析主窗各34及完整UI两档通过，双Release零警告。正常版`artifacts/c139-normal/AsukaLens.exe`已实际走通系统选择框、补充目录右键移除与自动入口禁用，文件仍在。未打包发布。[C139记录](../iterations/2026-12-02-139-software-location-removal/README.md)
++
+ ## C138 重新选择同一软件保留补充位置（2026-12-02）
+ 
+ 重新选择同一EXE或指向它的快捷方式，保留手动补充目录及仍有效的数字摘要；按解析后的EXE路径匹配，不按显示名继承。同一次后台发现重新核验位置资格，不额外扫描。旧选择参数反例第3项失败；修后新专项144/96 DPI各14、原发现38、导航各29、多位置各22及完整UI两档通过，双Release零警告。正常开发版`artifacts/c138-normal/AsukaLens.exe`已实际启动；未打包发布。不同EXE隔离、失效重建不复活旧数字已覆盖。[C138记录](../iterations/2026-12-02-138-software-reselection/README.md)
+diff --git a/docs/software-location-removal-plan.md b/docs/software-location-removal-plan.md
+new file mode 100644
+index 0000000..917e3ac
+--- /dev/null
++++ b/docs/software-location-removal-plan.md
+@@ -0,0 +1,21 @@
++# C139：软件补充位置的解除关联
++
++日期：2026-12-02。状态：C139已实现并通过自建目录、两档UI回归和真实菜单检查，基线 `f2137b5`；不改变主界面布局、背景、动效，不做磁盘文件清理或持久化。证据见[C139记录](../iterations/2026-12-02-139-software-location-removal/README.md)。
++
++## 问题与完成标准
++
++当前用户补充位置没有单独移除入口，不可访问/重叠候选仍占16个名额。补齐列表右键与键盘菜单中的“移除此补充位置（不删除文件）”，解除关系后能重新添加；自动入口/安装根不允许移除。
++
++1. 只取消当前软件与用户补充路径的关联；所有实际文件、当前扫描树、浏览位置和查询不变。
++2. 根据用户补充清单判断资格，包含失效/重叠候选；重新发现成功后才更新清单，失败或返回后的迟到结果不提交。
++3. 自建目录验证名额恢复、重新添加、移除当前已扫描位置、原根拒绝、忙态及右键不误触扫描，完整UI两档通过并实际查看菜单。
++
++## 实现选择
++
++主窗过滤副本后复用DiscoverSoftware(exe, remainingLocations)，现有后台流程重新计算自动来源、重叠和可用性；不直接删除一行造成分类依据失真。自动来源可能使同路径以新的安装/共享候选身份再次出现，不增加永久排除列表。已移除位置的历史扫描仍可从返回文件夹查看，但不继续作为软件数据用途上下文。
++
++列表菜单通过当前选中项与主窗提供的允许路径集合启用；右键只选择并打开菜单，不能触发现有单击扫描。入口和安装位置不属于可解除集合。忙时禁用，关闭时释放菜单。键盘Shift+F10/菜单键使用同一入口，不劫持Delete键。
++
++## 验证边界
++
++纯合成模型与自建EXE/目录，实际发现和普通扫描；不访问个人软件目录、不建VHD/VSS、不读取原始页、不发布。保留原有用户三文档和备份。新检查不重跑C138无关用例，必要回归随本轮实际改动选择。
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index 6e02119..12e7752 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -8,6 +8,7 @@
+ 2. 在概览中核对每个位置的名称、路径、归属依据和状态。图块主标题是目录名，列表与详情显示它的角色和归属依据。已纳入的位置起初显示“未扫描”，待确认或共享位置不纳入扫描。“添加位置”可补充你自己确认的独立目录。
+ 3. 点击可分析位置的图块或列表行即开始扫描；也可选中后点击“进入此位置分析”。扫描完成后，使用原有的空间分布、大文件、文件类型、搜索、文件详情和两种大小口径。
+ 4. 点击“软件概览”返回，只查看各位置已得到的**数字摘要**；再次进入其他位置时，该位置才开始扫描。概览本身按 F5 不会重扫此前的文件夹。
++5. 不再需要某个手动补充位置时，在关联列表中右键该行，选择“移除此补充位置（不删除文件）”；键盘选中行后也可打开上下文菜单。它只解除当前软件的补充关联，释放补充名额，不删除磁盘文件。自动入口和安装根不能通过此动作移除。
+ 
+ 普通“选择文件夹”仍可直接使用。扫描取消或失败时，原有的旧结果恢复规则不变；概览不会把失败位置标为完整成功。
+ 
+@@ -15,6 +16,8 @@
+ 
+ 添加位置、重新选择同一 EXE 或改从指向它的快捷方式进入后，已有补充位置和仍有效的数字摘要会保留，选择本身不会扫描。判断依据是解析后的 EXE 路径；显示名相同但 EXE 不同，不会继承上一款软件的补充目录。原补充目录已失效或不再可纳入时，会重新分类并移除其旧大小。返回该位置的扫描结果并刷新，概览同步更新这一位置；其他尚未重新扫描的位置继续显示“上次扫描”的摘要。重复添加同一路径不会生成第二行。[C138验证记录](../iterations/2026-12-02-138-software-reselection/README.md)
+ 
++解除关联后，当前扫描结果与搜索仍保留，可从“返回文件夹”继续查看；该位置不再作为软件位置提供用途分析。重新添加需要重新扫描才显示摘要。若安装记录另有同一路径线索，它可能以自动候选的新依据继续显示，不能把解除补充关系理解成永久屏蔽此路径。移除失败或识别期间返回文件夹时，原关联保持不变。
++
+ 位置识别尚未完成时，可以点击“返回文件夹”继续查看已有结果。返回后保留原目录、视图和搜索条件；旧识别稍后完成或失败，都不会再把界面切回概览或弹出迟到提示。后台读取仍会自然收尾，期间不会并发启动第二次识别；收尾后可以重新选择软件。[C135验证记录](../iterations/2026-12-02-135-software-discovery-navigation/README.md)
+ 
+ 识别期间，现有按钮和副标题会显示“识别中”；再次选软件、添加位置、进入扫描，以及旧结果页的选择文件夹和重新扫描暂时不可用。关联列表仍可选中、滚动并核对位置；已有结果时“返回文件夹”保留可用。收尾后按原状态恢复操作，没有扫描结果时不会启用重新扫描。[C136验证记录](../iterations/2026-12-02-136-software-discovery-busy/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 9a0f5a2..dc7cf66 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,28 @@
+ # 开发验证与可选基准
+ 
++## C139 软件补充位置解除关联
++
++构建应用与测试项目 Release 后执行：
++
++```powershell
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-removal-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-removal-tests --dpi-96
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests --dpi-96
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests --dpi-96
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests --dpi-96
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression --dpi-96
++```
++
++移除专项两档各20项，使用自建EXE/目录、生产发现与实际单根扫描，受控完成点覆盖识别期间返回后的迟到结果；检查解除已扫描、失效及重叠补充位置、16项名额恢复、重新添加、原入口拒绝、原文件及扫描树/查询保留，以及自动来源可能重新出现。解除关系不删除文件、不重新扫描目录树。重添位置显示“未扫描”时，不能仅凭主窗保留的同路径旧树启用用途分析；主动重新扫描后才恢复资格。
++
++概览专项两档各44项，补允许名单规范化、右键只选择、左键仍扫描、失效补充项可解除、忙态禁用、清空权限与菜单释放。列表鼠标事件改用`CellMouseClick`区分左右键；反射调用需明确`DataGridViewCellMouseEventArgs`参数类型，不能使用存在重载歧义的名称查找。控件事件测试不冒充外部键盘菜单操作。
++
++导航专项两档各29项、用途主窗各34项通过。导航中的“成功切到另一EXE后再切回”须核对概览恢复、旧树/查询保留，但摘要为“—／未扫描”、用途入口禁用且上下文为空；仅丢弃迟到发现、从未切走原软件时，原有效摘要仍可分析。完整UI两档退出码0，总耗时18.958/17.170秒，不是帧率或交互延迟测量。自建数据的真实系统选择框、右键菜单与文件保留另有实际窗口观察，见[C139证据](../iterations/2026-12-02-139-software-location-removal/README.md)。
++
+ ## C138 同软件重选与补充位置归属
+ 
+ 构建测试项目 Release 后运行：
+diff --git a/src/UI/SoftwareOverviewPanel.cs b/src/UI/SoftwareOverviewPanel.cs
+index a84fb50..ca0db33 100644
+--- a/src/UI/SoftwareOverviewPanel.cs
++++ b/src/UI/SoftwareOverviewPanel.cs
+@@ -14,6 +14,9 @@ internal sealed class SoftwareOverviewPanel : UserControl
+ 
+     private readonly Dictionary<string, LocationNumbers> numbers = new(StringComparer.OrdinalIgnoreCase);
+     private readonly Dictionary<string, string> scanStates = new(StringComparer.OrdinalIgnoreCase);
++    private readonly HashSet<string> removableLocations = new(StringComparer.OrdinalIgnoreCase);
++    private readonly ContextMenuStrip locationMenu = Theme.CreateContextMenu();
++    private readonly ToolStripMenuItem removeLocation = new("移除此补充位置（不删除文件）") { Enabled = false };
+     private SoftwareOverview? overview;
+     private string? selectedPath;
+     private bool updatingRows;
+@@ -47,6 +50,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     private readonly ColumnStyle reviewColumn = new(SizeType.Absolute, 0);
+ 
+     internal event Action<SoftwareLocation>? LocationRequested;
++    internal event Action<SoftwareLocation>? RemoveLocationRequested;
+     internal event Action? AddLocationRequested;
+     internal event Action? BackToFolderRequested;
+     internal event Action? ChooseSoftwareRequested;
+@@ -74,6 +78,20 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         UpdateActionState();
+     }
+ 
++    internal void SetRemovableLocations(IEnumerable<string> paths)
++    {
++        removableLocations.Clear();
++        foreach (string path in paths) removableLocations.Add(Key(path));
++        UpdateRemoveAction();
++    }
++
++    internal bool HasScanSummary(string path) => numbers.ContainsKey(Key(path));
++
++    private SoftwareLocation? RemovableSelection() => !discoveryBusy && SelectedLocation is { } selected &&
++        removableLocations.Contains(Key(selected.Path)) ? selected : null;
++
++    private void UpdateRemoveAction() => removeLocation.Enabled = RemovableSelection() != null;
++
+     private void UpdateReviewAction()
+     {
+         reviewLocation.Text = reviewBusy ? "取消分析" : "分析数据用途";
+@@ -239,6 +257,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     {
+         overview = null;
+         selectedPath = null;
++        removableLocations.Clear();
+         numbers.Clear();
+         scanStates.Clear();
+         HasFolderResult = false;
+@@ -332,6 +351,13 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "size", HeaderText = "大小", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
+         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "status", HeaderText = "归属", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
+         locations.AccessibleName = "软件关联位置列表";
++        locationMenu.Items.Add(removeLocation);
++        locationMenu.Opening += (_, _) => UpdateRemoveAction();
++        removeLocation.Click += (_, _) =>
++        {
++            if (RemovableSelection() is { } selected) RemoveLocationRequested?.Invoke(selected);
++        };
++        locations.ContextMenuStrip = locationMenu;
+         // SelectionChanged runs before CurrentRow is updated on some native
+         // DataGridView paths. CurrentCellChanged sees the row the user actually
+         // moved to, including keyboard navigation.
+@@ -340,9 +366,16 @@ internal sealed class SoftwareOverviewPanel : UserControl
+             if (updatingRows || locations.CurrentRow?.Tag is not SoftwareLocation selected) return;
+             SelectLocation(selected);
+         };
+-        locations.CellClick += (_, eventArgs) =>
++        locations.CellMouseDown += (_, eventArgs) =>
++        {
++            if (eventArgs.Button != MouseButtons.Right || eventArgs.RowIndex < 0) return;
++            locations.CurrentCell = locations.Rows[eventArgs.RowIndex].Cells[0];
++            if (locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation selected) SelectLocation(selected);
++        };
++        locations.CellMouseClick += (_, eventArgs) =>
+         {
+-            if (eventArgs.RowIndex >= 0 && locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation { CanScan: true } selected)
++            if (eventArgs.Button == MouseButtons.Left && eventArgs.RowIndex >= 0 &&
++                locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation { CanScan: true } selected)
+             {
+                 SelectLocation(selected);
+                 if (!discoveryBusy) LocationRequested?.Invoke(selected);
+@@ -360,6 +393,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
+         enterLocation.Text = SelectedLocation?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
+         foreach (var tile in tileControls) tile.Enabled = !discoveryBusy;
+         UpdateReviewAction();
++        UpdateRemoveAction();
+     }
+ 
+     private void UpdateContent(bool rebuildRows = true)
+@@ -509,6 +543,12 @@ internal sealed class SoftwareOverviewPanel : UserControl
+     };
+ 
+     protected override void OnPaintBackground(PaintEventArgs eventArgs) => Wallpaper.Paint(this, eventArgs.Graphics);
++
++    protected override void Dispose(bool disposing)
++    {
++        if (disposing) locationMenu.Dispose();
++        base.Dispose(disposing);
++    }
+ }
+ 
+ internal sealed class SoftwareLocationTile : Control
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 6c1e587..c5cba9d 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -22,6 +22,9 @@ if (args.Length is 1 or 2 && args[0] == "--folder-drop-tests" &&
+ if (args.Length is 1 or 2 && args[0] == "--software-reselection-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareReselectionTests.Run(args.Contains("--dpi-96"));
++if (args.Length is 1 or 2 && args[0] == "--software-location-removal-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return SoftwareLocationRemovalTests.Run(args.Contains("--dpi-96"));
+ if (args.Length == 1 && args[0] == "--software-data-review-preview")
+     return SoftwareDataReviewPreview.Run();
+ if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")
+diff --git a/tests/SoftwareDiscoveryNavigationTests.cs b/tests/SoftwareDiscoveryNavigationTests.cs
+index a3e7334..917ea1d 100644
+--- a/tests/SoftwareDiscoveryNavigationTests.cs
++++ b/tests/SoftwareDiscoveryNavigationTests.cs
+@@ -95,8 +95,8 @@ internal static class SoftwareDiscoveryNavigationTests
+                         try
+                         {
+                             locationGrid.CurrentCell = locationGrid.Rows[1].Cells[0];
+-                            typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(locationGrid,
+-                                [new DataGridViewCellEventArgs(0, 1)]);
++                            typeof(DataGridView).GetMethod("OnCellMouseClick", Hidden, null, [typeof(DataGridViewCellMouseEventArgs)], null)!.Invoke(locationGrid,
++                                [new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0))]);
+                             Check(panel.SelectedLocation?.Path == oldData && requestedLocations == 0 &&
+                                 OverviewActionsHaveState(panel, false) && !review.Enabled,
+                                 "BusySelectionRefreshKeepsActionsDisabledAndDoesNotDispatchScan");
+@@ -181,8 +181,14 @@ internal static class SoftwareDiscoveryNavigationTests
+                         await Finish(retry);
+                         Check(form.IsSoftwareOverviewVisible &&
+                             ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), oldOverview) &&
+-                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData }) && review.Enabled,
+-                            "SuccessfulRetryRestoresOverviewAndCurrentRootReviewEligibility");
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData }) &&
++                            ReferenceEquals(Field<ScanResult>(form, "scan"), scan) &&
++                            ReferenceEquals(Field<DiskEntry>(form, "current"), directory) && Field<int>(form, "mode") == 1 &&
++                            Field<TextBox>(form, "search").Text == "sample" &&
++                            Field<StatCard>(panel, "logicalCard").Value == "—" &&
++                            Field<StatCard>(panel, "logicalCard").Caption == "未扫描" && !review.Enabled &&
++                            Invoke(form, "CurrentSoftwareReviewContext") == null,
++                            "SuccessfulRetryKeepsOldFolderButDoesNotInventCurrentSoftwareScanSummary");
+ 
+                         Task closing = Call(form, "DiscoverSoftware", newExe, new[] { newData });
+                         activeDiscovery = closing;
+diff --git a/tests/SoftwareLocationRemovalTests.cs b/tests/SoftwareLocationRemovalTests.cs
+new file mode 100644
+index 0000000..0fa2405
+--- /dev/null
++++ b/tests/SoftwareLocationRemovalTests.cs
+@@ -0,0 +1,269 @@
++using System.Reflection;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++internal static class SoftwareLocationRemovalTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    internal static int Run(bool dpi96)
++    {
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-location-removal-" + Guid.NewGuid().ToString("N"));
++        string app = Path.Combine(fixture, "app"), data = Path.Combine(fixture, "data");
++        string overlap = Path.Combine(app, "nested"), missing = Path.Combine(fixture, "missing");
++        string executable = Path.Combine(app, "AsukaLensRemovalFixture.exe");
++        foreach (string directory in new[] { app, data, overlap }) Directory.CreateDirectory(directory);
++        File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), executable);
++        string payload = Path.Combine(data, "settings.bin");
++        File.WriteAllBytes(payload, new byte[8192]);
++        string[] capacityLocations = Enumerable.Range(0, 16).Select(index => Path.Combine(fixture, "supplement-" + index)).ToArray();
++        string replacement = Path.Combine(fixture, "replacement");
++        foreach (string directory in capacityLocations.Append(replacement)) Directory.CreateDirectory(directory);
++        int checks = 0, scans = 0;
++        string? failure = null;
++        var worker = new Thread(() =>
++        {
++            MainForm? form = null;
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                using var host = new Form { ShowInTaskbar = false, Opacity = 0, Size = new Size(1, 1) };
++                host.Shown += async (_, _) =>
++                {
++                    TaskCompletionSource<SoftwareOverview>? pending = null;
++                    Task? activeRemoval = null;
++                    SoftwareOverview? pendingResult = null;
++                    try
++                    {
++                        var actualDiscovery = (Func<string, IReadOnlyList<string>, string?, Task<SoftwareOverview>>)typeof(MainForm)
++                            .GetMethod("DiscoverSoftwareOnSta", BindingFlags.Static | BindingFlags.NonPublic)!
++                            .CreateDelegate(typeof(Func<string, IReadOnlyList<string>, string?, Task<SoftwareOverview>>));
++                        form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false, softwareReviewCandidate: true)
++                        {
++                            ShowInTaskbar = false,
++                            SoftwareDiscoveryRunner = (selection, extras, owner) => pending?.Task ?? actualDiscovery(selection, extras, owner),
++                            ScanRunner = (path, progress, token, live) =>
++                            {
++                                Interlocked.Increment(ref scans);
++                                return new DiskScanner(1).Scan(path, progress, token, live);
++                            }
++                        };
++                        form.Show(host);
++                        await Finish(Call(form, "DiscoverSoftware", executable, new[] { data, missing, overlap }));
++                        Check(Overview().Locations.Single(location => location.Path == missing) is
++                            { CanScan: false, Kind: SoftwareLocationKind.Candidate } &&
++                            Overview().Locations.Single(location => location.Path == overlap) is
++                            { CanScan: false, Kind: SoftwareLocationKind.Candidate } && scans == 0,
++                            "RealDiscoveryPreparesEligibleMissingAndOverlappingSupplementLocations");
++                        await Finish(Call(form, "AnalyzeSoftwareLocation", Location(app)));
++                        var appScan = Field<ScanResult>(form, "scan");
++                        Invoke(form, "ShowSoftwareOverview");
++                        Select(data);
++                        await Finish(Call(form, "AnalyzeSoftwareLocation", Location(data)));
++                        var oldScan = Field<ScanResult>(form, "scan");
++                        Invoke(form, "SetMode", 1);
++                        Invoke(form, "SetMetric", SizeMetric.Allocated);
++                        Field<TextBox>(form, "search").Text = "settings";
++                        await Finish(Call(form, "UpdateViewAsync", false));
++                        var oldDirectory = Field<DiskEntry>(form, "current");
++                        int expectedScans = 2;
++                        Invoke(form, "ShowSoftwareOverview");
++                        Check(oldScan.Root.Path == data && oldScan.Root.Size == 8192 && oldScan.Root.FileCount == 1 &&
++                            oldScan.Root.UnknownAllocationFiles == 0 && NumberCount() == 2 && scans == 2,
++                            "SupplementAndAppHaveSeparateActualSingleRootSummaries");
++                        long reviewGeneration = Field<SoftwareDataReviewSession>(form, "softwareReviewSession").Generation;
++                        await Finish(Remove(Location(data)));
++                        Check(!Overview().Locations.Any(location => location.Path == data) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { missing, overlap }) &&
++                            File.Exists(payload) && new FileInfo(payload).Length == 8192 && PreviousWorkspace(),
++                            "RemovingScannedSupplementOnlyDetachesAssociationAndPreservesActualFilesAndWorkspace");
++                        Check(NumberCount() == 1 && Field<SoftwareDataReviewSession>(form, "softwareReviewSession").Generation > reviewGeneration &&
++                            !Field<ActionButton>(Panel(), "reviewLocation").Enabled,
++                            "RemovedCurrentRootNoLongerOwnsOverviewNumbersOrReviewContext");
++                        Select(app);
++                        Check(Stat("logicalCard").Value == SizeFormat.Bytes(appScan.Root.Size) &&
++                            Stat("allocatedCard").Value == SizeFormat.Bytes(appScan.Root.AllocatedSize),
++                            "UnremovedAutomaticRootKeepsItsOwnActualSummary");
++
++                        await Finish(Call(form, "DiscoverSoftware", executable, new[] { data, missing, overlap }));
++                        Select(data);
++                        Check(Location(data).CanScan && NumberCount() == 1 && Stat("logicalCard").Value == "—" &&
++                            Stat("logicalCard").Caption == "未扫描" && PreviousWorkspace(),
++                            "ExplicitlyAddingRemovedLocationBackDoesNotResurrectOldSummaryOrScan");
++                        Check(!Field<ActionButton>(Panel(), "reviewLocation").Enabled &&
++                            Invoke(form, "CurrentSoftwareReviewContext") == null && PreviousWorkspace(),
++                            "ReaddedUnscannedLocationCannotReviewRetainedOldFolderScan");
++                        await Finish(Call(form, "AnalyzeSoftwareLocation", Location(data)));
++                        var freshScan = Field<ScanResult>(form, "scan");
++                        Check(!ReferenceEquals(freshScan, oldScan) && scans == 3 && freshScan.Root.Path == data &&
++                            freshScan.Root.Size == 8192 && freshScan.Root.FileCount == 1,
++                            "ReaddedLocationReceivesActualFreshScanOnlyOnExplicitRequest");
++                        oldScan = freshScan;
++                        oldDirectory = Field<DiskEntry>(form, "current");
++                        expectedScans = 3;
++                        Invoke(form, "ShowSoftwareOverview");
++                        Select(data);
++                        Check(Field<ActionButton>(Panel(), "reviewLocation").Enabled &&
++                            Invoke(form, "CurrentSoftwareReviewContext") is SoftwareDataReviewContext context &&
++                            ReferenceEquals(context.Scan, freshScan) && NumberCount() == 2 && PreviousWorkspace(),
++                            "FreshlyScannedReaddedLocationCanReviewItsCurrentSummary");
++                        pendingResult = Overview() with
++                        {
++                            Locations = Overview().Locations.Select(location => location.Path == data
++                                ? location with { Kind = SoftwareLocationKind.Candidate, Status = SoftwareLocationStatus.NeedsConfirmation,
++                                    Evidence = "Synthetic independent source remains a candidate", CanScan = false }
++                                : location).ToArray()
++                        };
++                        pending = new TaskCompletionSource<SoftwareOverview>(TaskCreationOptions.RunContinuationsAsynchronously);
++                        activeRemoval = Remove(Location(data));
++                        pending.SetResult(pendingResult);
++                        await Finish(activeRemoval);
++                        pending = null;
++                        Select(data);
++                        Check(Location(data) is { CanScan: false, Kind: SoftwareLocationKind.Candidate } &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { missing, overlap }) &&
++                            NumberCount() == 1 && Stat("logicalCard").Value == "—" &&
++                            !Field<ActionButton>(Panel(), "reviewLocation").Enabled && Invoke(form, "CurrentSoftwareReviewContext") == null &&
++                            Invoke(form, "CanRemoveSoftwareLocation", Location(data)) is false && PreviousWorkspace(),
++                            "IndependentCandidateAtRemovedPathRemainsVisibleWithoutUserMembershipNumbersOrRemovalRights");
++                        await Finish(Call(form, "DiscoverSoftware", executable, new[] { data, missing, overlap }));
++                        Select(data);
++                        Check(Location(data).CanScan && Field<List<string>>(form, "softwareUserLocations").Contains(data) &&
++                            Stat("logicalCard").Caption == "未扫描" && PreviousWorkspace(),
++                            "ExplicitReadditionAfterAutomaticCandidateDoesNotCreatePermanentExclusion");
++                        await Finish(Remove(Location(missing)));
++                        Check(!Overview().Locations.Any(location => location.Path == missing) && !Directory.Exists(missing) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { data, overlap }) && PreviousWorkspace(),
++                            "UnavailableSupplementCandidateCanBeRemovedWithoutScanning");
++                        await Finish(Remove(Location(overlap)));
++                        Check(!Overview().Locations.Any(location => location.Path == overlap) && Directory.Exists(overlap) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { data }) && PreviousWorkspace(),
++                            "OverlappingSupplementCandidateCanBeRemovedWithoutDeletingDirectory");
++                        await Finish(Call(form, "DiscoverSoftware", executable, new[] { data, app }));
++                        SoftwareOverview beforeRootRemoval = Overview();
++                        await Finish(Remove(Location(app)));
++                        Check(ReferenceEquals(Overview(), beforeRootRemoval) && Location(app).Kind == SoftwareLocationKind.EntryDirectory &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { data, app }) &&
++                            File.Exists(executable) && PreviousWorkspace(),
++                            "AutomaticRootCannotBeRemovedEvenWhenAlsoPresentInExplicitPathList");
++
++                        await Finish(Call(form, "DiscoverSoftware", executable, capacityLocations));
++                        Check(Field<List<string>>(form, "softwareUserLocations").Count == 16 &&
++                            Overview().Locations.Count(location => location.Kind == SoftwareLocationKind.UserAdded) == 16 && PreviousWorkspace(),
++                            "SixteenExplicitSupplementLocationsArePresentWithoutAutomaticScanning");
++                        string removed = capacityLocations[7];
++                        await Finish(Remove(Location(removed)));
++                        Check(Field<List<string>>(form, "softwareUserLocations").Count == 15 &&
++                            !Overview().Locations.Any(location => location.Path == removed) && Directory.Exists(removed) && PreviousWorkspace(),
++                            "RemovingOneSupplementReleasesOneAssociationSlot");
++                        string[] replenished = Field<List<string>>(form, "softwareUserLocations").Append(replacement).ToArray();
++                        await Finish(Call(form, "DiscoverSoftware", executable, replenished));
++                        Check(Field<List<string>>(form, "softwareUserLocations").Count == 16 && Location(replacement).CanScan &&
++                            !Overview().Locations.Any(location => location.Path == removed) && PreviousWorkspace(),
++                            "NewExplicitLocationCanUseReleasedSixteenthSlot");
++
++                        string[] beforePending = Field<List<string>>(form, "softwareUserLocations").ToArray();
++                        SoftwareOverview beforePendingOverview = Overview();
++                        Task<SoftwareOverview> preparedResult = actualDiscovery(executable,
++                            beforePending.Where(path => path != replacement).ToArray(), null);
++                        await Finish(preparedResult);
++                        pendingResult = await preparedResult;
++                        pending = new TaskCompletionSource<SoftwareOverview>(TaskCreationOptions.RunContinuationsAsynchronously);
++                        activeRemoval = Remove(Location(replacement));
++                        Check(Field<bool>(form, "discoveringSoftware") && !activeRemoval.IsCompleted &&
++                            ReferenceEquals(Overview(), beforePendingOverview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(beforePending) && PreviousWorkspace(),
++                            "PendingRemovalDoesNotCommitAssociationBeforeRediscoveryCompletes");
++                        Invoke(form, "ShowScanWorkspace");
++                        pending.SetResult(pendingResult);
++                        await Finish(activeRemoval);
++                        pending = null;
++                        Check(!form.IsSoftwareOverviewVisible && ReferenceEquals(Overview(), beforePendingOverview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(beforePending) && PreviousWorkspace(false),
++                            "ReturningToFolderDiscardsLateRemovalWithoutCommittingFilteredList");
++                        Invoke(form, "ShowSoftwareOverview");
++                        await Finish(Remove(Location(replacement)));
++                        Check(Field<List<string>>(form, "softwareUserLocations").Count == 15 &&
++                            !Overview().Locations.Any(location => location.Path == replacement) && Directory.Exists(replacement) &&
++                            !Field<bool>(form, "discoveringSoftware") && PreviousWorkspace(),
++                            "RemovalCanRetryAfterDiscardedCompletionAndAllSourcesFinish");
++
++                        bool PreviousWorkspace(bool inOverview = true) => scans == expectedScans && form.IsSoftwareOverviewVisible == inOverview &&
++                            ReferenceEquals(Field<ScanResult>(form, "scan"), oldScan) &&
++                            ReferenceEquals(Field<DiskEntry>(form, "current"), oldDirectory) && Field<int>(form, "mode") == 1 &&
++                            Field<TextBox>(form, "search").Text == "settings" && Field<SizeMetric>(form, "metric") == SizeMetric.Allocated &&
++                            Field<TextBox>(form, "pathBox").Text == data &&
++                            Field<NavigationPanel>(form, "navigation").WorkspaceEnabled != inOverview &&
++                            Field<CancellationTokenSource?>(form, "scanCancellation") == null;
++                    }
++                    catch (Exception error) { failure = Code(error); }
++                    finally
++                    {
++                        form?.Close();
++                        if (pending != null && pendingResult != null) pending.TrySetResult(pendingResult);
++                        if (activeRemoval is { IsCompleted: false })
++                        {
++                            try { await Finish(activeRemoval); }
++                            catch (Exception error) { failure ??= "Cleanup_" + Code(error); }
++                        }
++                        host.Close();
++                    }
++
++                    SoftwareOverview Overview() => Field<SoftwareOverview>(form!, "selectedSoftware");
++                    SoftwareOverviewPanel Panel() => Field<SoftwareOverviewPanel>(form!, "softwarePanel");
++                    SoftwareLocation Location(string path) => Overview().Locations.Single(location => location.Path == path);
++                    Task Remove(SoftwareLocation location) => Call(form!, "RemoveSoftwareLocation", location);
++                    void Select(string path) => typeof(SoftwareOverviewPanel).GetMethod("SelectLocation", Hidden)!.Invoke(Panel(), [Location(path)]);
++                    StatCard Stat(string name) => Field<StatCard>(Panel(), name);
++                    int NumberCount() => ((System.Collections.IDictionary)typeof(SoftwareOverviewPanel).GetField("numbers", Hidden)!.GetValue(Panel())!).Count;
++                    void Check(bool condition, string code)
++                    {
++                        checks++;
++                        if (!condition) throw new Failure(code);
++                    }
++                };
++                Application.Run(host);
++            }
++            catch (Exception error) { failure = Code(error); }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(60));
++        if (!finished) failure = "WorkerDeadline";
++        if (finished)
++        {
++            string absolute = Path.GetFullPath(fixture);
++            if (absolute.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) &&
++                Path.GetFileName(absolute).StartsWith("AsukaLens-location-removal-", StringComparison.Ordinal) &&
++                !Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                    .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                Directory.Delete(absolute, true);
++        }
++        bool cleaned = !Directory.Exists(fixture);
++        if (failure != null || !cleaned)
++        {
++            Console.Error.WriteLine($"FAIL software location removal code={failure ?? "FixtureCleanup"}; checks={checks}; dpi96={dpi96}; worker_finished={finished}; fixture_clean={cleaned}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software location removal checks={checks}; dpi96={dpi96}; real_discovery=True; controlled_completion=True; fixture_clean=True");
++        return 0;
++    }
++
++    private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Hidden)!.GetValue(owner)!;
++    private static object? Invoke(MainForm form, string name, params object?[] arguments) => typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments);
++    private static Task Call(MainForm form, string name, params object?[] arguments) => (Task)Invoke(form, name, arguments)!;
++    private static async Task Finish(Task task)
++    {
++        if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(8))) != task) throw new Failure("OperationDeadline");
++        await task;
++    }
++    private static string Code(Exception error) => error is Failure failed ? failed.Code :
++        "Unexpected_" + (error is TargetInvocationException { InnerException: { } inner } ? inner.GetType().Name : error.GetType().Name);
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}
+diff --git a/tests/SoftwareOverviewPanelTests.cs b/tests/SoftwareOverviewPanelTests.cs
+index 67a7c37..6ad66b7 100644
+--- a/tests/SoftwareOverviewPanelTests.cs
++++ b/tests/SoftwareOverviewPanelTests.cs
+@@ -1,5 +1,6 @@
+ using DiskAtlas;
+ using DiskAtlas.SoftwareAnalysis;
++using System.ComponentModel;
+ using System.Reflection;
+ 
+ internal static class SoftwareOverviewPanelTests
+@@ -57,6 +58,16 @@ internal static class SoftwareOverviewPanelTests
+                         overviewPanel.SetOverview(first);
+                         form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
+                         var grid = Field<WallpaperGrid>("locations");
++                        var menu = grid.ContextMenuStrip!;
++                        var remove = menu.Items.OfType<ToolStripMenuItem>().Single();
++                        SoftwareLocation? removalRequested = null;
++                        int removalCount = 0;
++                        overviewPanel.RemoveLocationRequested += value => { removalRequested = value; removalCount++; };
++                        void Mouse(string method, MouseButtons button, int row) =>
++                            typeof(DataGridView).GetMethod(method, Hidden, binder: null,
++                                types: [typeof(DataGridViewCellMouseEventArgs)], modifiers: null)!.Invoke(grid,
++                                [new DataGridViewCellMouseEventArgs(0, row, 8, 8, new MouseEventArgs(button, 1, 8, 8, 0))]);
++                        void OpenMenu() => typeof(ContextMenuStrip).GetMethod("OnOpening", Hidden)!.Invoke(menu, [new CancelEventArgs()]);
+                         var enter = Field<ActionButton>("enterLocation");
+                         var logical = Field<StatCard>("logicalCard");
+                         var allocated = Field<StatCard>("allocatedCard");
+@@ -99,8 +110,7 @@ internal static class SoftwareOverviewPanelTests
+                         Check(overviewPanel.SelectedLocation?.Path == candidate.Path && !enter.Enabled &&
+                             logical.Value == "—" && allocated.Value == "—", "CandidateCannotScanOrBorrowPriorSizes");
+                         Check(requestCount == 2, "ProgrammaticSelectionDoesNotStartLocationScan");
+-                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
+-                            [new DataGridViewCellEventArgs(0, 1)]);
++                        Mouse("OnCellMouseClick", MouseButtons.Left, 1);
+                         Check(requestCount == 2, "ClickingUnconfirmedCandidateDoesNotStartScan");
+                         enter.PerformClick();
+                         Check(requestCount == 2 && evidence.Text.Contains("未证明归属"),
+@@ -109,15 +119,13 @@ internal static class SoftwareOverviewPanelTests
+                         Application.DoEvents();
+                         Check(overviewPanel.SelectedLocation?.Path == shared.Path && !enter.Enabled,
+                             "SharedLocationCannotScan");
+-                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
+-                            [new DataGridViewCellEventArgs(0, 2)]);
++                        Mouse("OnCellMouseClick", MouseButtons.Left, 2);
+                         Check(requestCount == 2, "ClickingSharedLocationDoesNotStartScan");
+                         grid.Focus();
+                         typeof(DataGridView).GetMethod("OnKeyDown", Hidden)!.Invoke(grid, [new KeyEventArgs(Keys.Up)]);
+                         Application.DoEvents();
+                         Check(requestCount == 2, "KeyboardSelectionDoesNotStartLocationScan");
+-                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
+-                            [new DataGridViewCellEventArgs(0, 0)]);
++                        Mouse("OnCellMouseClick", MouseButtons.Left, 0);
+                         Check(requestCount == 3 && ReferenceEquals(requested, installLocation),
+                             "ClickingIncludedListRowRequestsOnlyThatLocation");
+ 
+@@ -174,6 +182,46 @@ internal static class SoftwareOverviewPanelTests
+                         grid.CurrentCell = grid.Rows[1].Cells[0];
+                         Check(overviewPanel.SelectedLocation?.Path == data && logical.Value == "—" && allocated.Value == "—",
+                             "UserAddedPositionStartsUnscanned");
++
++                        overviewPanel.SetRemovableLocations([data.ToLowerInvariant() + "\\", candidate.Path]);
++                        grid.CurrentCell = grid.Rows[0].Cells[0];
++                        OpenMenu();
++                        Check(!remove.Enabled && remove.Text == "移除此补充位置（不删除文件）",
++                            "AutomaticInstallRootHasNoRemovalPermission");
++                        remove.PerformClick();
++                        Check(removalCount == 0, "DisabledRootRemovalDoesNotRequestAction");
++                        int beforeRightClick = requestCount;
++                        Mouse("OnCellMouseDown", MouseButtons.Right, 1);
++                        Mouse("OnCellMouseClick", MouseButtons.Right, 1);
++                        OpenMenu();
++                        Check(overviewPanel.SelectedLocation?.Path == data && requestCount == beforeRightClick && remove.Enabled,
++                            "RightClickSelectsUserLocationWithoutScanning");
++                        remove.PerformClick();
++                        Check(removalCount == 1 && ReferenceEquals(removalRequested, dataLocation) && grid.RowCount == 4,
++                            "EligibleUserLocationRequestsOnlyAssociationRemoval");
++                        grid.CurrentCell = grid.Rows[2].Cells[0];
++                        OpenMenu();
++                        Check(remove.Enabled && !enter.Enabled && requestCount == beforeRightClick,
++                            "SelectedIneligibleSupplementStillHasMenuRemovalPermission");
++                        remove.PerformClick();
++                        Check(removalCount == 2 && ReferenceEquals(removalRequested, candidate),
++                            "IneligibleUserSupplementCanRequestAssociationRemoval");
++                        grid.CurrentCell = grid.Rows[1].Cells[0];
++                        overviewPanel.SetDiscoveryBusy(true);
++                        OpenMenu();
++                        remove.PerformClick();
++                        Check(!remove.Enabled && removalCount == 2 && overviewPanel.SelectedLocation?.Path == data,
++                            "DiscoveryDisablesRemovalAndKeepsSelection");
++                        overviewPanel.SetDiscoveryBusy(false);
++                        OpenMenu();
++                        Check(remove.Enabled, "DiscoveryCompletionRestoresRemovalPermission");
++                        overviewPanel.SetRemovableLocations([]);
++                        OpenMenu();
++                        Check(!remove.Enabled, "UpdatedPermissionSetRemovesStaleMenuAction");
++                        overviewPanel.SetRemovableLocations([data, candidate.Path]);
++                        Mouse("OnCellMouseClick", MouseButtons.Left, 1);
++                        Check(requestCount == beforeRightClick + 1 && ReferenceEquals(requested, dataLocation),
++                            "LeftClickStillRequestsSelectedEligibleLocation");
+                         var changed = new SoftwareOverview("AnotherEditor", @"X:\Other\AnotherEditor.exe", [
+                             new SoftwareLocation(@"X:\Other", "入口目录", SoftwareLocationKind.EntryDirectory,
+                                 SoftwareLocationStatus.Verified, "由选中程序定位。", true)]);
+@@ -184,6 +232,11 @@ internal static class SoftwareOverviewPanelTests
+                         overviewPanel.ClearOverview();
+                         Check(overviewPanel.SelectedLocation == null && grid.RowCount == 0 && !enter.Enabled &&
+                             !Field<ActionButton>("addLocation").Enabled && logical.Value == "—", "LeavingSoftwareFlowClearsPrivateModelAndSummary");
++                        overviewPanel.SetOverview(expanded);
++                        grid.CurrentCell = grid.Rows[1].Cells[0];
++                        OpenMenu();
++                        Check(!remove.Enabled, "LeavingSoftwareFlowClearsRemovalPermissions");
++                        overviewPanel.ClearOverview();
+ 
+                         Size large = form.ClientSize;
+                         foreach (Size target in new[] { new Size(880, 680), new Size(1100, 780), new Size(880, 680) })
+@@ -196,6 +249,8 @@ internal static class SoftwareOverviewPanelTests
+                                 footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
+                                 "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
+                         }
++                        overviewPanel.Dispose();
++                        Check(menu.IsDisposed, "OverviewDisposesItsOwnedLocationMenu");
+                     }
+                     catch (Exception error) { failure = error.Message; }
+                     finally { form.Close(); }

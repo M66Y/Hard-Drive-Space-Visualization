@@ -95,8 +95,8 @@ internal static class SoftwareDiscoveryNavigationTests
                         try
                         {
                             locationGrid.CurrentCell = locationGrid.Rows[1].Cells[0];
-                            typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(locationGrid,
-                                [new DataGridViewCellEventArgs(0, 1)]);
+                            typeof(DataGridView).GetMethod("OnCellMouseClick", Hidden, null, [typeof(DataGridViewCellMouseEventArgs)], null)!.Invoke(locationGrid,
+                                [new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0))]);
                             Check(panel.SelectedLocation?.Path == oldData && requestedLocations == 0 &&
                                 OverviewActionsHaveState(panel, false) && !review.Enabled,
                                 "BusySelectionRefreshKeepsActionsDisabledAndDoesNotDispatchScan");
@@ -181,8 +181,14 @@ internal static class SoftwareDiscoveryNavigationTests
                         await Finish(retry);
                         Check(form.IsSoftwareOverviewVisible &&
                             ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), oldOverview) &&
-                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData }) && review.Enabled,
-                            "SuccessfulRetryRestoresOverviewAndCurrentRootReviewEligibility");
+                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData }) &&
+                            ReferenceEquals(Field<ScanResult>(form, "scan"), scan) &&
+                            ReferenceEquals(Field<DiskEntry>(form, "current"), directory) && Field<int>(form, "mode") == 1 &&
+                            Field<TextBox>(form, "search").Text == "sample" &&
+                            Field<StatCard>(panel, "logicalCard").Value == "—" &&
+                            Field<StatCard>(panel, "logicalCard").Caption == "未扫描" && !review.Enabled &&
+                            Invoke(form, "CurrentSoftwareReviewContext") == null,
+                            "SuccessfulRetryKeepsOldFolderButDoesNotInventCurrentSoftwareScanSummary");
 
                         Task closing = Call(form, "DiscoverSoftware", newExe, new[] { newData });
                         activeDiscovery = closing;

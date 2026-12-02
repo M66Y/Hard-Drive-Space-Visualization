@@ -1,5 +1,6 @@
 using DiskAtlas;
 using DiskAtlas.SoftwareAnalysis;
+using System.ComponentModel;
 using System.Reflection;
 
 internal static class SoftwareOverviewPanelTests
@@ -57,6 +58,16 @@ internal static class SoftwareOverviewPanelTests
                         overviewPanel.SetOverview(first);
                         form.PerformLayout(); overviewPanel.PerformLayout(); Application.DoEvents();
                         var grid = Field<WallpaperGrid>("locations");
+                        var menu = grid.ContextMenuStrip!;
+                        var remove = menu.Items.OfType<ToolStripMenuItem>().Single();
+                        SoftwareLocation? removalRequested = null;
+                        int removalCount = 0;
+                        overviewPanel.RemoveLocationRequested += value => { removalRequested = value; removalCount++; };
+                        void Mouse(string method, MouseButtons button, int row) =>
+                            typeof(DataGridView).GetMethod(method, Hidden, binder: null,
+                                types: [typeof(DataGridViewCellMouseEventArgs)], modifiers: null)!.Invoke(grid,
+                                [new DataGridViewCellMouseEventArgs(0, row, 8, 8, new MouseEventArgs(button, 1, 8, 8, 0))]);
+                        void OpenMenu() => typeof(ContextMenuStrip).GetMethod("OnOpening", Hidden)!.Invoke(menu, [new CancelEventArgs()]);
                         var enter = Field<ActionButton>("enterLocation");
                         var logical = Field<StatCard>("logicalCard");
                         var allocated = Field<StatCard>("allocatedCard");
@@ -99,8 +110,7 @@ internal static class SoftwareOverviewPanelTests
                         Check(overviewPanel.SelectedLocation?.Path == candidate.Path && !enter.Enabled &&
                             logical.Value == "—" && allocated.Value == "—", "CandidateCannotScanOrBorrowPriorSizes");
                         Check(requestCount == 2, "ProgrammaticSelectionDoesNotStartLocationScan");
-                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
-                            [new DataGridViewCellEventArgs(0, 1)]);
+                        Mouse("OnCellMouseClick", MouseButtons.Left, 1);
                         Check(requestCount == 2, "ClickingUnconfirmedCandidateDoesNotStartScan");
                         enter.PerformClick();
                         Check(requestCount == 2 && evidence.Text.Contains("未证明归属"),
@@ -109,15 +119,13 @@ internal static class SoftwareOverviewPanelTests
                         Application.DoEvents();
                         Check(overviewPanel.SelectedLocation?.Path == shared.Path && !enter.Enabled,
                             "SharedLocationCannotScan");
-                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
-                            [new DataGridViewCellEventArgs(0, 2)]);
+                        Mouse("OnCellMouseClick", MouseButtons.Left, 2);
                         Check(requestCount == 2, "ClickingSharedLocationDoesNotStartScan");
                         grid.Focus();
                         typeof(DataGridView).GetMethod("OnKeyDown", Hidden)!.Invoke(grid, [new KeyEventArgs(Keys.Up)]);
                         Application.DoEvents();
                         Check(requestCount == 2, "KeyboardSelectionDoesNotStartLocationScan");
-                        typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(grid,
-                            [new DataGridViewCellEventArgs(0, 0)]);
+                        Mouse("OnCellMouseClick", MouseButtons.Left, 0);
                         Check(requestCount == 3 && ReferenceEquals(requested, installLocation),
                             "ClickingIncludedListRowRequestsOnlyThatLocation");
 
@@ -174,6 +182,46 @@ internal static class SoftwareOverviewPanelTests
                         grid.CurrentCell = grid.Rows[1].Cells[0];
                         Check(overviewPanel.SelectedLocation?.Path == data && logical.Value == "—" && allocated.Value == "—",
                             "UserAddedPositionStartsUnscanned");
+
+                        overviewPanel.SetRemovableLocations([data.ToLowerInvariant() + "\\", candidate.Path]);
+                        grid.CurrentCell = grid.Rows[0].Cells[0];
+                        OpenMenu();
+                        Check(!remove.Enabled && remove.Text == "移除此补充位置（不删除文件）",
+                            "AutomaticInstallRootHasNoRemovalPermission");
+                        remove.PerformClick();
+                        Check(removalCount == 0, "DisabledRootRemovalDoesNotRequestAction");
+                        int beforeRightClick = requestCount;
+                        Mouse("OnCellMouseDown", MouseButtons.Right, 1);
+                        Mouse("OnCellMouseClick", MouseButtons.Right, 1);
+                        OpenMenu();
+                        Check(overviewPanel.SelectedLocation?.Path == data && requestCount == beforeRightClick && remove.Enabled,
+                            "RightClickSelectsUserLocationWithoutScanning");
+                        remove.PerformClick();
+                        Check(removalCount == 1 && ReferenceEquals(removalRequested, dataLocation) && grid.RowCount == 4,
+                            "EligibleUserLocationRequestsOnlyAssociationRemoval");
+                        grid.CurrentCell = grid.Rows[2].Cells[0];
+                        OpenMenu();
+                        Check(remove.Enabled && !enter.Enabled && requestCount == beforeRightClick,
+                            "SelectedIneligibleSupplementStillHasMenuRemovalPermission");
+                        remove.PerformClick();
+                        Check(removalCount == 2 && ReferenceEquals(removalRequested, candidate),
+                            "IneligibleUserSupplementCanRequestAssociationRemoval");
+                        grid.CurrentCell = grid.Rows[1].Cells[0];
+                        overviewPanel.SetDiscoveryBusy(true);
+                        OpenMenu();
+                        remove.PerformClick();
+                        Check(!remove.Enabled && removalCount == 2 && overviewPanel.SelectedLocation?.Path == data,
+                            "DiscoveryDisablesRemovalAndKeepsSelection");
+                        overviewPanel.SetDiscoveryBusy(false);
+                        OpenMenu();
+                        Check(remove.Enabled, "DiscoveryCompletionRestoresRemovalPermission");
+                        overviewPanel.SetRemovableLocations([]);
+                        OpenMenu();
+                        Check(!remove.Enabled, "UpdatedPermissionSetRemovesStaleMenuAction");
+                        overviewPanel.SetRemovableLocations([data, candidate.Path]);
+                        Mouse("OnCellMouseClick", MouseButtons.Left, 1);
+                        Check(requestCount == beforeRightClick + 1 && ReferenceEquals(requested, dataLocation),
+                            "LeftClickStillRequestsSelectedEligibleLocation");
                         var changed = new SoftwareOverview("AnotherEditor", @"X:\Other\AnotherEditor.exe", [
                             new SoftwareLocation(@"X:\Other", "入口目录", SoftwareLocationKind.EntryDirectory,
                                 SoftwareLocationStatus.Verified, "由选中程序定位。", true)]);
@@ -184,6 +232,11 @@ internal static class SoftwareOverviewPanelTests
                         overviewPanel.ClearOverview();
                         Check(overviewPanel.SelectedLocation == null && grid.RowCount == 0 && !enter.Enabled &&
                             !Field<ActionButton>("addLocation").Enabled && logical.Value == "—", "LeavingSoftwareFlowClearsPrivateModelAndSummary");
+                        overviewPanel.SetOverview(expanded);
+                        grid.CurrentCell = grid.Rows[1].Cells[0];
+                        OpenMenu();
+                        Check(!remove.Enabled, "LeavingSoftwareFlowClearsRemovalPermissions");
+                        overviewPanel.ClearOverview();
 
                         Size large = form.ClientSize;
                         foreach (Size target in new[] { new Size(880, 680), new Size(1100, 780), new Size(880, 680) })
@@ -196,6 +249,8 @@ internal static class SoftwareOverviewPanelTests
                                 footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
                                 "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
                         }
+                        overviewPanel.Dispose();
+                        Check(menu.IsDisposed, "OverviewDisposesItsOwnedLocationMenu");
                     }
                     catch (Exception error) { failure = error.Message; }
                     finally { form.Close(); }

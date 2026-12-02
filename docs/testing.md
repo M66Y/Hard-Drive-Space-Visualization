@@ -1,5 +1,28 @@
 # 开发验证与可选基准
 
+## C139 软件补充位置解除关联
+
+构建应用与测试项目 Release 后执行：
+
+```powershell
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-removal-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-location-removal-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-overview-ui-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression --dpi-96
+```
+
+移除专项两档各20项，使用自建EXE/目录、生产发现与实际单根扫描，受控完成点覆盖识别期间返回后的迟到结果；检查解除已扫描、失效及重叠补充位置、16项名额恢复、重新添加、原入口拒绝、原文件及扫描树/查询保留，以及自动来源可能重新出现。解除关系不删除文件、不重新扫描目录树。重添位置显示“未扫描”时，不能仅凭主窗保留的同路径旧树启用用途分析；主动重新扫描后才恢复资格。
+
+概览专项两档各44项，补允许名单规范化、右键只选择、左键仍扫描、失效补充项可解除、忙态禁用、清空权限与菜单释放。列表鼠标事件改用`CellMouseClick`区分左右键；反射调用需明确`DataGridViewCellMouseEventArgs`参数类型，不能使用存在重载歧义的名称查找。控件事件测试不冒充外部键盘菜单操作。
+
+导航专项两档各29项、用途主窗各34项通过。导航中的“成功切到另一EXE后再切回”须核对概览恢复、旧树/查询保留，但摘要为“—／未扫描”、用途入口禁用且上下文为空；仅丢弃迟到发现、从未切走原软件时，原有效摘要仍可分析。完整UI两档退出码0，总耗时18.958/17.170秒，不是帧率或交互延迟测量。自建数据的真实系统选择框、右键菜单与文件保留另有实际窗口观察，见[C139证据](../iterations/2026-12-02-139-software-location-removal/README.md)。
+
 ## C138 同软件重选与补充位置归属
 
 构建测试项目 Release 后运行：

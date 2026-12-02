@@ -2,13 +2,12 @@
 
 ## 当前基线与范围（2026-12-02）
 
-- 本轮从 main `753e6a8` 接续，C137已合并推送；C138在codex/software-reselection-c138修同EXE/快捷方式重选丢补充位置；验收完成，提交推送以Git实查为准。
-- 选择入口快照原补充路径及所属EXE；同一次STA解析后匹配规范化EXE路径才沿用，异EXE不继承。原位置重新核资格，仍有效摘要由既有Panel保存，不新增扫描/缓存。
-- 旧真实选择参数等价反例checks3失败，worker/fixture已清；双Release0警告，新专项两档14、发现38、导航各29、多位置各22及完整UI两档通过（16.8/15.2秒）。
-- 原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 与3份日期备份属于用户改动，不覆盖或提交。没有个人目录、VHD/VSS/raw、提权或系统设置许可，不打包发布。
-- 当前规则默认直接推进，阶段内不重复确认；不可恢复覆盖/关键缺失信息才问，数据范围须核对当轮授权。
-正常开发版artifacts/c138-normal/AsukaLens.exe已实际打开；重选验证为主窗入口调用+真实发现扫描，不冒称完整系统选择框鼠标验收。[C138记录](../../../../iterations/2026-12-02-138-software-reselection/README.md)。后续补充位置单独解除关联缺口已有只读评审，尚未实施。
-
+- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前推进C139，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
+- C138已合并推送main `f2137b5`。同EXE/真实快捷方式重选保留补充位置，异EXE不继承；单次STA解析，原资格重核、摘要机制不变。新两档14、发现38、导航各29、多位置各22、完整UI两档通过，双Release0警告；正常版artifacts/c138-normal/AsukaLens.exe已实际打开。[C138记录](../../../../iterations/2026-12-02-138-software-reselection/README.md)。
+- C139分支codex/software-location-removal-c139已完成待提交：补充列表右键解除关联，不删文件；重新发现后发布，保留旧scan/query，root不可移除，右键不扫描。移除20/概览44/导航29/用途主窗34各两档、完整UI两档18.958/17.170秒通过，双Release0警告。实际系统选择框→补充→右键移除2变1、文件8192字节仍在、自动根菜单禁用已观察。正常版artifacts/c139-normal/AsukaLens.exe留开，无截图归档。
+- C139补反例checks7失败：移除再加同path时未扫描却可拿旧tree做用途分析；已用既有HasScanSummary门禁修复，不加新缓存/状态。最终20两档已覆盖重新扫描才恢复、自动候选重新出现不归属、16名额释放、晚到取消发布。
+- C140仅准备ignored草稿：扫描未完关闭可能由取消catch回写disposed面板；尚未实测/改生产。只先取受控反例，禁止盲加catch或Timer/Refresh guard。
+- 原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 与3份日期备份属于用户改动，不覆盖或提交。当前规则默认直接推进，阶段内不重复确认；不可恢复覆盖/关键缺失信息才问。
 ## C137 当前实现与验收
 
 - 旧DragEnter未查忙/AllowedCopy且拒绝不清旧Effect；Drop未再验目录便清旧软件上下文。旧反例checks3失败，worker/fixture clean；helper初构建因lambda _遮蔽out discard失败，更名sender后通过。

@@ -32,6 +32,7 @@ internal sealed partial class MainForm
         softwareBack.Click += (_, _) => ShowSoftwareOverview();
         softwarePanel.LocationRequested += async location => await AnalyzeSoftwareLocation(location);
         softwarePanel.AddLocationRequested += async () => await AddSoftwareLocation();
+        softwarePanel.RemoveLocationRequested += async location => await RemoveSoftwareLocation(location);
         softwarePanel.ChooseSoftwareRequested += async () => await ChooseSoftware();
         softwarePanel.ChooseFolderRequested += async () => await ChooseFolder();
         softwarePanel.BackToFolderRequested += () => ShowScanWorkspace();
@@ -82,6 +83,21 @@ internal sealed partial class MainForm
     private Task DiscoverSoftware(string selection, IReadOnlyList<string> userLocations) =>
         DiscoverSoftwareCore(selection, userLocations, null);
 
+    private bool CanRemoveSoftwareLocation(SoftwareLocation location) =>
+        selectedSoftware?.Locations.Any(item => ReferenceEquals(item, location)) == true &&
+        location.Kind is not (SoftwareLocationKind.EntryDirectory or SoftwareLocationKind.InstallDirectory) &&
+        softwareUserLocations.Any(path => SameLocation(path, location.Path));
+
+    private async Task RemoveSoftwareLocation(SoftwareLocation location)
+    {
+        if (scanCancellation != null || discoveringSoftware || !CanRemoveSoftwareLocation(location)) return;
+        string executable = selectedSoftware!.ExecutablePath;
+        var remaining = softwareUserLocations.Where(path => !SameLocation(path, location.Path)).ToArray();
+        // Reclassify the remaining user and installation sources before publishing.
+        // The existing scan remains available independently of this association.
+        await DiscoverSoftware(executable, remaining);
+    }
+
     private async Task DiscoverSoftwareCore(string selection, IReadOnlyList<string> userLocations, string? locationsOwner)
     {
         if (discoveringSoftware || scanCancellation != null) return;
@@ -104,6 +120,7 @@ internal sealed partial class MainForm
             if (locationsOwner == null || SameLocation(locationsOwner, overview.ExecutablePath))
                 softwareUserLocations.AddRange(userLocations);
             selectedSoftware = overview;
+            softwarePanel.SetRemovableLocations(overview.Locations.Where(CanRemoveSoftwareLocation).Select(location => location.Path));
             softwarePanel.SetOverview(overview);
             ShowSoftwareOverview();
         }
@@ -252,6 +269,7 @@ internal sealed partial class MainForm
         if (!softwareReviewEnabled || !softwareOverviewActive || selectedSoftware == null || scan == null || scanCancellation != null ||
             discoveringSoftware || showingPreview || softwarePanel.SelectedLocation is not { CanScan: true } location ||
             !selectedSoftware.Locations.Any(item => ReferenceEquals(item, location)) ||
+            !softwarePanel.HasScanSummary(location.Path) ||
             !SameLocation(location.Path, scan.Root.Path)) return null;
         // No real product mapping has been validated yet. Empty identity/rules
         // deliberately leave uses unknown instead of guessing from names.

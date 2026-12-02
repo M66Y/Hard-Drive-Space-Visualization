@@ -14,6 +14,9 @@ internal sealed class SoftwareOverviewPanel : UserControl
 
     private readonly Dictionary<string, LocationNumbers> numbers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> scanStates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> removableLocations = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ContextMenuStrip locationMenu = Theme.CreateContextMenu();
+    private readonly ToolStripMenuItem removeLocation = new("移除此补充位置（不删除文件）") { Enabled = false };
     private SoftwareOverview? overview;
     private string? selectedPath;
     private bool updatingRows;
@@ -47,6 +50,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private readonly ColumnStyle reviewColumn = new(SizeType.Absolute, 0);
 
     internal event Action<SoftwareLocation>? LocationRequested;
+    internal event Action<SoftwareLocation>? RemoveLocationRequested;
     internal event Action? AddLocationRequested;
     internal event Action? BackToFolderRequested;
     internal event Action? ChooseSoftwareRequested;
@@ -73,6 +77,20 @@ internal sealed class SoftwareOverviewPanel : UserControl
         discoveryBusy = busy;
         UpdateActionState();
     }
+
+    internal void SetRemovableLocations(IEnumerable<string> paths)
+    {
+        removableLocations.Clear();
+        foreach (string path in paths) removableLocations.Add(Key(path));
+        UpdateRemoveAction();
+    }
+
+    internal bool HasScanSummary(string path) => numbers.ContainsKey(Key(path));
+
+    private SoftwareLocation? RemovableSelection() => !discoveryBusy && SelectedLocation is { } selected &&
+        removableLocations.Contains(Key(selected.Path)) ? selected : null;
+
+    private void UpdateRemoveAction() => removeLocation.Enabled = RemovableSelection() != null;
 
     private void UpdateReviewAction()
     {
@@ -239,6 +257,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
     {
         overview = null;
         selectedPath = null;
+        removableLocations.Clear();
         numbers.Clear();
         scanStates.Clear();
         HasFolderResult = false;
@@ -332,6 +351,13 @@ internal sealed class SoftwareOverviewPanel : UserControl
         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "size", HeaderText = "大小", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
         locations.Columns.Add(new DataGridViewTextBoxColumn { Name = "status", HeaderText = "归属", FillWeight = 19, SortMode = DataGridViewColumnSortMode.NotSortable });
         locations.AccessibleName = "软件关联位置列表";
+        locationMenu.Items.Add(removeLocation);
+        locationMenu.Opening += (_, _) => UpdateRemoveAction();
+        removeLocation.Click += (_, _) =>
+        {
+            if (RemovableSelection() is { } selected) RemoveLocationRequested?.Invoke(selected);
+        };
+        locations.ContextMenuStrip = locationMenu;
         // SelectionChanged runs before CurrentRow is updated on some native
         // DataGridView paths. CurrentCellChanged sees the row the user actually
         // moved to, including keyboard navigation.
@@ -340,9 +366,16 @@ internal sealed class SoftwareOverviewPanel : UserControl
             if (updatingRows || locations.CurrentRow?.Tag is not SoftwareLocation selected) return;
             SelectLocation(selected);
         };
-        locations.CellClick += (_, eventArgs) =>
+        locations.CellMouseDown += (_, eventArgs) =>
         {
-            if (eventArgs.RowIndex >= 0 && locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation { CanScan: true } selected)
+            if (eventArgs.Button != MouseButtons.Right || eventArgs.RowIndex < 0) return;
+            locations.CurrentCell = locations.Rows[eventArgs.RowIndex].Cells[0];
+            if (locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation selected) SelectLocation(selected);
+        };
+        locations.CellMouseClick += (_, eventArgs) =>
+        {
+            if (eventArgs.Button == MouseButtons.Left && eventArgs.RowIndex >= 0 &&
+                locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation { CanScan: true } selected)
             {
                 SelectLocation(selected);
                 if (!discoveryBusy) LocationRequested?.Invoke(selected);
@@ -360,6 +393,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
         enterLocation.Text = SelectedLocation?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
         foreach (var tile in tileControls) tile.Enabled = !discoveryBusy;
         UpdateReviewAction();
+        UpdateRemoveAction();
     }
 
     private void UpdateContent(bool rebuildRows = true)
@@ -509,6 +543,12 @@ internal sealed class SoftwareOverviewPanel : UserControl
     };
 
     protected override void OnPaintBackground(PaintEventArgs eventArgs) => Wallpaper.Paint(this, eventArgs.Graphics);
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) locationMenu.Dispose();
+        base.Dispose(disposing);
+    }
 }
 
 internal sealed class SoftwareLocationTile : Control
