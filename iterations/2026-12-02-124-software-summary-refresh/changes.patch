@@ -1,0 +1,566 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 5783c98..8bfb43b 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -1,156 +1,57 @@
+ # AsukaLens 开发检查点
+ 
+-## 当前 C123：软件位置路径去重（2026-12-02）
++## 当前基线与范围（2026-12-02）
+ 
+-基线 `7e40c5e`。重复补充入口/已有目录曾产生重复候选行，旧反例失败；现在规范化同路径只保留一行，添加前排除已有路径，不消耗补充名额，真正父子重叠仍候选。测试Release零警告，位置发现38通过。未读取个人目录或发布；原有规则/路线及备份保留。[记录](../../../../iterations/2026-12-02-123-software-location-dedup/README.md)。
++- C123 已提交推送至 `34452c3`；C124 在其上修复软件重新发现后的概览摘要刷新。提交/推送结果以 Git 实查为准。
++- 用户本轮要求连续推进 1 小时；范围为 APP-01 剩余验收与具体缺陷修正，不打包发布。没有本轮个人目录、VHD/VSS、原始页或管理员实测许可。
++- 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
++- 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+ 
+-## 当前 C122：系统入口流程已观察，修复同名归属与刷新标记（2026-12-02）
++## C124：重新发现软件后的摘要刷新
+ 
+-基线 `22a37d2`。正常程序经系统文件框选择自建 EXE，实际完成未扫描概览→点击两文件扫描→返回316 KB双口径摘要，夹具清理。发现同根同名不同EXE安装记录误归独占、发现期间Ctrl+F5残留强制标记，两条旧反例失败后定向修正。发现35、主窗两档各15、完整UI两档通过，双Release零警告；缺图标/非EXE图标及等价重复保持原行为。个人软件归属和Windows10新入口未验，未发布。原有未提交规则/路线及备份保留。[记录](../../../../iterations/2026-12-02-122-software-scope-and-refresh/README.md)。
++基线 `34452c3`。从快捷方式重新发现同一 EXE 并补充位置后，旧扫描根普通刷新曾更新树却不更新概览，旧测试在第11项失败。改为概览按已纳入根接收完成/中断状态，清除“最近点击位置”死字段。新增真实两位置、快捷方式、同根/跨根硬链接验收，两档各22项通过；未重扫位置保持上次摘要，不跨根相加。双Release零警告，旧主窗两档各15通过。[本轮记录](../../../../iterations/2026-12-02-124-software-summary-refresh/README.md)。
+ 
+-## 当前 C121：损坏快捷方式给出可操作提示（2026-12-01）
++## C122–C123：真实入口与位置边界已补齐
+ 
+-基线 `d767771`。生产 `Discover` 读取自建损坏 `.lnk` 时原本落到通用错误；现在提示改选主程序 EXE 或重建快捷方式。位置发现专项 30 项通过，测试项目 Release 零警告，夹具清理。未读个人入口、未改归属／扫描规则、未发布；系统文件选择框的人工操作和个人软件体验仍未验。原有未提交规则／路线文档及备份保留。[C121 记录](../../../../iterations/2026-12-01-121-invalid-shortcut-message/README.md)。
++- C122 `7e40c5e`：正常程序经系统文件框选择自建 EXE，实际看到未扫描概览→点击两文件扫描→返回316 KB双口径摘要；夹具清理。
++- C122 旧反例复现同根同名不同EXE误归独占、发现期间Ctrl+F5遗留强制扫描标记；定向修正。发现35、主窗两档各15、完整UI两档通过，双Release零警告。缺图标/非EXE图标及等价重复保持原行为。[记录](../../../../iterations/2026-12-02-122-software-scope-and-refresh/README.md)。
++- C123 `34452c3`：重复补充入口/已有目录曾产生重复候选行；规范化同路径只一行，添加前排重不占名额，真正父子重叠仍候选。旧反例失败后修正，发现38通过。[记录](../../../../iterations/2026-12-02-123-software-location-dedup/README.md)。
+ 
+-## 当前 C120：下载根拒绝与独立子目录接受均经生产入口检查（2026-12-01）
++## APP-01 已实现与尚未验收
+ 
+-基线 `08bcb10`。在自建“下载”目录及其专用便携子目录各放空 EXE，生产 `Discover` 对前者拒绝、后者接受；位置发现专项 29 项通过，测试项目 Release 零警告，夹具逐项清理。测试输出已明确合成和自建目录生产调用并存。没有读取个人下载目录或改变产品；系统文件选择对话框的真实操作仍未验。原有未提交规则／路线文档及备份继续保留。[C120 记录](../../../../iterations/2026-12-01-120-portable-download-child/README.md)。
++- C115 用户已批准：EXE/快捷方式→未扫描概览→主动点击单位置→原有三视图；可补充独立目录，只保存逐位置数字摘要，不拼多根树、不认领同名缓存、不自动删除。
++- C116–C117：下载根/自定义“下载”或“Downloads”不能整体算一款软件；独立子目录仍允许；入口不可访问、快捷方式目标和损坏快捷方式均有明确提示。
++- C119–C121 已推送：生产发现与正式扫描链两档各7项；下载根拒绝/专用子目录接受；损坏快捷方式生产夹具，最终位置专项30项。当时系统文件框待验状态已由C122自建实际流程补齐。
++- 个人已装软件的归属、Windows 10 新入口、商店应用完整关联仍未验；不把自建夹具当个人软件证据。
++- APP-02 缓存建议、CLEAN-01 删除恢复、广泛自动关联属于后续范围。下一步以本轮实际缺陷和用户体验反馈决定，不为凑改动扩功能。
++- [使用范围](../../../../docs/software-occupancy.md) · [C115记录](../../../../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
+ 
+-## 当前 C119：软件入口生产链在自建目录通过（2026-12-01）
++## 当前绘制与界面基线
+ 
+-基线 `93ac616`。新增独立入口复制项目测试 EXE 到自建目录，正式 `DiscoverSoftware` 后概览仍未扫描；点击位置运行正式扫描器，核对单根结果、两种大小，再返回概览核数字摘要。当前 DPI 与 96 DPI 各 7 项通过，夹具清理。正式产品代码未改；Windows 系统文件选择框、个人软件归属和 Windows 10 新路径未验，不能据此写为全部 APP-01 体验通过。用户原有 `AGENTS.md`、两份路线文档及备份继续保留，不纳入本轮。[C119 记录](../../../../iterations/2026-12-01-119-software-live-flow/README.md)。
++- C67三阶段界面已获接受；原有背景/焦点/Zoom/字号、完整圆角、1.15倍沿边柔光、无悬停文字/动态说明行保留。C61图表列表详情联动及主动进入父目录不变。
++- C57+DIB默认，C55回退保留；C110修复144 DPI根原生复制错误导致合成层失活，C112有效根DC直拷后用户确认缩放可以接受，最大化单次仍数百毫秒，不能说完全不重绘。
++- C112原生/托管/壁纸回退和128 MiB预算保留，不跳过不能证明安全的嵌套WM_SIZE；独立背景层句柄波动不可与根修复混为同一结论。
++- C113仅提前输出独立资源专项六轮数值，144三次/96两次均通过、未见持续增长；历史偶发不宣称全消失，复发时先看数值。
++- C114补最小窗口密度/长路径/取消恢复组合；两档自动通过。Windows10新绘制、真实跨屏、连续人工观感未被自动测试替代。
++- C118 `93ac616` 修测试宿主超时关闭异常，独立注入失败受控、线程/夹具清理；完整UI两档通过。保留90秒总预算/单条件8秒，不用扩大预算掩产品失败。
++- [现状](../../../../docs/project-status.md) · [绘制历史](../../../../iterations/2026-12-01-112-ui-root-direct-copy/README.md) · [宿主收尾](../../../../iterations/2026-12-01-118-ui-timeout-teardown/README.md)。
+ 
+-## 当前 C118：UI 宿主超时关闭异常已纳入受控失败（2026-12-01）
++## 扫描性能与 NTFS 决策索引
+ 
+-基线 `e37e0e3`。只改测试宿主与专项检查：`Shown` 的异步收尾若关闭窗体抛错，记录异常并退出该测试线程。独立子进程注入短预算和一次合成关闭失败后，父进程核对失败状态、线程完成、夹具清理且无未处理异常；测试项目 Release 构建零警告，完整 UI 144/96 DPI 各通过一次（约 20/18 秒）。原 90 秒总预算与单条件 8 秒不变，正式产品未改。此前 C115 超时的具体系统句柄异常未在本轮原样复现，不能据合成注入宣称所有 Windows 异步异常已消失。用户现有 `AGENTS.md`、两份路线文档及备份不并入。[C118 记录](../../../../iterations/2026-12-01-118-ui-timeout-teardown/README.md)。
++- 正式NTFS快扫仍实验、默认关；C28同快照正确性Matched，不等于WizTree级整盘提速；链接目标排除，未知占用不是零。
++- C68完整F/O跨时点大小/占用不同，拒绝性能结论。个人数据仅ignored本机摘要，不公开；旧卷许可已结束。
++- C71–C73目录祖先复用合成/受控实测正确，但反转顺序后收益不稳，正式仍原核验。
++- C80/C92固定十万文件端到端中普通仍领先；紧凑writer只测试可选，不能由合成传输收益改产品默认。
++- C93–C94五段尾帧计时、可取消读取和真实报告防漏已通过；尾帧独立30秒失败与用户取消区分，旧协议不变。
++- C95–C97大小补查祖先候选及同快照隔离盘逐项正确，但Native分段收益受缓存顺序影响，未接正式快扫；叶实际打开/身份/两种大小/权限/硬链接保留。
++- C98–C108不继续无证据微优化：发布复核合成约32–34ms、汇总排序约8–23ms不足解释总耗时；逐文件句柄不能凭重叠代理计时删除；无VSS的USN双水位不足证明同一时点。
++- PERF-001普通高速不稳定快于自动保持P2延期；无日志仍核所有元信息，自动不是实时负载自适应。
++- [计时口径](../../../../docs/ntfs-product-timing.md) · [祖先候选](../../../../docs/ntfs-native-supplement-ancestor-plan.md) · [无快照审查](../../../../docs/ntfs-live-source-review.md) · [后续计划](../../../../docs/development-plan.md)。
+ 
+-## 当前 C117：自定义下载目录不再被误当软件根（2026-12-01）
++## 交付与历史保留
+ 
+-基线 `e73e1b8`。C116 仅证明系统 Known Folder 路径和手工构造错误文案，未覆盖自行命名的下载目录；本机元信息核对发现两者可不同。本轮把末段精确为“下载”或“Downloads”的目录排除，保留子目录可用，并细化所选入口／快捷方式目标不可访问提示。双 Release 构建零警告，生产 `Discover` 的自建目录夹具与共 28 项合成位置检查通过，主窗入口 14 项通过。真实窗口只验到入口对话框弹出，文件选择未由自动化工具完成；不宣称用户原始通用弹窗的实际成因已复现或真实个人软件归属已通过。未读个人目录、打包或发布。原有 `AGENTS.md`、两份路线文档及备份未并入。[C117 记录](../../../../iterations/2026-12-01-117-custom-download-entry/README.md)。
+-
+-## 当前 C116：下载目录 EXE 的拒绝原因已明确（2026-12-01）
+-
+-基线 `1fbde18`。用户选择下载目录中的 EXE 后只看到通用“无法识别”提示；已核实位置发现实际按既有广域根规则拒绝，主窗吞掉了具体理由。本轮只修正弹窗与使用说明，保留下载根目录不能作为单款软件扫描根。应用、测试项目 Release 构建零警告，合成位置发现 24 项通过；无个人目录读取、真实安装包识别实测或发布。已有 `AGENTS.md`、两份路线文档及其备份属于工作区其他改动，本轮未并入。[C116 记录](../../../../iterations/2026-12-01-116-software-entry-message/README.md)。
+-
+-## 当前 C115：软件入口逐位置分析候选（2026-12-01）
+-
+-基线 `aec4cc8`。用户认可“软件概览 → 单位置 → 现有三视图”，决定**选 EXE／快捷方式时不扫描，点击已纳入位置才扫描**。工作区已实现只读位置发现、精确安装线索、用户补充／共享候选、概览数字摘要与旧结果恢复；不跨根相加实际占用，不自动清理。Release 双构建零警告；发现 22、概览两档各 30、主窗两档各 14 项，工作空间、联动、第三阶段及完整 UI 回归两档通过。原 UI 宿主 45 秒总限时在长路径阶段超时，改为有界 90 秒后通过；超时收尾句柄竞态待独立修复。两份自有超时夹具已清理。真实正常主窗及合成概览已观察，**维护者操作反馈仍待收集**；个人已装软件、Windows 10 新路径未验，未打包发布。下一步先让用户体验本轮正常构建，再依反馈决定 APP-01 首版收尾或修正。[本轮记录](../../../../iterations/2026-12-01-115-software-occupancy-entry/README.md)。
+-
+-## 当前 C114：本机显示组合回归补齐（2026-12-01）
+-
+-基线 `352913b`。只扩展测试：最小窗口舒适／紧凑交替、长路径双行与密度切换、显示设置后最小窗口取消换根恢复。144/96 DPI 新增主窗组合各 37 项、大文件双行各 692 项通过；旧 UI、工作空间、紧凑滚动两档也通过。测试首次因未重新建立选中项而空引用，修正测试前置状态后通过，不归因于产品。没有产品源码改动、个人目录读取或发布；跨屏、Windows 10 新路径和连续人工观感未由本轮覆盖。下一项 APP-01 先给方案／预览待用户确认。[C114 记录](../../../../iterations/2026-12-01-114-local-display-combinations/README.md)。
+-
+-## 当前 C113：背景层资源波动补充可诊断输出（2026-12-01）
+-
+-基线 `f2bb792`。独立 `CompositionBackdropTests` 的六轮 GDI/USER 数值现在在严格增长断言前输出；不调整阈值或产品绘制。144 DPI 三次、96 DPI 两次独立进程复测均 182 项通过，GDI 恒定、USER 恒定或下降。历史偶发失败本轮未复现，不宣称已彻底解决；再次失败时先读六轮数值再判定是否有稳定增长。C112 真实体验已认可，最大化同步仍有数百毫秒停顿但目前可接受；不因普通“继续”盲调。无个人盘、VHD/VSS、系统设置或发布操作。[C113 记录](../../../../iterations/2026-12-01-113-backdrop-resource-observation/README.md)。
+-
+-## 当前 C112：根帧直拷减轻最大化卡顿，用户已认可体验（2026-12-01）
+-
+-基线 `ca7a80c`，C111 托管缓存候选未独立采纳；C112 在其上增加自有根 DC 的 DIB 直接复制，失败保留托管帧及 C110 壁纸回退，不重置子控件故障计数。相同构建自有窗口最大化／还原 12 次：144/96 DPI 同步约 12.46→5.53／8.34→4.21 秒，根补画约 7.03→0.06／3.95→0.03 秒，初次补画后黑点均零、C57 激活、缓冲峰值不变。两档主窗、DIB（含强制回退）、根像素、缩放、完整 UI、布局及背景映射通过。用户确认体验的是 C112 候选并认为可以接受；最大化单次仍约数百毫秒。独立背景层专项仍在 `ClosedCyclesNoHandleGrowth` 失败，与此次 MainForm 分支分开。曾测嵌套 `WM_SIZE` 跳过，但可见裁切安全性不足，生产路径不启用。本轮按已授权流程归档、提交推送，**不打包发布**。无个人卷、VHD/VSS 或系统设置操作。[C112 记录](../../../../iterations/2026-12-01-112-ui-root-direct-copy/README.md)。
+-
+-## 当前 C111：闪黑消失但缩放卡顿，根补画重复工作已定位（2026-12-01）
+-
+-基线 `ca7a80c`；C110 已推送，用户反馈连续缩放不再瞬间闪黑但明显变卡。`CoverRoot` 持有完整根缓存却因 MainForm 原生复制早退而重画整窗壁纸；用户确认最小候选后已在该分支用托管 `frame.Paint`，缺失仍保留旧回退。自建 12 步探针：144/96 DPI 根重画 55→11 次，同步尺寸总约 10.54→7.53／6.40→4.77 秒，缓冲峰值不变。两档主窗、DIB、根合成、缩放、完整 UI 及四档背景像素通过，但用户实测仍卡、最大化旧尺寸画面短暂停住；候选未采纳，**本轮未提交推送**。现有 C57 和根帧只缓存背景，最大化仍在 UI 线程生成新尺寸背景、补画及子控件布局。下一步先量最大化各阶段，再审有效 DC 复制或合并重复补画原型，保留 C110 无闪黑回退。四份 ignored 自有探针报告暂留本机供后续对照，不入库；无个人卷、VHD/VSS 或发布授权。[方案](../../../../docs/ui-root-cover-cache-plan.md) · [记录](../../../../iterations/2026-12-01-111-ui-root-cover-cost/README.md)。
+-
+-## 当前 C110：根窗口托管回退已接入，真实效果待确认（2026-12-01）
+-
+-基线 `33260df`。用户明确批准 C109 方案后，正式 `MainForm` 根背景在原生复制前转用现有托管像素绘制；子控件原生复制、DIB/C57 发布、C55 回退及 128 MiB 预算不变。两档默认主窗各 83、组合各 79、DIB 集成各 26、根合成各 43 项通过；背景映射四档差异为零。完整 UI 两档与连续尺寸专项各 123 项通过，C57 探针 12 步无丢失、缓冲峰值低于预算。独立背景层句柄断言首轮两档失败，144 DPI 复跑通过、96 DPI 仍失败；它使用独立 `Form`，不经过新增分支。正常功能窗口稳定画面已看，用户反馈前不宣称连续缩放无瞬间黑区。不涉及个人盘、VHD/VSS、打包或发布；本轮实施和归档验证后提交推送。[边界](../../../../docs/ui-root-copy-production-plan.md) · [归档](../../../../iterations/2026-12-01-110-ui-root-copy-fix/README.md)。
+-
+-## 当前 C109：144 DPI 根背景修复方案已细化，正式代码未改（2026-12-01）
+-
+-基线 `b053453`。只读核对 C99：测试开关让 MainForm 根原生复制提前回退到现有托管绘制，144 DPI 主窗 83 项通过；子控件、DIB 根帧、C57 发布和 C55 回退可保持原路。已写明确正式改动与两档 DPI、资源、真实视觉验收边界；这是当时的未实施状态，现由上方 C110 取代。[记录](../../../../iterations/2026-12-01-109-ui-root-copy-plan/README.md)。
+-
+-## 当前 C108：不把高速目录内并行直接扩到自动（2026-12-01）
+-
+-基线 `5815c8c`。只读复核确认自动/高速在 SSD 上都最多八路目录任务，高速完整扫描在大目录且目录额度空闲时另借共享八路文件读取；历史固定夹具混合形态高速比自动略慢，真实目录收益不稳。结合 C107 重叠计时，不调整正式并发、阈值或统计合同，也未做卷操作。下一步普通性能需要具体候选和同条件产品验收；C99 绘制正式修复继续等待用户决定。[记录](../../../../iterations/2026-12-01-108-ordinary-concurrency-review/README.md)。
+-
+-## 当前 C107：普通扫描打开成本已分开观察，仍无可直接省去句柄的方案（2026-12-01）
+-
+-基线 `a610331`。仅测试程序集修正 C105 计时口径并增加打开/关闭代理；自建一万文件平坦和 100 目录两次各四样本：仅读取约 263–277 ms、打开/关闭约 186–232 ms、完整单路约 266–297 ms。范围重叠不可相减，不能外推个人盘。Release 构建、身份/两种大小/硬链接/修改时间/写入中状态、取消通过，夹具清理。正式扫描未改。C106 未找到可直接替换的同句柄 Win32 接口，下一步需具体产品候选及同条件对照；C99 绘制正式修复另待用户决定。[记录](../../../../iterations/2026-12-01-107-ordinary-native-stage-timing/README.md)。
+-
+-## 当前 C106：没有可直接替换同句柄核验的单次 Win32 接口（2026-12-01）
+-
+-基线 `d171647`。只读对照 `NativeStorage` 与微软 API：目录批量信息缺逐文件打开/共享状态及硬链接数，Win32 句柄查询无合并全部字段的 `FileStatInfo` 类别，按名称统计接口不满足同句柄身份与写入判定。正式扫描未改、未访问卷或生成夹具。下一项只改善 C105 自有目录测试口径并分出打开/关闭成本代理，不相减不同范围的数字；产品改动另给方案。C99 正式背景修复仍待用户决定。[记录](../../../../iterations/2026-12-01-106-ordinary-metadata-api-audit/README.md)。
+-
+-## 当前 C105：普通扫描的逐文件读取值得审方案，仍无提速承诺（2026-12-01）
+-
+-基线 `3cad23e`。测试专用自有两组一万文件目录，两次各四样本暖缓存：预枚举读取＋核对中位约 279–302 ms，完整单路扫描约 296–321 ms；身份、两种大小、硬链接、跳过／未知和预取消通过，夹具安全清理，Release 零警告。两项不独立，不能相减；正式代码和策略不变。下一步若用户选择普通扫描，先评审保留每文件权威核验的具体优化及可比验收。C99 正式背景修复另待用户决定。[记录](../../../../iterations/2026-12-01-105-ordinary-native-timing/README.md)。
+-
+-## 当前 C104：普通扫描末尾汇总排序在合成树中很小（2026-12-01）
+-
+-基线 `c58d0fe`。测试程序集新增四形态纯内存计量；十万文件两次运行的汇总中位约 8–13 ms、排序约 12–23 ms，硬链接／未知／两种大小／预取消通过，Release 零警告。正式扫描不变，未建盘、VSS 或读个人目录。结论只限热内存树：不为收尾段改算法，普通扫描若继续先量自建目录的逐文件原生读取。C99 根背景正式修复仍待用户决定。[记录](../../../../iterations/2026-12-01-104-ordinary-finalization-synthetic/README.md)。
+-
+-## 当前 C103：普通扫描热点仍需分段计量（2026-12-01）
+-
+-基线 `5ab9b1d`。只读查 `DiskScanner`、原生元信息读取、末尾汇总排序和既有基准。每文件句柄核身份／两种大小／硬链接不可直接删；汇总排序未独立计时。若用户选择普通扫描方向，先用自建目录＋内存树的测试专用计量定位，必要时再动算法；不因 C102 的无快照障碍就猜测元信息必是瓶颈。本项无盘测试、产品改动或发布。[记录](../../../../iterations/2026-12-01-103-ordinary-scan-cost-audit/README.md)。
+-
+-## 当前 C102：无快照 NTFS 来源尚无同源证明（2026-12-01）
+-
+-基线 `f8b3905`。只读对照代码及微软 API：普通 USN 仅用于完整结果间的增量刷新；live 枚举不带两种大小，同一打开周期重复写入可不产生新 USN，故首尾空区间不足以证明目录/MFT/Native 同时点。长期 VSS 只代表旧时点。正式快扫未改，无盘操作。下一步先给纯合成一致性门禁方案；即使模型通过也不代表真实卷可取代快照。C99 根背景正式修复待用户决定。[记录](../../../../iterations/2026-12-01-102-ntfs-live-source-review/README.md)。
+-
+-## 当前 C101：发布复核不是十万文件夹具主瓶颈（2026-12-01）
+-
+-基线 `3984817`。测试专用纯合成入口对预建一万／十万树预热并换序，两次各测四样本；十万发布复核中位约 32–34 ms，整次调用分配中位约 28.7 MB。取消、坏树、声明排除项通过，个人计时旧专项71项通过；正式扫描未改，无 VHD/VSS/raw。下一步停止对这一段的猜测性微优化，先只读评审快扫来源与一致性整体方案；C99 根背景产品修复仍待用户决定。见[记录](../../../../iterations/2026-12-01-101-ntfs-publication-synthetic/README.md)。
+-
+-## 当前 C100：NTFS 发布复核成本待合成计量（2026-12-01）
+-
+-基线 `04cf5af`。只读核对 C80/C81/C87/C92：既有公开证据不能认定剩余最大阶段，MFT 页与快照清理无所猜的重复，交付小改不足以扭转既有夹具结论。下一项测试专用一万／十万树的 `PublicationValidation` 计量，不建盘、VSS 或读个人卷；不据合成时间切换默认。C99 诊断已提交推送，根背景最小正式修复方案待用户确认。见[记录](../../../../iterations/2026-12-01-100-ntfs-publication-audit/README.md)。
+-
+-## 当前 C99：144 DPI C57/DIB 失败链已定位（2026-12-01）
+-
+-基线 `9aebf76`，本轮只对自有窗口做诊断并增强测试失败状态。144 DPI 主窗首次合成激活失败：根背景连续三次 `BitBlt` 错误 6 使 `RenderSession.Active=false`，`RootFrame` 返回空帧，C57 停在 `Waiting`、错误码 0；资源预算未满。关闭分隔面板直画无效，仅测试中让根背景用现有托管回退，144 DPI 默认主窗 83 项通过；独立 C57 182 项和 96 DPI 主窗 83 项通过。正式绘制未改，下一步建议这处最小修复并做完整视觉/资源检查；未读个人卷或建盘。C98 本地提交 `9aebf76`，远程上传以 Git 实查为准。[C99 记录](../../../../iterations/2026-12-01-99-dib-dpi-diagnostic/README.md)。
+-
+-## 当前 C98：NTFS 完整扫描收益上限只读审查（2026-12-01）
+-
+-基线 `9607226`。C80／C92 固定十万文件夹具均显示普通扫描更快；C80 即使数学上扣去权限启动、整个快照与整个 Native 补查阶段，快扫剩余仍高于普通。C97 仅证明同快照结果一致和祖先属性查询减少，补查耗时受顺序影响。因此暂不开发完整主窗口祖先候选计时入口或新建测试盘，不切正式默认。此项未扫描、建盘或改产品；下一步先只读评审更大阶段的可优化上限，独立 C57/DIB 当前 DPI 专项可并行核查。C97 卷读取许可不延续。[C98 记录](../../../../iterations/2026-12-01-98-ntfs-benefit-bound/README.md)。提交与推送以 Git 实查为准。
+-
+-## 当前 C97：Native 补查同快照隔离盘对照完成（2026-12-01）
+-
+-基线 `104d27e`；用户批准的[本轮边界](../../../../docs/ntfs-native-supplement-live-plan.md)是一枚新建并格式化的 1 GiB 隔离 VHD、约十万合成文件、最多两份依次清理的 VSS，每份最多 1,048,576 入口、1 GiB＋2 MiB 原始页、65,536 次 raw 请求、20,000 个唯一 Native 对象。不读个人卷。测试专用同快照对照与提权后夹具复核已完成，新合成 40,254 项、脚本证据修正后 42 项及相关回归、双 Release 构建通过。真实两份快照各 10,000 对象，逐项结果一致、各路叶句柄打开＝释放＝10,000；原路径每轮 20,000 次祖先属性查询，候选 1,168／1,206。耗时顺序影响明显，只能作为 Native 分段样本，不能宣称产品提速。两份快照与 VHD 均确认清理，夹具目录无残留；正式快扫和界面未改，未发布。实测脚本成功报告曾因退出码表漏状态而返回 1，随后无卷合成修正并通过，未重跑盘。下一步先只读评审是否值得做完整主窗口同条件对照；新卷、VSS、raw 权限需另行确认。最终提交推送以 Git 实查为准。[C97 归档](../../../../iterations/2026-12-01-97-ntfs-native-pair-live/README.md)。
+-
+-## 当前 C96：Native 补查测试来源适配器（2026-12-01）
+-
+-基线 `b3724b1`；用户批准只在测试宿主增加私有来源适配器并做纯合成验证，未授权本轮 VHD/VSS、个人卷或原始页读取。`NtfsPersonalScan.Run` 的测试专用显式开关在目录读取和链接过滤后把同一清单交给私有来源租约；来源代际、快照数据根、根身份及清单对象均固定。每个叶仍用元信息句柄核对，关闭先标失效、于来源锁外清证明，再做原清理。原 `LookupSize`、正式程序默认路径和界面不变。新增合成专项 10096 项，来源52、大小46、目录84、目录祖先94、链接排除36、个人计时71项及双项目Release构建通过。尚未真实建快照或测试 Win32 句柄行为，不能宣称产品提速；清单确由来源枚举的保证来自可信扫描入口顺序，不是 factory 单独证明。最终归档提交与推送以 Git 实查为准，未发布。
+-
+-下一步先确定自有隔离盘的容量、数据形态、VSS 次数、原始读取预算及清理，再在同一快照逐项比较原核验/候选与完整耗时；卷操作需新一轮确认。C57/DIB 当前 DPI 专项另列。
+-
+-## 当前 C95：Native 大小补查祖先证明纯合成候选（2026-12-01）
+-
+-基线 `b217a34`；用户批准仅测试专用纯合成候选，不建盘/VSS、不读个人卷、不改正式快扫或界面。`tests/NtfsNativeSupplementAncestorCandidate.cs` 使用模拟来源和叶元信息回调；完整祖先证明才复用，未命中或容量／字符预算满额整条原核验。叶属性、模拟 Open/Read、身份、两种大小、链接数及删除状态逐项保留；失败、取消、来源关闭清空证明。10000叶/100父的合成属性回调30000→10200，叶模拟打开两边均10000；10084项断言及双项目Release构建通过。该结果不证明真实VSS/ACL/句柄/产品提速。最终提交推送以Git实查为准，未发布。
+-
+-下一步先给测试专用真实来源适配器方案，核来源锁顺序、完整叶路径和清理，再另定隔离盘/VSS/raw预算做同快照逐项与完整耗时验收；C95许可不延续。C57/DIB当前DPI专项仍单列。
+-
+-## 当前 C94：分段计时尾帧与真实报告防漏（2026-12-01）
+-
+-基线 `3c8f66b`。C93 的测试尾帧在部分发送或发送完不关管道时可能阻塞到总扫描超时，已改为可取消的定长异步读取；用户取消及时退出，独立 30 秒超时归类通信失败。真实隔离盘报告现强制每个已完成 F/C 样本具备五项分段数据，历史与无助手合成读取仍兼容。合成尾帧 101 项、新六轮报告 66 项、旧报告 174 项，wire 277、bridge 45、coordinator 68、个人计时 71、产品主窗自建目录 46、紧凑预验 58 项及双项目 Release 构建通过；最终提交推送状态以 Git 实查为准。本轮未建 VHD/VSS、未读个人卷、未改默认快扫或界面，未发布。
+-
+-当前建议不只为分段数值重复十万文件隔离盘：C80/C92 中普通扫描仍明显领先，C87 的合成交付改进较小。下一项优先审 `docs/ntfs-native-supplement-ancestor-plan.md` 的测试专用祖先证明复用，先纯合成反例再决定真实卷；该方案尚未获实施授权。C57/DIB 当前 DPI 专项继续独立保留，新卷/快照/raw 权限不继承。
+-
+-## 当前 C93：交付阶段独立计时仅测试可选（2026-11-30）
+-
+-基线 `cf6ffae`，用户已确认本轮只开发测试专用分段计时并先做合成验证；未授权新的 VHD/VSS、个人卷或原始页实测。六轮 F/C/O 主窗工具可选独立助手动词，在原结果校验后要求固定数字尾帧及流结束；助手测来源清理、写入前预验、写帧，接收端测帧读取与解码。旧 FO/FOOF、正式软件与默认 writer 不变。合成协议 92 项（含本机合成管道关闭时序）、六轮报告 60 项、旧报告 174 项、个人计时 71 项、主窗自建目录 46 项及相关构建/桥接/协调/协议检查通过；最终提交推送以 Git 实查为准。没有新的真实分段数值，不能改变 C92 不采纳 C 的结论。下一步先审是否值得新的隔离盘复测；建盘、快照和 raw 范围须另行确认。C57/DIB 当前 DPI 专项仍单列。
+-
+-## 当前 C92：隔离盘 F/C/O 六轮可比，候选暂不采纳（2026-11-30）
+-
+-基线 `752b552`。用户仅批准本轮一枚新建并格式化的 1 GiB VHD、十万合成文件、`FCOOCF` 六轮、最多四次短时 VSS 和约定的逐次 raw/目录上限。六轮完成、五次相邻指纹一致、四次快照清理确认，镜像已卸载删除；未读个人卷。C 两次总时长短于相邻 F，但权限等待、首次快照及混合清理/传输阶段波动，无法归因稳定收益；O 两次均快于所有 F/C。正式软件仍旧 writer，未打包。逐轮脱敏数字只在忽略的本机摘要，公开布尔与哈希见 `iterations/2026-11-30-92-ntfs-compact-live-comparison/`。本轮文档归档的提交推送状态以 Git 实查为准。下一步先审测试专用写入分段计时方案，新一轮卷/VSS许可不继承；C57/DIB专项仍单列。
+-## 当前 C91：紧凑快扫六轮计时工具（2026-11-30）
+-
+-基线 `22b7567`。用户已确认只开发测试工具，不建盘、不读个人卷、不创建快照或提权。测试程序新增 F（旧 writer）/C（紧凑预验）/O（普通完整）固定六轮 `FCOOCF`、`CFOOFC` 主窗口计时与独立校验；正式程序和默认快扫不含 C 入口。自建小目录 F/C 指纹一致，C 清理未知错误不回退；候选/旧报告纯合成校验、bridge/coordinator/wire 及双项目 Release 构建通过。实际 VHD/VSS 端到端速度和真实候选 worker 尚未测；本轮工具与归档已于 `752b552` 提交推送。下一步若做隔离盘真实对照，须重新确认范围、权限和读取预算。C57/DIB 当前 DPI 独立专项仍单列。
+-
+-## 近期关键历史索引
+-
+-- C90 基线 `c0a927f`：自有双面板分隔控件绕开首次布局 GDI 异常，恢复自建目录主窗计时；当前 DPI C57/DIB 专项仍失败，96 DPI 通过。详见 `iterations/2026-11-30-90-splitter-gdi-compat/`。
+-- C85–C89：紧凑预验仅测试可选；一万／十万合成字节等价、同管道阶段/中途断连/资源边界已查，默认未改，真实完整收益未知。详见 `docs/ntfs-compact-preflight-plan.md`、`docs/ntfs-compact-boundary-checks.md` 及相应迭代目录。C86 的 64 KiB 合并写入因收益不稳不采纳。
+-- C74–C83：隔离盘普通/旧快扫与纯合成管道计时揭示阶段成本，普通曾领先，真实 VSS 清理不能由合成测量推断。历史范围与许可均已结束，详见 `docs/ntfs-product-timing.md` 和各迭代记录。
+-- C71–C73：目录祖先复用候选合成与受控实测通过，但顺序反转后收益不稳，正式快扫仍原核验；详见 `docs/ntfs-namespace-ancestor-candidate.md` 与归档。
+-## 已接受产品与历史证据
+-
+-- C67实现e578eb7：三阶段界面均获用户接受；默认100/原有/舒适、C57+DIB/C55失败回退、现有图片/焦点/Zoom/字号/完整圆角及1.15倍沿边柔光保留；无悬停文字/动态说明行。C61对象联动和主动进入父目录不变。
+-- C55 DLL SHA256 D34D6350A54CE9F990AAF209C140D66EF922AEB538C881ECB964A7D6395F3498。活跃自建demo与正常程序不清理或关闭，历史正式快照保留。
+-- C68实现2781ebb：新34/原计时58、bridge45/coordinator68/wire277/core38/advanced25通过，完整主窗计时含同步交付，不测DWM；客户端阶段/UAC启动/清理传输合并等口径见docs/ntfs-product-timing.md。
+-- C68获准F/O各一次均返回且清理确认，但跨时点大小/占用/根统计不同，exit3拒绝性能结论、未追加扫描、不重开C28。实际数据只在ignored artifacts/ntfs-product-timing-C68，公开白名单；旧个人卷权限已用完。
+-- C28同快照已Matched；不等于稳定整盘/WizTree级提速，快扫仍实验默认关、链接目标排除。PERF-001普通高速不稳定快于自动保持P2；日志不可用仍全量元信息核验，自动模式非实时负载自适应。
+-- Windows10新绘制/新后端、真实跨屏、新密度最小窗口人工专项、磁盘活动高负载/热插拔/休眠未全验。用户跳过Win10不重复催促；历史GDI/柔光偶发原因不明，不能重列已接受的闪黑/滚动为当前缺陷。
+-- 显示单独保存不重写图片；取消恢复/普通失败回退，恢复失败留副本提示，不保证断电/多进程双文件原子。v1.5.0旧发行包不含新开发功能，当前不打包/标签/Release。
+-
+-Git/现状/当前计划优先于记忆。C69旧暂停记录的用户删除已保留，较长历史见references/decisions.md及各iterations；路线不自动授权下一阶段。
++- `v1.5.0` 是旧发行快照，不含新APP入口及后续开发功能；当前只构建/提交，不打包、改版号、打标签或Release。
++- 用户已跳过Windows10新绘制验证，不重复催促；历史已接受闪黑/滚动修正不重列为现存故障。
++- 显示单独保存不重写图片；取消/失败恢复仍保留，双文件设置不宣称断电/多进程原子。
++- C55 DLL SHA256 `D34D6350A54CE9F990AAF209C140D66EF922AEB538C881ECB964A7D6395F3498`；历史正式快照与唯一回退保留。
++- 长历史与唯一决策理由见 [decisions.md](decisions.md)、Git和各轮iterations；本页仅交接索引，不延续一次性实测许可。
+diff --git a/MainForm.Software.cs b/MainForm.Software.cs
+index 23b2977..f546301 100644
+--- a/MainForm.Software.cs
++++ b/MainForm.Software.cs
+@@ -15,7 +15,6 @@ internal sealed partial class MainForm
+     private WallpaperTable? scanWorkspace;
+     private ColumnStyle? softwareBackColumn;
+     private SoftwareOverview? selectedSoftware;
+-    private SoftwareLocation? activeSoftwareLocation;
+     private bool softwareOverviewActive, discoveringSoftware;
+ 
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+@@ -76,7 +75,6 @@ internal sealed partial class MainForm
+             softwareUserLocations.Clear();
+             softwareUserLocations.AddRange(userLocations);
+             selectedSoftware = overview;
+-            activeSoftwareLocation = null;
+             softwarePanel.SetOverview(overview);
+             ShowSoftwareOverview();
+         }
+@@ -136,7 +134,6 @@ internal sealed partial class MainForm
+                 MessageBoxButtons.OK, MessageBoxIcon.Information);
+             return;
+         }
+-        activeSoftwareLocation = location;
+         softwarePanel.SetLocationScanState(location.Path, "扫描中");
+         ShowScanWorkspace();
+         ScanResult? before = scan;
+@@ -152,14 +149,15 @@ internal sealed partial class MainForm
+ 
+     private void RecordSoftwareLocationResult(ScanResult result)
+     {
+-        if (activeSoftwareLocation != null && SameLocation(activeSoftwareLocation.Path, result.Root.Path))
+-            softwarePanel.SetLocationResult(activeSoftwareLocation.Path, result);
++        // Rediscovering the same executable (for example when adding a location)
++        // clears the last clicked tile. The overview owns eligibility by root,
++        // so a subsequent refresh still updates that root's numeric summary.
++        softwarePanel.SetLocationResult(result.Root.Path, result);
+     }
+ 
+     private void RecordSoftwareLocationInterrupted(string path, string state)
+     {
+-        if (activeSoftwareLocation != null && SameLocation(activeSoftwareLocation.Path, path))
+-            softwarePanel.SetLocationScanState(path, state);
++        softwarePanel.SetLocationScanState(path, state);
+     }
+ 
+     private void ShowSoftwareOverview()
+@@ -199,7 +197,6 @@ internal sealed partial class MainForm
+     {
+         if (selectedSoftware == null && !softwareOverviewActive) return;
+         selectedSoftware = null;
+-        activeSoftwareLocation = null;
+         softwareUserLocations.Clear();
+         softwarePanel.ClearOverview();
+         ShowScanWorkspace();
+diff --git a/docs/project-status.md b/docs/project-status.md
+index fe791a7..4a38f85 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C124 重新识别软件后的概览摘要刷新（2026-12-02）
++
++重新识别同一 EXE（例如从快捷方式进入或添加位置）后，回到已有扫描结果做普通刷新，以前扫描树虽更新，概览仍可能保留旧大小。现由概览按已纳入的扫描根接收结果和取消/失败状态，删除不再需要的“最近点击位置”字段。自建两根目录、有效快捷方式及同根/跨根硬链接测试先在旧代码第 11 项失败，修正后两档各 22 项、旧主窗两档各 15 项通过，双 Release 构建零警告；单根内去重与逐位置历史摘要均保留。[C124 记录](../iterations/2026-12-02-124-software-summary-refresh/README.md)
++
+ ## C123 补充位置不再生成重复行（2026-12-02）
+ 
+ 重复添加入口目录或已有补充目录时，以前会显示同一路径的重复候选行。现在规范化路径后只保留一行，大小写与结尾分隔符不会造成重复；真正的父子重叠位置仍显示为未纳入候选。主窗在重新发现之前排除已有位置，避免消耗补充名额。旧代码反例失败，修正后测试项目 Release 零警告、位置发现 38 项通过。未打包发布。[C123 记录](../iterations/2026-12-02-123-software-location-dedup/README.md)
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index 70733ce..727aeee 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -11,6 +11,8 @@
+ 
+ 普通“选择文件夹”仍可直接使用。扫描取消或失败时，原有的旧结果恢复规则不变；概览不会把失败位置标为完整成功。
+ 
++添加位置或改从同一程序的快捷方式进入后，已有位置的数字摘要会保留。返回该位置的扫描结果并刷新，概览同步更新这一位置；其他尚未重新扫描的位置继续显示“上次扫描”的摘要。重复添加同一路径不会生成第二行。
++
+ ## 怎样理解位置状态
+ 
+ | 状态 | 说明 | 是否可直接进入分析 |
+diff --git a/docs/testing.md b/docs/testing.md
+index d2dcd12..7f8527a 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C124 新入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-multilocation-live-tests`，另以 `--software-multilocation-live-tests --dpi-96` 独立运行。只在自建目录复制自身 EXE、创建有效快捷方式和硬链接；生产发现和正式扫描器实际读取两根目录，核对重新发现后的刷新摘要、同根去重、跨根独立计数及未重扫位置的“上次扫描”说明。两档各 22 项，夹具清理；不代表个人软件归属、跨卷或 Windows 10 已验。
++
+ C123 的 `--software-location-tests` 补重复入口、重复用户目录的规范化去重，并保留真正父子重叠候选；共 38 项。重复路径不得占据概览行或补充名额。
+ 
+ C122 的 `--software-location-tests` 增加同根同显示名但明确不同 EXE 的冲突，以及等价安装记录、缺图标、DLL/无效图标的保持行为；共 35 项。`--software-entry-mainform-tests` 增加发现软件期间 Ctrl+F5 不得排入下一次完整扫描的状态断言，两档各 15 项。修改发现或刷新 guard 时执行相应入口；正式系统文件框实际操作已在自建两文件目录走通，不能外推为个人已装软件归属正确。
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 3095002..fdf7632 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -9,6 +9,9 @@ if (args.Length is 1 or 2 && args[0] == "--software-entry-mainform-tests" &&
+ if (args.Length is 1 or 2 && args[0] == "--software-entry-live-flow-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareEntryLiveFlowTests.Run(args.Contains("--dpi-96"));
++if (args.Length is 1 or 2 && args[0] == "--software-multilocation-live-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return SoftwareMultiLocationLiveTests.Run(args.Contains("--dpi-96"));
+ if (args.Length is 1 or 2 && args[0] == "--software-overview-ui-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareOverviewPanelTests.Run(args.Contains("--dpi-96"));
+diff --git a/tests/SoftwareEntryMainFormTests.cs b/tests/SoftwareEntryMainFormTests.cs
+index f57a822..8867c46 100644
+--- a/tests/SoftwareEntryMainFormTests.cs
++++ b/tests/SoftwareEntryMainFormTests.cs
+@@ -98,8 +98,7 @@ internal static class SoftwareEntryMainFormTests
+                         Check(Volatile.Read(ref scans) == before && ReferenceEquals(Field<ScanResult>("scan"), oldScan),
+                             "OverviewF5CannotRescanPreviousFolder");
+                         await Analyze(unconfirmed);
+-                        Check(Volatile.Read(ref scans) == before && form.IsSoftwareOverviewVisible &&
+-                            Field<SoftwareLocation?>("activeSoftwareLocation") == null,
++                        Check(Volatile.Read(ref scans) == before && form.IsSoftwareOverviewVisible,
+                             "UnconfirmedLocationCannotStartScan");
+ 
+                         Volatile.Write(ref scanBehavior, 1);
+diff --git a/tests/SoftwareMultiLocationLiveTests.cs b/tests/SoftwareMultiLocationLiveTests.cs
+new file mode 100644
+index 0000000..bacfff8
+--- /dev/null
++++ b/tests/SoftwareMultiLocationLiveTests.cs
+@@ -0,0 +1,233 @@
++using System.Reflection;
++using System.Runtime.InteropServices;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++// Real discovery, shortcut resolution and single-root scans of self-owned data.
++internal static class SoftwareMultiLocationLiveTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
++    private static extern bool CreateHardLinkW(string link, string existing, IntPtr reserved);
++
++    internal static int Run(bool dpi96)
++    {
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-software-multi-" + Guid.NewGuid().ToString("N"));
++        string app = Path.Combine(fixture, "app"), data = Path.Combine(fixture, "data"), links = Path.Combine(fixture, "links");
++        string executable = Path.Combine(app, "AsukaLensMultiFixture.exe");
++        string payload = Path.Combine(app, "shared.bin"), alias = Path.Combine(app, "shared-alias.bin");
++        string crossRootAlias = Path.Combine(data, "shared.bin"), userData = Path.Combine(data, "settings.bin");
++        string shortcutPath = Path.Combine(links, "AsukaLensMultiFixture.lnk");
++        string addedFile = Path.Combine(app, "new.bin");
++        int checks = 0;
++        string? failure = null;
++        bool finished = true;
++        try
++        {
++            foreach (string directory in new[] { app, data, links }) Directory.CreateDirectory(directory);
++            File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), executable);
++            File.WriteAllBytes(payload, new byte[8192]);
++            File.WriteAllBytes(userData, new byte[12288]);
++            Require(CreateHardLinkW(alias, payload, IntPtr.Zero) && CreateHardLinkW(crossRootAlias, payload, IntPtr.Zero),
++                "HardLinkFixtureCreation");
++            long exeBytes = new FileInfo(executable).Length;
++            long exeAllocation = Allocation(executable), sharedAllocation = Allocation(payload), dataAllocation = Allocation(userData);
++            var worker = new Thread(() =>
++            {
++                MainForm? form = null;
++                try
++                {
++                    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                    Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                    Application.EnableVisualStyles();
++                    Application.SetCompatibleTextRenderingDefault(false);
++                    CreateShortcut(shortcutPath, executable);
++                    form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false) { ShowInTaskbar = false };
++                    form.Shown += async (_, _) =>
++                    {
++                        try
++                        {
++                            await Discover(executable, []);
++                            Check(form.IsSoftwareOverviewVisible && Field<ScanResult?>("scan") == null,
++                                "ExecutableDiscoveryDoesNotScan");
++                            Check(Overview().Locations.Count(location => location.CanScan) == 1 &&
++                                Overview().Locations.Single(location => location.CanScan).Path == app,
++                                "ExecutableDiscoveryUsesDedicatedAppRoot");
++                            await Click(app);
++                            var firstApp = Result(app);
++                            Check(firstApp.Root.FileCount == 3 && firstApp.Root.Size == exeBytes + 16384,
++                                "AppLogicalSizeCountsBothHardLinkPaths");
++                            Check(firstApp.Root.AllocatedSize == exeAllocation + sharedAllocation &&
++                                firstApp.Root.UnknownAllocationFiles == 0, "AppAllocationDeduplicatesWithinRoot");
++                            Check(Entry(firstApp, payload).Storage!.Identity == Entry(firstApp, alias).Storage!.Identity &&
++                                Entry(firstApp, payload).Storage!.LinkCount == 3, "RealHardLinkIdentityAndCount");
++                            Invoke("ShowSoftwareOverview");
++                            Check(CardsMatch(firstApp), "FirstAppSummaryMatchesRealResult");
++
++                            await Discover(shortcutPath, [data]);
++                            Check(Overview().ExecutablePath == executable && Overview().Locations.Count(location => location.CanScan) == 2 &&
++                                ReferenceEquals(Field<ScanResult>("scan"), firstApp), "ShortcutAddsLocationWithoutScanning");
++                            Select(app);
++                            Check(CardsMatch(firstApp), "SameExecutableShortcutPreservesPriorSummary");
++                            Select(data);
++                            Check(Stat("logicalCard").Caption == "未扫描" && Stat("allocatedCard").Caption == "未扫描",
++                                "NewDataLocationRemainsUnscanned");
++
++                            Invoke("ShowScanWorkspace");
++                            File.WriteAllBytes(addedFile, new byte[20480]);
++                            await Scan(app);
++                            var refreshedApp = Result(app);
++                            Check(refreshedApp.Root.FileCount == 4 && refreshedApp.Root.Size == firstApp.Root.Size + 20480,
++                                "OrdinaryRefreshAfterRediscoveryReadsNewFile");
++                            Invoke("ShowSoftwareOverview");
++                            Select(app);
++                            Check(CardsMatch(refreshedApp), "RediscoveredAppRefreshUpdatesOverviewSummary");
++
++                            await Click(data);
++                            var firstData = Result(data);
++                            Check(firstData.Root.FileCount == 2 && firstData.Root.Size == 20480 &&
++                                firstData.Root.AllocatedSize == sharedAllocation + dataAllocation &&
++                                firstData.Root.UnknownAllocationFiles == 0, "DataAllocationCountsCrossRootObjectIndependently");
++                            Check(Entry(firstData, crossRootAlias).Storage!.Identity == Entry(firstApp, payload).Storage!.Identity,
++                                "BothRootsReferToSameRealObject");
++                            Invoke("ShowSoftwareOverview");
++                            Select(data);
++                            Check(CardsMatch(firstData), "DataSummaryMatchesOnlyDataRoot");
++                            Select(app);
++                            Check(CardsMatch(refreshedApp), "DataScanDoesNotReplaceAppSummary");
++                            Check(((System.Collections.IDictionary)typeof(SoftwareOverviewPanel)
++                                .GetField("numbers", Hidden)!.GetValue(Panel())!).Count == 2,
++                                "OverviewRetainsTwoSeparateNumericSummaries");
++
++                            File.WriteAllBytes(crossRootAlias, new byte[16384]);
++                            Invoke("ShowScanWorkspace");
++                            await Scan(data);
++                            var refreshedData = Result(data);
++                            Check(refreshedData.Root.Size == 28672, "RefreshingDataSeesWriteThroughSharedObject");
++                            Invoke("ShowSoftwareOverview");
++                            Select(data);
++                            Check(CardsMatch(refreshedData), "DataRefreshUpdatesOnlyDataSummary");
++                            Select(app);
++                            Check(CardsMatch(refreshedApp) && Stat("logicalCard").Caption.StartsWith("上次扫描", StringComparison.Ordinal),
++                                "UnrescannedAppRemainsExplicitPriorSummary");
++                            await Click(app);
++                            var finalApp = Result(app);
++                            Check(finalApp.Root.Size == exeBytes + 32768 + 20480 && finalApp.Root.FileCount == 4,
++                                "AppRescanUpdatesBothLogicalAliases");
++                            Check(finalApp.Root.AllocatedSize == exeAllocation + Allocation(payload) + Allocation(addedFile),
++                                "AppRescanStillDeduplicatesActualAllocation");
++                            Invoke("ShowSoftwareOverview");
++                            Check(CardsMatch(finalApp), "FinalAppSummaryMatchesLatestSingleRootResult");
++                        }
++                        catch (Exception error) { failure = Code(error); }
++                        finally { form.Close(); }
++                    };
++                    Application.Run(form);
++
++                    T Field<T>(string name) => (T)typeof(MainForm).GetField(name, Hidden)!.GetValue(form)!;
++                    object? Invoke(string name, params object?[] arguments) => typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments);
++                    SoftwareOverview Overview() => Field<SoftwareOverview>("selectedSoftware");
++                    SoftwareOverviewPanel Panel() => Field<SoftwareOverviewPanel>("softwarePanel");
++                    StatCard Stat(string name) => (StatCard)typeof(SoftwareOverviewPanel).GetField(name, Hidden)!.GetValue(Panel())!;
++                    Task Discover(string path, string[] extra) => (Task)Invoke("DiscoverSoftware", path, extra)!;
++                    Task Scan(string path) => (Task)Invoke("ScanFolder", path)!;
++                    void Select(string path) => typeof(SoftwareOverviewPanel).GetMethod("SelectLocation", Hidden)!.Invoke(Panel(),
++                        [Overview().Locations.Single(location => location.Path == path && location.CanScan)]);
++                    ScanResult Result(string path)
++                    {
++                        var result = Field<ScanResult>("scan");
++                        Require(result.Root.Path == path && result.Skipped == 0 && !result.Root.Incomplete, "UnexpectedScanRootOrPartialResult");
++                        return result;
++                    }
++                    bool CardsMatch(ScanResult result) => Stat("logicalCard").Value == SizeFormat.Bytes(result.Root.Size) &&
++                        Stat("allocatedCard").Value == SizeFormat.Bytes(result.Root.AllocatedSize);
++                    async Task Click(string path)
++                    {
++                        ScanResult? previous = Field<ScanResult?>("scan");
++                        var tile = ((List<SoftwareLocationTile>)typeof(SoftwareOverviewPanel).GetField("tileControls", Hidden)!
++                            .GetValue(Panel())!).Single(item => item.LocationPath == path);
++                        typeof(SoftwareLocationTile).GetMethod("OnClick", Hidden)!.Invoke(tile, [EventArgs.Empty]);
++                        DateTime deadline = DateTime.UtcNow.AddSeconds(15);
++                        while (Field<CancellationTokenSource?>("scanCancellation") != null ||
++                            ReferenceEquals(previous, Field<ScanResult?>("scan")))
++                        {
++                            Require(DateTime.UtcNow < deadline, "LocationClickDeadline");
++                            await Task.Delay(20);
++                        }
++                    }
++                    void Check(bool condition, string code)
++                    {
++                        checks++;
++                        Require(condition, code);
++                    }
++                }
++                catch (Exception error) { failure = Code(error); }
++            }) { IsBackground = true };
++            worker.SetApartmentState(ApartmentState.STA);
++            worker.Start();
++            finished = worker.Join(TimeSpan.FromSeconds(60));
++            if (!finished) failure = "WorkerDeadline";
++        }
++        catch (Exception error) { failure = Code(error); }
++        finally
++        {
++            if (finished && Directory.Exists(fixture))
++            {
++                string absolute = Path.GetFullPath(fixture);
++                if (absolute.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) &&
++                    Path.GetFileName(absolute).StartsWith("AsukaLens-software-multi-", StringComparison.Ordinal) &&
++                    !Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                        .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                    Directory.Delete(absolute, true);
++            }
++        }
++        bool cleaned = !Directory.Exists(fixture);
++        if (failure != null || !cleaned)
++        {
++            Console.Error.WriteLine($"FAIL software multi-location code={failure ?? "FixtureCleanup"}; checks={checks}; dpi96={dpi96}; worker_finished={finished}; fixture_clean={cleaned}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software multi-location checks={checks}; dpi96={dpi96}; fixture_clean=True");
++        return 0;
++    }
++
++    private static DiskEntry Entry(ScanResult result, string path) => result.Root.Descendants().Single(entry => entry.Path == path);
++
++    private static long Allocation(string path)
++    {
++        Require(NativeStorage.TryRead(path, false, File.GetAttributes(path), out var info, out _), "FixtureAllocationRead");
++        return info!.AllocatedBytes;
++    }
++
++    private static void CreateShortcut(string path, string executable)
++    {
++        Type type = Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!;
++        object shell = Activator.CreateInstance(type)!;
++        object? shortcut = null;
++        try
++        {
++            shortcut = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, [path])!;
++            shortcut.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, [executable]);
++            shortcut.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, []);
++        }
++        finally
++        {
++            if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut);
++            if (Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell);
++        }
++    }
++
++    private static string Code(Exception error) => error is Failure failed ? failed.Code :
++        "Unexpected_" + (error is TargetInvocationException { InnerException: { } inner } ? inner.GetType().Name : error.GetType().Name);
++
++    private static void Require(bool condition, string code)
++    {
++        if (!condition) throw new Failure(code);
++    }
++
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}

@@ -15,7 +15,6 @@ internal sealed partial class MainForm
     private WallpaperTable? scanWorkspace;
     private ColumnStyle? softwareBackColumn;
     private SoftwareOverview? selectedSoftware;
-    private SoftwareLocation? activeSoftwareLocation;
     private bool softwareOverviewActive, discoveringSoftware;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -76,7 +75,6 @@ internal sealed partial class MainForm
             softwareUserLocations.Clear();
             softwareUserLocations.AddRange(userLocations);
             selectedSoftware = overview;
-            activeSoftwareLocation = null;
             softwarePanel.SetOverview(overview);
             ShowSoftwareOverview();
         }
@@ -136,7 +134,6 @@ internal sealed partial class MainForm
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
-        activeSoftwareLocation = location;
         softwarePanel.SetLocationScanState(location.Path, "扫描中");
         ShowScanWorkspace();
         ScanResult? before = scan;
@@ -152,14 +149,15 @@ internal sealed partial class MainForm
 
     private void RecordSoftwareLocationResult(ScanResult result)
     {
-        if (activeSoftwareLocation != null && SameLocation(activeSoftwareLocation.Path, result.Root.Path))
-            softwarePanel.SetLocationResult(activeSoftwareLocation.Path, result);
+        // Rediscovering the same executable (for example when adding a location)
+        // clears the last clicked tile. The overview owns eligibility by root,
+        // so a subsequent refresh still updates that root's numeric summary.
+        softwarePanel.SetLocationResult(result.Root.Path, result);
     }
 
     private void RecordSoftwareLocationInterrupted(string path, string state)
     {
-        if (activeSoftwareLocation != null && SameLocation(activeSoftwareLocation.Path, path))
-            softwarePanel.SetLocationScanState(path, state);
+        softwarePanel.SetLocationScanState(path, state);
     }
 
     private void ShowSoftwareOverview()
@@ -199,7 +197,6 @@ internal sealed partial class MainForm
     {
         if (selectedSoftware == null && !softwareOverviewActive) return;
         selectedSoftware = null;
-        activeSoftwareLocation = null;
         softwareUserLocations.Clear();
         softwarePanel.ClearOverview();
         ShowScanWorkspace();

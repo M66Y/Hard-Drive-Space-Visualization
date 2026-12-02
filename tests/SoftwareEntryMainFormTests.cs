@@ -98,8 +98,7 @@ internal static class SoftwareEntryMainFormTests
                         Check(Volatile.Read(ref scans) == before && ReferenceEquals(Field<ScanResult>("scan"), oldScan),
                             "OverviewF5CannotRescanPreviousFolder");
                         await Analyze(unconfirmed);
-                        Check(Volatile.Read(ref scans) == before && form.IsSoftwareOverviewVisible &&
-                            Field<SoftwareLocation?>("activeSoftwareLocation") == null,
+                        Check(Volatile.Read(ref scans) == before && form.IsSoftwareOverviewVisible,
                             "UnconfirmedLocationCannotStartScan");
 
                         Volatile.Write(ref scanBehavior, 1);

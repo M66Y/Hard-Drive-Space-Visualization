@@ -6,6 +6,8 @@
 
 ## C115 软件入口与逐位置分析
 
+C124 新入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-multilocation-live-tests`，另以 `--software-multilocation-live-tests --dpi-96` 独立运行。只在自建目录复制自身 EXE、创建有效快捷方式和硬链接；生产发现和正式扫描器实际读取两根目录，核对重新发现后的刷新摘要、同根去重、跨根独立计数及未重扫位置的“上次扫描”说明。两档各 22 项，夹具清理；不代表个人软件归属、跨卷或 Windows 10 已验。
+
 C123 的 `--software-location-tests` 补重复入口、重复用户目录的规范化去重，并保留真正父子重叠候选；共 38 项。重复路径不得占据概览行或补充名额。
 
 C122 的 `--software-location-tests` 增加同根同显示名但明确不同 EXE 的冲突，以及等价安装记录、缺图标、DLL/无效图标的保持行为；共 35 项。`--software-entry-mainform-tests` 增加发现软件期间 Ctrl+F5 不得排入下一次完整扫描的状态断言，两档各 15 项。修改发现或刷新 guard 时执行相应入口；正式系统文件框实际操作已在自建两文件目录走通，不能外推为个人已装软件归属正确。
