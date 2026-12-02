@@ -238,6 +238,17 @@ internal static class SoftwareOverviewPanelTests
                         Check(!remove.Enabled, "LeavingSoftwareFlowClearsRemovalPermissions");
                         overviewPanel.ClearOverview();
 
+                        var populatedLayout = expanded with
+                        {
+                            Locations = Enumerable.Range(1, 6).Select(index => new SoftwareLocation(
+                                @"X:\LayoutRoots\Position-" + index, "用户补充", SoftwareLocationKind.UserAdded,
+                                SoftwareLocationStatus.UserProvided, "合成布局位置", true)).ToArray()
+                        };
+                        overviewPanel.SetOverview(populatedLayout);
+                        overviewPanel.HasFolderResult = true;
+                        overviewPanel.EnableReviewEntry(true);
+                        overviewPanel.SetReviewState(populatedLayout.Locations[0].Path, false);
+                        int requestsBeforeLayout = requestCount;
                         Size large = form.ClientSize;
                         foreach (Size target in new[] { new Size(880, 680), new Size(1100, 780), new Size(880, 680) })
                         {
@@ -248,6 +259,27 @@ internal static class SoftwareOverviewPanelTests
                             Check(map.Width > 200 && map.Height > 100 && grid.Width > 200 && grid.Height > 100 &&
                                 footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
                                 "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
+                            var visibleTiles = Field<List<SoftwareLocationTile>>("tileControls");
+                            Check(visibleTiles.Count == 4 && visibleTiles.All(tile =>
+                                map.ClientRectangle.Contains(map.RectangleToClient(tile.RectangleToScreen(tile.ClientRectangle)))),
+                                "PopulatedSmallLayoutKeepsAllFourLocationTilesInsideCanvas");
+                            Control[] commands = [Field<ActionButton>("chooseFolder"), Field<ActionButton>("chooseSoftware"),
+                                Field<ActionButton>("addLocation"), Field<ActionButton>("backToFolder"),
+                                overviewPanel.BackgroundSettings, overviewPanel.Diagnostics, enter,
+                                Field<ActionButton>("reviewLocation")];
+                            Check(commands.All(command => command.Visible && command.Width > 0 && command.Height > 0 &&
+                                overviewPanel.ClientRectangle.Contains(overviewPanel.RectangleToClient(command.RectangleToScreen(command.ClientRectangle)))),
+                                "PopulatedSmallLayoutKeepsToolbarAndBothFooterActionsVisible");
+                            grid.CurrentCell = grid.Rows[5].Cells[0];
+                            // Resizing can leave the same current row partly visible;
+                            // explicitly scroll as a user would instead of expecting
+                            // a repeated CurrentCell assignment to move the viewport.
+                            grid.FirstDisplayedScrollingRowIndex = 5;
+                            Application.DoEvents();
+                            Rectangle lastRow = grid.GetRowDisplayRectangle(5, true);
+                            Check(lastRow.Height == grid.Rows[5].Height && lastRow.Bottom <= grid.ClientSize.Height &&
+                                overviewPanel.SelectedLocation?.Path == populatedLayout.Locations[5].Path && requestCount == requestsBeforeLayout,
+                                $"SmallLayoutCanSelectAndFullyDisplayLastLocationWithoutScanning: row={lastRow.Y}/{lastRow.Height}; expected={grid.Rows[5].Height}; viewport={grid.ClientSize.Height}; first={grid.FirstDisplayedScrollingRowIndex}; selected={overviewPanel.SelectedLocation?.Path == populatedLayout.Locations[5].Path}; no_scan={requestCount == requestsBeforeLayout}");
                         }
                         var renderLocation = installLocation with { Path = @"X:\DemoApps\Short" };
                         overviewPanel.SetOverview(new SoftwareOverview("DemoEditor", exe, [renderLocation]));

@@ -1,5 +1,9 @@
 # 开发验证与可选基准
 
+## C153 带数据的概览尺寸检查
+
+`--software-overview-ui-tests`及`--dpi-96`当前各55项：六个合成位置、四张卡、返回/用途等完整按钮组合，在880×680→1100×780→880×680检查边界，显式滚到第六项后核完整行、选中身份与没有扫描请求。不是在ClearOverview后的空界面测布局。首次对相同CurrentCell的自动滚动假设失败已纠正，产品不变；纯测试构建零警告。详情见[C153](../iterations/2026-12-03-153-populated-overview-layout/README.md)。
+
 ## C152 软件概览双行列表
 
 `--software-overview-ui-tests`及`--dpi-96`当前各46项，保留原44项状态/操作并新增实际像素边界：短路径改成长中文与`&`路径，名称格发生变化，大小/归属列变化为0，完整可访问值和位置对象未截断。`--software-overview-keyboard-tests`两档各14；双Release零警告。复用FileListPresentation的双行尺寸，不改滚动链，未重复C151完整UI。实际程序、辅助入口返回及人工缩放未验限制见[C152](../iterations/2026-12-03-152-software-list-style/README.md)。

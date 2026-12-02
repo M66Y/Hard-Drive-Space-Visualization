@@ -1,0 +1,90 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index 42d3cb9..05e7221 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,6 +2,7 @@
+ 
+ ## 当前接续（2026-12-03）
+ 
++- C152已提交推送e36a0c1，临时分支清理。C153补六位置/四卡/全部按钮的窄→宽→窄检查，两档各55项通过；相同CurrentCell不自动滚动的测试假设已纠正，显式滚到末行后完整可见，无产品改动，未重复应用构建。[C153](../../../../iterations/2026-12-03-153-populated-overview-layout/README.md)。
+ - 用户继续后续任务，要求Codex剩余1%停止并记录。已接上mcp__codex_app__get_usage_limits只读工具，按当前codex额度窗口100-usedPercent核对；缺失值不当0，不重置/购买额度，不保存账户字段或原始响应。到≤1%停止启动新工作，先安全收尾与记录。
+ - 本轮从main/origin 35302ac接续，分支codex/software-list-style-c152。C151概览背景设置实际打开→取消返回、诊断打开→关闭返回已补齐，未自动扫描或改变背景。
+ - C152补齐概览列表仍有原生竖线/同字号自动换行的缺口：共用FileListPresentation双行布局，38高表头/58高行、浅色路径、大小右齐，身份/完整可访问路径保留。没有改变扫描、关联、滚动缓存或背景动效。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index f790163..0b47726 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C153 带数据的小窗口与末行操作已核对（2026-12-03）
++
++旧布局测试原先在清空概览后运行，现补六位置/四卡及全部操作按钮，覆盖窄→宽→窄、滚到第六项、完整显示与不自动扫描；两档各55项，测试Release零警告。首次失败是相同CurrentCell不自动滚动的测试假设，显式滚动后通过，没有改产品或重复构建应用。正常输出仍为C152；自动证据不替代用户实际观感。[C153记录](../iterations/2026-12-03-153-populated-overview-layout/README.md)
++
+ ## C152 概览列表补齐主界面样式（2026-12-03）
+ 
+ 概览列表已复用现有双行布局：38高表头、58高行、名称/浅色路径、右对齐大小和横向分隔线。概览两档各46、键盘各14通过；新增长路径像素检查确认不会覆盖大小或归属，完整路径和位置身份保留。双Release零警告，正常输出`artifacts/c152-normal/AsukaLens.exe`已实际打开并显示自有EXE的未扫描概览。背景设置取消、诊断关闭的真实返回已补齐；人工最小拖动未成功，不能冒充通过，用户观感仍待评价。[C152记录](../iterations/2026-12-03-152-software-list-style/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 54fb0cd..a57bb5a 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,9 @@
+ # 开发验证与可选基准
+ 
++## C153 带数据的概览尺寸检查
++
++`--software-overview-ui-tests`及`--dpi-96`当前各55项：六个合成位置、四张卡、返回/用途等完整按钮组合，在880×680→1100×780→880×680检查边界，显式滚到第六项后核完整行、选中身份与没有扫描请求。不是在ClearOverview后的空界面测布局。首次对相同CurrentCell的自动滚动假设失败已纠正，产品不变；纯测试构建零警告。详情见[C153](../iterations/2026-12-03-153-populated-overview-layout/README.md)。
++
+ ## C152 软件概览双行列表
+ 
+ `--software-overview-ui-tests`及`--dpi-96`当前各46项，保留原44项状态/操作并新增实际像素边界：短路径改成长中文与`&`路径，名称格发生变化，大小/归属列变化为0，完整可访问值和位置对象未截断。`--software-overview-keyboard-tests`两档各14；双Release零警告。复用FileListPresentation的双行尺寸，不改滚动链，未重复C151完整UI。实际程序、辅助入口返回及人工缩放未验限制见[C152](../iterations/2026-12-03-152-software-list-style/README.md)。
+diff --git a/tests/SoftwareOverviewPanelTests.cs b/tests/SoftwareOverviewPanelTests.cs
+index 0a1cde4..ff92015 100644
+--- a/tests/SoftwareOverviewPanelTests.cs
++++ b/tests/SoftwareOverviewPanelTests.cs
+@@ -238,6 +238,17 @@ internal static class SoftwareOverviewPanelTests
+                         Check(!remove.Enabled, "LeavingSoftwareFlowClearsRemovalPermissions");
+                         overviewPanel.ClearOverview();
+ 
++                        var populatedLayout = expanded with
++                        {
++                            Locations = Enumerable.Range(1, 6).Select(index => new SoftwareLocation(
++                                @"X:\LayoutRoots\Position-" + index, "用户补充", SoftwareLocationKind.UserAdded,
++                                SoftwareLocationStatus.UserProvided, "合成布局位置", true)).ToArray()
++                        };
++                        overviewPanel.SetOverview(populatedLayout);
++                        overviewPanel.HasFolderResult = true;
++                        overviewPanel.EnableReviewEntry(true);
++                        overviewPanel.SetReviewState(populatedLayout.Locations[0].Path, false);
++                        int requestsBeforeLayout = requestCount;
+                         Size large = form.ClientSize;
+                         foreach (Size target in new[] { new Size(880, 680), new Size(1100, 780), new Size(880, 680) })
+                         {
+@@ -248,6 +259,27 @@ internal static class SoftwareOverviewPanelTests
+                             Check(map.Width > 200 && map.Height > 100 && grid.Width > 200 && grid.Height > 100 &&
+                                 footer.Bottom <= overviewPanel.ClientSize.Height && enter.Right <= footer.ClientSize.Width,
+                                 "MinimumAndNormalWindowKeepOverviewPanelsInsideBounds");
++                            var visibleTiles = Field<List<SoftwareLocationTile>>("tileControls");
++                            Check(visibleTiles.Count == 4 && visibleTiles.All(tile =>
++                                map.ClientRectangle.Contains(map.RectangleToClient(tile.RectangleToScreen(tile.ClientRectangle)))),
++                                "PopulatedSmallLayoutKeepsAllFourLocationTilesInsideCanvas");
++                            Control[] commands = [Field<ActionButton>("chooseFolder"), Field<ActionButton>("chooseSoftware"),
++                                Field<ActionButton>("addLocation"), Field<ActionButton>("backToFolder"),
++                                overviewPanel.BackgroundSettings, overviewPanel.Diagnostics, enter,
++                                Field<ActionButton>("reviewLocation")];
++                            Check(commands.All(command => command.Visible && command.Width > 0 && command.Height > 0 &&
++                                overviewPanel.ClientRectangle.Contains(overviewPanel.RectangleToClient(command.RectangleToScreen(command.ClientRectangle)))),
++                                "PopulatedSmallLayoutKeepsToolbarAndBothFooterActionsVisible");
++                            grid.CurrentCell = grid.Rows[5].Cells[0];
++                            // Resizing can leave the same current row partly visible;
++                            // explicitly scroll as a user would instead of expecting
++                            // a repeated CurrentCell assignment to move the viewport.
++                            grid.FirstDisplayedScrollingRowIndex = 5;
++                            Application.DoEvents();
++                            Rectangle lastRow = grid.GetRowDisplayRectangle(5, true);
++                            Check(lastRow.Height == grid.Rows[5].Height && lastRow.Bottom <= grid.ClientSize.Height &&
++                                overviewPanel.SelectedLocation?.Path == populatedLayout.Locations[5].Path && requestCount == requestsBeforeLayout,
++                                $"SmallLayoutCanSelectAndFullyDisplayLastLocationWithoutScanning: row={lastRow.Y}/{lastRow.Height}; expected={grid.Rows[5].Height}; viewport={grid.ClientSize.Height}; first={grid.FirstDisplayedScrollingRowIndex}; selected={overviewPanel.SelectedLocation?.Path == populatedLayout.Locations[5].Path}; no_scan={requestCount == requestsBeforeLayout}");
+                         }
+                         var renderLocation = installLocation with { Path = @"X:\DemoApps\Short" };
+                         overviewPanel.SetOverview(new SoftwareOverview("DemoEditor", exe, [renderLocation]));
