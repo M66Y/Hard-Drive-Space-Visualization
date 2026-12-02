@@ -3,6 +3,12 @@ using System.Drawing;
 
 if (args.Length == 1 && args[0] == "--software-location-tests")
     return SoftwareLocationDiscoveryTests.Run();
+if (args.Length == 1 && args[0] == "--software-data-review-tests")
+    return SoftwareDataReviewCandidateTests.Run();
+if (args.Length == 1 && args[0] == "--software-data-review-preview")
+    return SoftwareDataReviewPreview.Run();
+if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")
+    return SoftwareDataReviewPreview.RunTests();
 if (args.Length is 1 or 2 && args[0] == "--software-entry-mainform-tests" &&
     (args.Length == 1 || args[1] == "--dpi-96"))
     return SoftwareEntryMainFormTests.Run(args.Contains("--dpi-96"));

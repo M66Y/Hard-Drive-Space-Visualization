@@ -1,0 +1,909 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index f173039..9834feb 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,12 +2,16 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- C125 已提交推送至 `9faaa23`；C126 在其上让位置图块显示目录名，保留角色/路径读屏信息；两档概览各32与双Release通过，正常程序已看。提交/推送结果以 Git 实查为准。
+-- 用户本轮要求连续推进 1 小时；范围为 APP-01 剩余验收与具体缺陷修正，不打包发布。没有本轮个人目录、VHD/VSS、原始页或管理员实测许可。
++- C126 已提交推送至 `2eb8ed4`，位置图块显示目录名，保留角色/路径读屏信息；两档概览各32与双Release通过，正常程序已看。提交/推送结果以 Git 实查为准。
++- 用户本轮要求连续推进 1 小时；前半小时完成 APP-01 缺陷与验收，后半小时推进 APP-02 的测试专用纯合成规则候选。正常界面仍为C126，不打包发布。没有本轮个人目录、VHD/VSS、原始页或管理员实测许可。
+ - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
+ - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+ 
+-## C124：重新发现软件后的摘要刷新
++## C127：测试专用的数据用途分析
++
++具体方案见 [APP-02只读设计](../../../../docs/software-cache-review-plan.md)。模型41项纯内存检查已过，含一万节点有限输出、数字守恒、冲突换序、64/65预算及代际/规则版本失效；Release零警告。产品身份仅合成给定，不读取真实软件配置或接入产品。独立预览有正确标题/窗口句柄，但桌面接口未枚举到它，不能记为画面通过；实际Shown控件专项12项已过。新CLI在独立临时输出构建验证，清理后默认测试DLL仍需下次构建更新；预览进程已关闭。C126正常窗口及自建小型演示保留供用户看；其他临时夹具已清理。[本轮记录](../../../../iterations/2026-12-02-127-software-data-review-model/README.md)。
++
++## C124–C126：多位置操作与可辨认性
+ 
+ C125：六个自建位置在最小窗口，通过Tab遍历、列表方向键及按钮空格键的WinForms处理进入第六根，正式扫描正确且只留该根摘要；两档各14、Release零警告，夹具清理。正常程序的“添加位置”目录框也已观察；不宣称外部真实键盘输入通过。[C125记录](../../../../iterations/2026-12-02-125-software-keyboard-flow/README.md)。
+ 
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 21101fc..9a5d864 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C127 软件数据用途规则的纯合成候选（2026-12-02）
++
++APP-02第一步已有测试专用原型：只分析传入的单根内存树，规则需绑定合成产品身份、位置角色、相对路径和来源。父子同类范围合并、异类冲突归未知；保留原硬链接去重、未知占用和部分状态。超64条输入时整根未知；结果引用、扫描代际和规则集版本变化即不再视为当前。测试Release零警告、41项纯内存检查通过，含一万节点宽树的有限输出和数字守恒。尚未接正式软件或实现真实产品身份/缓存位置映射。[设计](software-cache-review-plan.md) · [C127记录](../iterations/2026-12-02-127-software-data-review-model/README.md)
++
++另有独立的合成分类预览及12项实际窗体控件检查通过；桌面工具未枚举到交互预览窗口，尚未做真实画面验收。正式运行中的软件仍为C126；没有新增缓存分析或删除按钮。
++
+ ## C126 软件位置图块显示目录名（2026-12-02）
+ 
+ 图块原先只显示“入口所在目录”“用户补充”等角色，多个位置难以辨认。现在主标题显示目录名，读屏信息保留角色、大小、依据和完整路径；列表与详情继续显示归属。沿用原两行结构，没有增加悬停说明。概览两档各 32 项、双 Release 构建通过，正常程序实际显示 PortableEditor 与 UserData 两个演示图块。[C126 记录](../iterations/2026-12-02-126-software-location-names/README.md)
+diff --git a/docs/software-cache-review-plan.md b/docs/software-cache-review-plan.md
+new file mode 100644
+index 0000000..869977b
+--- /dev/null
++++ b/docs/software-cache-review-plan.md
+@@ -0,0 +1,80 @@
++# APP-02：软件缓存线索的只读分析方案
++
++日期：2026-12-02。状态：**第一步已有测试专用纯合成候选，尚未接入正式产品**。基线是 APP-01 的软件概览、逐位置扫描与数字摘要。当前证据见 [C127](../iterations/2026-12-02-127-software-data-review-model/README.md)。
++
++## 选定范围
++
++第一步只分析“已纳入且用户主动扫描”的一个位置，复用它已有的 `ScanResult`；展示有来源的缓存线索、用户数据、共享与未知。操作只提供核对依据、进入目录、查看详情和定位文件。规则不能扩大扫描根，不能默认扫描 AppData，也不建立自动清理能力。
++
++选这个范围是为了先回答“这部分占用是什么、判断依据在哪里”，而不是凭名称猜测能删多少。目录叫 `Cache` 或 `Temp` 只是一段名称，不能单独生成缓存结论，更不能生成“可删除”标记。
++
++## 已有证据与推论
++
++Electron 的 `sessionData` 包含 localStorage、cookies、磁盘缓存等不同数据，默认与 `userData` 相同，且应用可用 `setPath` 改变位置。因此仅知道某软件使用 Electron，不能确定本机缓存路径，也不能把整个 sessionData 根标为缓存。[Electron app.getPath / app.setPath](https://www.electronjs.org/docs/latest/api/app#appgetpathname)
++
++Chromium 的用户数据目录包含历史、书签、cookies 等资料；Windows 下缓存与 profile 同根，`--user-data-dir` 又允许覆盖位置。由此推论，整体用户数据根必须按混合数据处理，不能从默认目录说明推断整根可清理。[Chromium User Data Directory](https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md)
++
++以上文档只支持产品与版本条件下的规则来源，不能证明当前所选 EXE 的身份或实际配置。首个实现先用明确的合成产品规则验证模型；真实软件规则需另有精确身份依据和可核对的位置映射，不自动认领同名目录。
++
++## 数据模型
++
++| 对象 | 必要字段与含义 |
++| --- | --- |
++| `SoftwareDataReviewContext` | 入口身份、已纳入位置键、扫描结果代际、规则集版本、扫描根、扫描时点；绑定当前单根结果。候选保留原ScanResult引用及其快照时点，普通扫描时间字段在产品接入时补齐。 |
++| `SoftwareDataRule` | 固定规则 ID / 版本、适用产品依据、已核对位置角色、精确相对路径、数据类别、来源标题 / URL / 说明。路径不得含逃逸段或绝对路径。 |
++| `SoftwareDataFinding` | 规则 ID、相对路径、类别、证据、文件大小、已知实际占用、未知项数、读取不完整状态；保存数字与稳定节点键，不再复制整棵树。 |
++| `SoftwareDataReviewResult` | 上下文、命中项、未知范围和覆盖状态；不含可删除性、可释放空间或跨根占用总计。 |
++
++类别固定为“缓存线索 / 用户数据 / 共享位置 / 未知”。“缓存线索”表示规则指出数据用途，不承诺可删除；规则缺少身份或位置依据时归入未知。多种相互冲突的规则命中同一范围时显示未知及冲突理由，不靠规则顺序抢占。“共享位置”需要其他软件共同使用该范围的独立证据，与同一个文件有多个硬链接的“共用占用”分别显示。
++
++用户自己补充目录只证明选择意图；若没有独立的用途证据，它仍是未知。安装位置已核验也不证明其内所有文件属于同一用途。共享候选未纳入扫描时只展示已有归属说明，不读取它或编造大小。
++
++## 接入现有代码
++
++1. `SoftwareLocationDiscovery` 继续负责入口与位置归属，`CanScan`、Kind / Status 不被缓存规则修改。
++2. `MainForm.Software.cs` 的逐位置扫描完成路径取得当前结果与入口上下文，再显式启动单根分析；发现位置本身不启动分析或扫描。
++3. 规则执行器放入 `src/SoftwareAnalysis/`，只读取结果树元信息和规则映射，不打开文件正文、注册表扩展路径或未扫描目录。
++4. `SoftwareOverviewPanel` 保留当前数字摘要；新分析视图按当前选中位置打开，进入目录与定位复用现有单根浏览和文件详情能力。
++5. 首轮测试放 `tests/`；所有展示、计数和耗时使用自建树，不依赖个人软件目录或机器安装清单。
++
++## 界面结构
++
++软件概览中对已扫描位置提供“分析数据用途”入口；未扫描时提示先点击位置扫描，不展示虚构的分类比例。初版保持现有背景、布局与动效。
++
++分析视图顶部显示位置、扫描时点与覆盖状态；中部以四类筛选切换命中列表，行内提供名称、相对路径、两种大小及用途依据。选中后底部显示规则来源和判断范围，按钮为“进入目录”“查看详情”“定位”。用户主动点击来源才打开链接，运行时不抓取网页或上传扫描信息。
++
++不新增“推荐删除”“一键清理”或“预计释放”按钮。长说明由主动查看详情承载，不恢复悬停气泡；未读取项和未知占用沿用现有状态，不用零值代替。
++
++## 正确性与异步边界
++
++- 只接受当前软件、当前已纳入位置和同一结果代际；更换入口、添加位置后重发现、刷新、切换扫描根或关闭窗口使在途分析过期，旧任务不得回写界面。
++- 规则执行在后台，对节点循环检查取消；取消保留已有扫描结果，不把未完成分类发布成完整分析。
++- 规则相对路径按目录段比较，拒绝绝对路径、`..`、越界和重解析排除项；不跟随链接到结果树之外。
++- 嵌套命中只展示明确的覆盖关系；分类汇总按不相交的节点范围计算，同一节点不能同时计入父项与子项。冲突范围归未知。
++- 实际占用继续使用当前扫描根内的硬链接去重结果；跨类别硬链接保留“共享”提示，不把分类数字相加当释放量。跨位置保持逐位置数字。
++- 逻辑大小、已知占用、未知项及部分结果独立保留；结果来自快照时显示原时点，分析不把快照结果变成实时状态。
++- 第一版只保留当前位置的一份分析；规则集版本与结果代际分别进入绑定键，入口或结果变化即失效，避免形成第二套扫描树缓存。候选最多读取65条输入以判断64条预算，每条规则只匹配一个精确节点，因此命中项天然最多64条，无须再加不可达的256项分支；未知剩余只保留数字。超限时整根保持未知、规则处理未完成，不发布任意前缀分类。
++- `Unknown*` 聚合数字仅代表 Findings 尚未覆盖的剩余；显式冲突产生的未知 Finding 已占其范围，不得再加入剩余。“规则处理完成”只表示规则集合已处理，不意味着全部数据用途已知。同一规则ID只接受完全相同的重复定义；版本或内容矛盾会拒绝整组。
++
++## 代表性纯合成矩阵
++
++| 场景 | 必须验证的结果 |
++| --- | --- |
++| 正确产品与明确位置角色、规则路径命中 | 显示对应类别、规则版本与来源，数字来自同一结果节点。 |
++| 仅目录名为 Cache / Temp、产品身份未知 | 仍为未知，不产生可删除性结论。 |
++| userData / sessionData 混合根及自定义位置 | 整根不能标缓存；没有映射证据时不猜默认位置。 |
++| 用户补充、共享候选、广域根、未扫描位置 | 不扩大范围，不自动读取或生成大小。 |
++| 大小写与分隔符、同名前缀、父子路径、越界段 | 仅精确目录段命中，越界被拒绝。 |
++| 父子规则、相互冲突、重复规则 | 无重复计数，冲突明确归未知。 |
++| 跨类别硬链接、未知占用、跳过项、快照结果 | 保留原统计口径、共享与部分状态。 |
++| 取消、更换软件、刷新、关闭、快速连续分析 | 只发布最新完整代际，取消与旧结果不串写。 |
++| 空结果、规则不存在、规则版本更新 | 提供未知与未覆盖状态，旧缓存失效。 |
++
++## 逐步交付
++
++1. **模型与规则执行器**：测试宿主已实现纯合成候选，41项检查通过，含一万节点宽树；生产产品身份与路径映射尚未实现，不依据外部给定的合成ProductId宣称可识别真实软件。
++2. **真实程序预览**：当前测试宿主提供 `--software-data-review-preview`，只展示内存合成的分类、来源和未知占用，不读取真实目录，也没有定位文件动作。桌面工具未能枚举该独立窗口，因此尚未取得真实画面验收；控件自动检查与视觉验收分开记录。生产接入时仍需补齐已扫描位置的定位闭环、未扫描及部分状态。
++3. **单位置接入**：接入已主动扫描的位置，补取消、过期隔离、数字一致、两档 DPI 与既有浏览回归；完成后交实际程序体验。
++4. **少量真实规则**：每条先核公开产品来源、身份和路径覆盖方式，再以用户明确选择的位置验证；没有这些证据就保留未知。清理建议与实际清理另行设计。
++
++本方案的完成判据是分类依据可核对、扫描范围不扩大、统计不重复、取消与过期结果隔离成立、定位闭环可运行；不以命中数量或显示更多“可清理空间”作为成功标准。
+diff --git a/docs/testing.md b/docs/testing.md
+index 535faf1..ab9468a 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,11 @@
+ # 开发验证与可选基准
+ 
++## C127 软件用途规则的纯合成候选
++
++测试项目 Release 构建后运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-tests`。候选仅在 `tests/` 编译，输入内存树与合成身份，不做目录发现、文件 I/O 或缓存清理。41项检查覆盖身份/位置/扫描根绑定、精确路径、同类父子合并、异类冲突换序、规则ID矛盾、硬链接原口径、未知与部分数字守恒、取消、引用/代际/规则集版本失效，以及64/65输入预算和一万节点宽树。未知剩余不重复包含显式未知Finding；规则处理完成不代表用途全部已知。正式项目排除 `tests/**`，不能把此专项通过写成缓存分析已经可用。[C127证据](../iterations/2026-12-02-127-software-data-review-model/README.md)
++
++同一测试项目构建后，`--software-data-review-preview` 打开独立合成预览，`--software-data-review-preview-tests` 执行已显示窗体的12项控件检查：分类筛选、数字、来源/未知、无悬停及最小窗口。后者仅 `control_state_only=True`，不能替代真实视觉验收。C127最终新入口通过的是本轮独立临时输出构建；该输出已清理，默认 `tests/bin` 未同步新入口，再运行前须按上方构建命令更新测试程序集。
++
+ ## C118 完整 UI 宿主超时收尾
+ 
+ 修改 `tests/UiRegression.cs` 的超时、取消或窗体生命周期时，先构建测试项目 Release，再运行 `dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-timeout-teardown-tests`。该入口在独立子进程中等待窗体显示后触发短预算，并让第一次关闭抛出合成异常；父进程只接受预算失败、关闭异常被记录、工作线程退出、自建夹具清理且没有未处理异常的结果。随后各运行一次 `--ui-regression` 和 `--ui-regression --dpi-96`，确认正常 90 秒预算与业务检查不变。合成关闭异常只验证测试宿主边界，不证明产品在所有 Windows 句柄竞态下都不会失败。[C118 记录](../iterations/2026-12-01-118-ui-timeout-teardown/README.md)
+diff --git a/tests/Program.cs b/tests/Program.cs
+index b1a463f..6884542 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -3,6 +3,12 @@ using System.Drawing;
+ 
+ if (args.Length == 1 && args[0] == "--software-location-tests")
+     return SoftwareLocationDiscoveryTests.Run();
++if (args.Length == 1 && args[0] == "--software-data-review-tests")
++    return SoftwareDataReviewCandidateTests.Run();
++if (args.Length == 1 && args[0] == "--software-data-review-preview")
++    return SoftwareDataReviewPreview.Run();
++if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")
++    return SoftwareDataReviewPreview.RunTests();
+ if (args.Length is 1 or 2 && args[0] == "--software-entry-mainform-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareEntryMainFormTests.Run(args.Contains("--dpi-96"));
+diff --git a/tests/SoftwareDataReviewCandidate.cs b/tests/SoftwareDataReviewCandidate.cs
+new file mode 100644
+index 0000000..af3caf9
+--- /dev/null
++++ b/tests/SoftwareDataReviewCandidate.cs
+@@ -0,0 +1,171 @@
++using DiskAtlas;
++
++namespace DiskAtlas.SoftwareAnalysis;
++
++// Test-only model. ProductId is supplied by a synthetic fixture; this class
++// neither discovers real product identities nor reads directories or files.
++internal enum SoftwareDataCategory { CacheClue, UserData, SharedLocation, Unknown }
++
++internal sealed record SoftwareDataReviewContext(
++    SoftwareOverview Software, SoftwareLocation Location, ScanResult Scan, long Generation, string ProductId, int RuleSetVersion);
++
++internal sealed record SoftwareDataRule(
++    string Id, int Version, string ProductId, SoftwareLocationKind LocationKind,
++    string RelativePath, SoftwareDataCategory Category, string SourceTitle, string SourceUrl);
++
++internal sealed record SoftwareDataFinding(
++    string RelativePath, SoftwareDataCategory Category, IReadOnlyList<SoftwareDataRule> Rules,
++    long LogicalBytes, long AllocatedBytes, long UnknownAllocationFiles,
++    bool Incomplete, bool SharedAllocation, bool Conflict);
++
++// Unknown* are only the unmatched remainder; an explicit Unknown finding still
++// owns its range. CoverageComplete describes rule processing, not known uses.
++internal sealed record SoftwareDataReviewResult(
++    SoftwareDataReviewContext Context, IReadOnlyList<SoftwareDataFinding> Findings,
++    long UnknownLogicalBytes, long UnknownAllocatedBytes, long UnknownAllocationFiles,
++    bool Incomplete, bool CoverageComplete)
++{
++    internal bool IsCurrent(SoftwareDataReviewContext context) =>
++        ReferenceEquals(Context.Software, context.Software) &&
++        ReferenceEquals(Context.Location, context.Location) &&
++        ReferenceEquals(Context.Scan, context.Scan) && Context.Generation == context.Generation &&
++        string.Equals(Context.ProductId, context.ProductId, StringComparison.Ordinal) && Context.RuleSetVersion == context.RuleSetVersion;
++}
++
++internal static class SoftwareDataReviewCandidate
++{
++    private const int MaxRules = 64;
++    private sealed record Match(DiskEntry Node, string RelativePath, SoftwareDataRule Rule);
++
++    internal static SoftwareDataReviewResult Review(
++        SoftwareDataReviewContext context, IEnumerable<SoftwareDataRule> rules, CancellationToken token = default)
++    {
++        ArgumentNullException.ThrowIfNull(context);
++        ArgumentNullException.ThrowIfNull(rules);
++        token.ThrowIfCancellationRequested();
++        if (context.RuleSetVersion < 1 || !context.Location.CanScan || !context.Software.Locations.Any(location => ReferenceEquals(location, context.Location)) ||
++            !string.Equals(Key(context.Scan.Root.Path), Key(context.Location.Path), StringComparison.OrdinalIgnoreCase))
++            throw new ArgumentException("Review requires one included location and its own scan result.", nameof(context));
++
++        var matches = new List<Match>();
++        var ruleIds = new Dictionary<string, SoftwareDataRule>(StringComparer.Ordinal);
++        int count = 0;
++        bool coverageComplete = true;
++        foreach (SoftwareDataRule rule in rules)
++        {
++            token.ThrowIfCancellationRequested();
++            if (++count > MaxRules) { matches.Clear(); coverageComplete = false; break; }
++            string relative = ValidateRule(rule);
++            if (ruleIds.TryGetValue(rule.Id, out SoftwareDataRule? prior))
++            {
++                if (prior != rule) throw new ArgumentException("One rule ID cannot select conflicting versions or definitions.", nameof(rules));
++                continue;
++            }
++            ruleIds.Add(rule.Id, rule);
++            if (!string.Equals(rule.ProductId, context.ProductId, StringComparison.Ordinal) ||
++                rule.LocationKind != context.Location.Kind) continue;
++            if (Find(context.Scan.Root, relative, token) is { } node)
++                matches.Add(new(node, Relative(context.Scan.Root, node), rule));
++        }
++
++        var findings = new List<SoftwareDataFinding>();
++        var ordered = matches.OrderBy(match => Depth(match.RelativePath))
++            .ThenBy(match => match.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray();
++        var consumed = new HashSet<DiskEntry>();
++        foreach (Match outer in ordered)
++        {
++            token.ThrowIfCancellationRequested();
++            if (consumed.Contains(outer.Node)) continue;
++            Match[] covered = ordered.Where(match => Contains(outer.RelativePath, match.RelativePath)).ToArray();
++            foreach (Match match in covered) consumed.Add(match.Node);
++            SoftwareDataRule[] evidence = covered.Select(match => match.Rule).Distinct()
++                .OrderBy(rule => rule.Id, StringComparer.Ordinal).ThenBy(rule => rule.Version)
++                .ThenBy(rule => rule.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray();
++            bool conflict = evidence.Select(rule => rule.Category).Distinct().Skip(1).Any();
++            if (outer.Node.Size < 0 || outer.Node.AllocatedSize < 0 || outer.Node.UnknownAllocationFiles < 0)
++                throw new ArgumentException("Review requires nonnegative scan aggregates.", nameof(context));
++            findings.Add(new(outer.RelativePath, conflict ? SoftwareDataCategory.Unknown : outer.Rule.Category,
++                Array.AsReadOnly(evidence), outer.Node.Size, outer.Node.AllocatedSize, outer.Node.UnknownAllocationFiles,
++                outer.Node.Incomplete || outer.Node.UnknownAllocationFiles > 0,
++                HasHardLinks(outer.Node, token), conflict));
++        }
++
++        long logical = 0, allocated = 0, unknown = 0;
++        foreach (SoftwareDataFinding finding in findings)
++        {
++            token.ThrowIfCancellationRequested();
++            logical = checked(logical + finding.LogicalBytes);
++            allocated = checked(allocated + finding.AllocatedBytes);
++            unknown = checked(unknown + finding.UnknownAllocationFiles);
++        }
++        DiskEntry root = context.Scan.Root;
++        if (logical > root.Size || allocated > root.AllocatedSize || unknown > root.UnknownAllocationFiles)
++            throw new ArgumentException("Scan aggregates do not cover the disjoint review ranges.", nameof(context));
++        token.ThrowIfCancellationRequested();
++        return new(context, findings.AsReadOnly(), root.Size - logical, root.AllocatedSize - allocated,
++            root.UnknownAllocationFiles - unknown,
++            root.Incomplete || root.UnknownAllocationFiles > 0 || context.Scan.Skipped > 0 ||
++                context.Scan.Source is { ExcludedReparseEntries: > 0 }, coverageComplete);
++    }
++
++    private static string ValidateRule(SoftwareDataRule rule)
++    {
++        if (rule == null || string.IsNullOrWhiteSpace(rule.Id) || rule.Version < 1 ||
++            string.IsNullOrWhiteSpace(rule.ProductId) || string.IsNullOrWhiteSpace(rule.RelativePath) ||
++            string.IsNullOrWhiteSpace(rule.SourceTitle) ||
++            !Uri.TryCreate(rule.SourceUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
++            !Enum.IsDefined(rule.Category) || !Enum.IsDefined(rule.LocationKind))
++            throw new ArgumentException("Review rule requires identity, version, category and a source URL.", nameof(rule));
++        string value = rule.RelativePath.Replace('/', '\\');
++        if (value == ".") return value;
++        if (string.IsNullOrWhiteSpace(value) || value.StartsWith('\\') || Path.IsPathRooted(value) ||
++            value.IndexOfAny([':', '\0', '*', '?', '"', '<', '>', '|']) >= 0)
++            throw new ArgumentException("Review rule requires a relative path inside the selected root.", nameof(rule));
++        value = value.TrimEnd('\\');
++        string[] parts = value.Split('\\');
++        if (parts.Any(part => part.Length == 0 || part is "." or ".."))
++            throw new ArgumentException("Review rule cannot escape or alias its selected root.", nameof(rule));
++        return string.Join('\\', parts);
++    }
++
++    private static DiskEntry? Find(DiskEntry root, string relative, CancellationToken token)
++    {
++        if (relative == ".") return root;
++        DiskEntry current = root;
++        foreach (string part in relative.Split('\\'))
++        {
++            token.ThrowIfCancellationRequested();
++            DiskEntry? found = null;
++            foreach (DiskEntry child in current.Children)
++            {
++                token.ThrowIfCancellationRequested();
++                if (!string.Equals(child.Name, part, StringComparison.OrdinalIgnoreCase)) continue;
++                if (found != null || !ReferenceEquals(child.Parent, current) || !child.HasExpectedParentPath())
++                    throw new ArgumentException("Review requires an unambiguous scan tree.", nameof(root));
++                found = child;
++            }
++            if (found == null) return null;
++            current = found;
++        }
++        return current;
++    }
++
++    private static bool HasHardLinks(DiskEntry node, CancellationToken token)
++    {
++        if (node.SharedAllocation || node.Storage is { LinkCount: > 1 }) return true;
++        foreach (DiskEntry child in node.Descendants())
++        {
++            token.ThrowIfCancellationRequested();
++            if (child.SharedAllocation || child.Storage is { LinkCount: > 1 }) return true;
++        }
++        return false;
++    }
++
++    private static string Key(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
++    private static string Relative(DiskEntry root, DiskEntry node) =>
++        ReferenceEquals(root, node) ? "." : Path.GetRelativePath(root.Path, node.Path).Replace('/', '\\');
++    private static int Depth(string relative) => relative == "." ? 0 : relative.Count(character => character == '\\') + 1;
++    private static bool Contains(string outer, string inner) => outer == "." ||
++        string.Equals(outer, inner, StringComparison.OrdinalIgnoreCase) ||
++        inner.StartsWith(outer + "\\", StringComparison.OrdinalIgnoreCase);
++}
+diff --git a/tests/SoftwareDataReviewCandidateTests.cs b/tests/SoftwareDataReviewCandidateTests.cs
+new file mode 100644
+index 0000000..f7cfb6b
+--- /dev/null
++++ b/tests/SoftwareDataReviewCandidateTests.cs
+@@ -0,0 +1,259 @@
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++// Pure in-memory product rules and scan trees. No file-system discovery or I/O.
++internal static class SoftwareDataReviewCandidateTests
++{
++    private const string Product = "fixture.editor";
++    private const string RootPath = @"X:\FixtureApps\Editor";
++
++    internal static int Run()
++    {
++        int checks = 0;
++        try
++        {
++            var context = Context(Tree());
++            SoftwareDataRule cache = Rule("cache", "Cache", SoftwareDataCategory.CacheClue);
++            SoftwareDataRule profile = Rule("profile", "Profile", SoftwareDataCategory.UserData);
++            var review = SoftwareDataReviewCandidate.Review(context, [cache, profile]);
++            var cacheFinding = review.Findings.Single(item => item.Category == SoftwareDataCategory.CacheClue);
++            var profileFinding = review.Findings.Single(item => item.Category == SoftwareDataCategory.UserData);
++            Check(cacheFinding.RelativePath.Equals("Cache", StringComparison.OrdinalIgnoreCase) &&
++                cacheFinding.LogicalBytes == 100 && cacheFinding.AllocatedBytes == 192,
++                "ExactProductRolePathUsesScanNumbers");
++            Check(cacheFinding.Rules.Single() == cache && cacheFinding.Rules[0].Version == 1 &&
++                cacheFinding.Rules[0].SourceTitle == "Synthetic fixture reference",
++                "FindingRetainsVersionAndSourceEvidence");
++            Check(profileFinding.LogicalBytes == 40 && profileFinding.AllocatedBytes == 64 &&
++                review.UnknownLogicalBytes == 10 && review.UnknownAllocatedBytes == 0 && review.UnknownAllocationFiles == 1,
++                "KnownCategoriesAndUnknownRemainderPreserveIndependentNumbers");
++            Check(review.Incomplete && review.CoverageComplete && TotalsMatch(review, context.Scan.Root),
++                "UnknownAllocationDoesNotBecomeKnownZeroOrCompleteRead");
++
++            var unknownIdentity = SoftwareDataReviewCandidate.Review(context with { ProductId = "" }, [cache]);
++            Check(unknownIdentity.Findings.Count == 0 && unknownIdentity.UnknownLogicalBytes == context.Scan.Root.Size,
++                "CacheNameWithoutProductIdentityIsUnknown");
++            var wrongRole = SoftwareDataReviewCandidate.Review(context,
++                [cache with { LocationKind = SoftwareLocationKind.InstallDirectory }]);
++            Check(wrongRole.Findings.Count == 0 && TotalsMatch(wrongRole, context.Scan.Root),
++                "UnverifiedLocationRoleCannotApplyRule");
++            var noMapping = SoftwareDataReviewCandidate.Review(context,
++                [Rule("session-data", "sessionData", SoftwareDataCategory.CacheClue)]);
++            Check(noMapping.Findings.Count == 0 && noMapping.UnknownLogicalBytes == context.Scan.Root.Size,
++                "MissingMappedPathDoesNotGuessUserDataLocation");
++
++            var sameCategory = SoftwareDataReviewCandidate.Review(context,
++                [cache, Rule("nested-cache", @"Cache\Nested", SoftwareDataCategory.CacheClue)]);
++            Check(sameCategory.Findings.Count == 1 && sameCategory.Findings[0].LogicalBytes == 100 &&
++                TotalsMatch(sameCategory, context.Scan.Root), "NestedSameCategoryDoesNotDoubleCount");
++            SoftwareDataRule conflicting = Rule("nested-profile", @"Cache\Nested", SoftwareDataCategory.UserData);
++            var conflictForward = SoftwareDataReviewCandidate.Review(context, [cache, conflicting]);
++            var conflictReverse = SoftwareDataReviewCandidate.Review(context, [conflicting, cache]);
++            Check(conflictForward.Findings.Any(item => item.Conflict && item.Category == SoftwareDataCategory.Unknown) &&
++                TotalsMatch(conflictForward, context.Scan.Root), "OverlappingDifferentCategoriesRemainExplicitUnknown");
++            Check(Signature(conflictForward) == Signature(conflictReverse), "ConflictResultDoesNotDependOnRuleOrder");
++            var duplicates = SoftwareDataReviewCandidate.Review(context, [cache, cache]);
++            Check(duplicates.Findings.Count == 1 && duplicates.Findings[0].Rules.Count == 1 &&
++                TotalsMatch(duplicates, context.Scan.Root), "DuplicateRuleCannotMultiplyEvidenceOrBytes");
++            Reject(() => SoftwareDataReviewCandidate.Review(context, [cache, cache with { Version = 2 }]),
++                "SameRuleIdentityWithConflictingVersionRejected");
++            Reject(() => SoftwareDataReviewCandidate.Review(context,
++                [cache, cache with { Category = SoftwareDataCategory.UserData }]),
++                "SameRuleIdentityWithConflictingDefinitionRejected");
++
++            var normalized = SoftwareDataReviewCandidate.Review(context,
++                [cache with { RelativePath = "cAcHe/" }]);
++            Check(normalized.Findings.Count == 1 && normalized.Findings[0].LogicalBytes == 100,
++                "PathCaseAndSeparatorNormalizeWithoutBroadeningScope");
++            var prefix = SoftwareDataReviewCandidate.Review(context,
++                [cache with { RelativePath = "CacheX" }]);
++            Check(prefix.Findings.Count == 0 && prefix.UnknownLogicalBytes == context.Scan.Root.Size,
++                "DirectoryPrefixDoesNotMatchSiblingName");
++            foreach (string invalid in new[] { @"X:\Other\Cache", @"\Cache", @"..\Cache", @"Cache\..\Profile", @"Cache\\Nested" })
++                Reject(() => SoftwareDataReviewCandidate.Review(context, [cache with { RelativePath = invalid }]),
++                    "InvalidRelativeRulePathRejected");
++
++            var unscannable = context.Location with { CanScan = false };
++            var unscannableOverview = context.Software with { Locations = new[] { unscannable } };
++            Reject(() => SoftwareDataReviewCandidate.Review(context with
++                { Location = unscannable, Software = unscannableOverview }, [cache]), "UnscannableLocationRejected");
++            Reject(() => SoftwareDataReviewCandidate.Review(context with
++                { Location = context.Location with { Path = @"X:\OtherRoot" } }, [cache]), "LocationNotBoundToOverviewRejected");
++            Reject(() => SoftwareDataReviewCandidate.Review(context with
++                { Scan = new ScanResult(new DiskEntry(@"X:\WrongRoot", true), TimeSpan.Zero, 0, []) }, [cache]),
++                "ScanRootMismatchRejected");
++
++            var partialContext = Context(Tree(incomplete: true), skipped: 2);
++            var partial = SoftwareDataReviewCandidate.Review(partialContext, [cache]);
++            Check(partial.Incomplete && TotalsMatch(partial, partialContext.Scan.Root),
++                "SkippedAndPartialReadStateSurvivesAnalysis");
++            var hardLinkContext = Context(HardLinkTree());
++            var shared = SoftwareDataReviewCandidate.Review(hardLinkContext, [cache, profile]);
++            Check(shared.Findings.Sum(item => item.LogicalBytes) == 16384 &&
++                shared.Findings.Sum(item => item.AllocatedBytes) == 8192 && TotalsMatch(shared, hardLinkContext.Scan.Root),
++                "AnalysisPreservesPriorRootHardLinkDeduplication");
++            Check(shared.Findings.Any(item => item.Category == SoftwareDataCategory.UserData && item.SharedAllocation) &&
++                shared.Findings.All(item => item.Category != SoftwareDataCategory.SharedLocation),
++                "SharedAllocationDoesNotInventSharedSoftwareOwnership");
++
++            Check(review.IsCurrent(context), "ExactBoundContextIsCurrent");
++            Check(!review.IsCurrent(context with { Generation = context.Generation + 1 }), "ChangedGenerationRejectsPublication");
++            Check(!review.IsCurrent(context with { Scan = new ScanResult(context.Scan.Root, TimeSpan.Zero, 0, []) }),
++                "DifferentScanReferenceRejectsPublication");
++            Check(!review.IsCurrent(context with { Software = context.Software with { DisplayName = "Other fixture" } }),
++                "DifferentSoftwareReferenceRejectsPublication");
++            Check(!review.IsCurrent(context with { Location = context.Location with { Label = "Replacement location" } }),
++                "DifferentLocationReferenceRejectsPublication");
++            Check(!review.IsCurrent(context with { ProductId = "other.fixture" }), "DifferentIdentityRejectsPublication");
++            Check(!review.IsCurrent(context with { RuleSetVersion = 2 }), "DifferentRuleSetVersionRejectsPublication");
++            Reject(() => SoftwareDataReviewCandidate.Review(context with { RuleSetVersion = 0 }, [cache]),
++                "MissingRuleSetVersionRejected");
++
++            using var cancelled = new CancellationTokenSource();
++            cancelled.Cancel();
++            Cancel(() => SoftwareDataReviewCandidate.Review(context, [cache], cancelled.Token), "PreCancelledReviewDoesNotPublish");
++            using var inLoop = new CancellationTokenSource();
++            Cancel(() => SoftwareDataReviewCandidate.Review(context, CancellingRules(), inLoop.Token),
++                "CancellationDuringRuleLoopDoesNotPublish");
++            IEnumerable<SoftwareDataRule> CancellingRules()
++            {
++                yield return cache;
++                inLoop.Cancel();
++                yield return profile;
++            }
++
++            var rules64 = Enumerable.Range(0, 64).Select(index => cache with { Id = "cache-" + index }).ToArray();
++            var atLimit = SoftwareDataReviewCandidate.Review(context, rules64);
++            Check(atLimit.CoverageComplete && TotalsMatch(atLimit, context.Scan.Root), "SixtyFourRulesFitCoverageBudget");
++            var overLimit = SoftwareDataReviewCandidate.Review(context, rules64.Append(cache with { Id = "cache-64" }));
++            Check(!overLimit.CoverageComplete && overLimit.Findings.Count == 0 &&
++                overLimit.UnknownLogicalBytes == context.Scan.Root.Size && TotalsMatch(overLimit, context.Scan.Root),
++                "RuleBudgetOverflowCannotClaimCompleteCoverage");
++            var overflowConflict = rules64.Append(profile with { Id = "overflow-conflict", RelativePath = "Cache" }).ToArray();
++            var overflowForward = SoftwareDataReviewCandidate.Review(context, overflowConflict);
++            var overflowReverse = SoftwareDataReviewCandidate.Review(context, overflowConflict.Reverse());
++            Check(Signature(overflowForward) == Signature(overflowReverse) && !overflowForward.CoverageComplete &&
++                overflowForward.Findings.Count == 0, "OverflowCannotHideConflictBehindRuleOrder");
++
++            var wideRoot = new DiskEntry(RootPath, true);
++            for (int directoryIndex = 0; directoryIndex < 100; directoryIndex++)
++            {
++                var directory = Directory(wideRoot, "bucket-" + directoryIndex);
++                for (int fileIndex = 0; fileIndex < 100; fileIndex++)
++                    File(directory, "item-" + fileIndex + ".bin", 1, 1, (ulong)(directoryIndex * 100 + fileIndex + 100));
++            }
++            Complete(wideRoot);
++            var wideContext = Context(wideRoot);
++            var wide = SoftwareDataReviewCandidate.Review(wideContext,
++                [Rule("wide-bucket", "bucket-0", SoftwareDataCategory.CacheClue)]);
++            Check(wide.Findings.Count == 1 && wide.Findings[0].LogicalBytes == 100 &&
++                wide.UnknownLogicalBytes == 9900 && wide.UnknownAllocatedBytes == 9900 && TotalsMatch(wide, wideRoot),
++                "TenThousandNodesKeepFiniteFindingsAndConserveUnknownRemainder");
++            Check(ReferenceEquals(wide.Context.Scan, wideContext.Scan) && ReferenceEquals(wide.Context.Scan.Root, wideRoot),
++                "ReviewRetainsBoundScanReferenceWithoutCopyingTree");
++            Console.WriteLine($"PASS software data review checks={checks}; pure_memory=True");
++            return 0;
++        }
++        catch (Exception error)
++        {
++            Console.Error.WriteLine($"FAIL software data review code={(error is Failure failed ? failed.Code : "Unexpected_" + error.GetType().Name)}; checks={checks}; pure_memory=True");
++            return 1;
++        }
++
++        void Check(bool condition, string code)
++        {
++            checks++;
++            if (!condition) throw new Failure(code);
++        }
++        void Reject(Action action, string code)
++        {
++            bool rejected = false;
++            try { action(); }
++            catch (ArgumentException) { rejected = true; }
++            Check(rejected, code);
++        }
++        void Cancel(Action action, string code)
++        {
++            bool cancelled = false;
++            try { action(); }
++            catch (OperationCanceledException) { cancelled = true; }
++            Check(cancelled, code);
++        }
++    }
++
++    private static SoftwareDataRule Rule(string id, string path, SoftwareDataCategory category) => new(id, 1, Product,
++        SoftwareLocationKind.EntryDirectory, path, category, "Synthetic fixture reference", "https://example.invalid/fixture-rule");
++
++    private static SoftwareDataReviewContext Context(DiskEntry root, int skipped = 0)
++    {
++        var location = new SoftwareLocation(RootPath, "Fixture entry", SoftwareLocationKind.EntryDirectory,
++            SoftwareLocationStatus.Verified, "Synthetic selected executable", true);
++        var software = new SoftwareOverview("Fixture editor", Path.Combine(RootPath, "fixture.exe"), [location]);
++        return new(software, location, new ScanResult(root, TimeSpan.FromMilliseconds(1), skipped, []), 7, Product, 1);
++    }
++
++    private static DiskEntry Tree(bool incomplete = false)
++    {
++        var root = new DiskEntry(RootPath, true) { Incomplete = incomplete };
++        var cache = Directory(root, "Cache");
++        File(cache, "cache.bin", 80, 128, 1);
++        File(Directory(cache, "Nested"), "nested.bin", 20, 64, 2);
++        File(Directory(root, "Profile"), "settings.bin", 40, 64, 3);
++        File(Directory(root, "Other"), "mystery.bin", 10, null, 4);
++        Complete(root);
++        return root;
++    }
++
++    private static DiskEntry HardLinkTree()
++    {
++        var root = new DiskEntry(RootPath, true);
++        File(Directory(root, "Cache"), "shared.bin", 8192, 8192, 5, 2);
++        File(Directory(root, "Profile"), "shared.bin", 8192, 8192, 5, 2);
++        Complete(root);
++        return root;
++    }
++
++    private static DiskEntry Directory(DiskEntry parent, string name)
++    {
++        var child = new DiskEntry(Path.Combine(parent.Path, name), true, parent);
++        parent.MutableChildren.Add(child);
++        return child;
++    }
++
++    private static void File(DiskEntry parent, string name, long logical, long? allocated, ulong id, uint links = 1)
++    {
++        parent.MutableChildren.Add(new DiskEntry(Path.Combine(parent.Path, name), false, parent)
++        {
++            Size = logical, FileCount = 1,
++            Storage = allocated.HasValue ? new FileStorageInfo(new FileIdentity(1, id, 0), allocated.Value, links, false, logical) : null
++        });
++    }
++
++    private static void Complete(DiskEntry root)
++    {
++        void Sum(DiskEntry directory)
++        {
++            foreach (var child in directory.Children.Where(item => item.IsDirectory)) Sum(child);
++            directory.Size = directory.Children.Sum(item => item.Size);
++            directory.FileCount = directory.Children.Sum(item => item.FileCount);
++            directory.FolderCount = directory.Children.Sum(item => item.IsDirectory ? item.FolderCount + 1 : 0);
++        }
++        Sum(root);
++        StorageMetrics.Calculate(root, CancellationToken.None);
++    }
++
++    private static bool TotalsMatch(SoftwareDataReviewResult review, DiskEntry root) =>
++        review.Findings.Sum(item => item.LogicalBytes) + review.UnknownLogicalBytes == root.Size &&
++        review.Findings.Sum(item => item.AllocatedBytes) + review.UnknownAllocatedBytes == root.AllocatedSize &&
++        review.Findings.Sum(item => item.UnknownAllocationFiles) + review.UnknownAllocationFiles == root.UnknownAllocationFiles;
++
++    private static string Signature(SoftwareDataReviewResult result) => string.Join(";", result.Findings
++        .OrderBy(item => item.RelativePath, StringComparer.OrdinalIgnoreCase)
++        .Select(item => $"{item.RelativePath.ToUpperInvariant()}:{item.Category}:{item.LogicalBytes}:{item.AllocatedBytes}:{item.UnknownAllocationFiles}:{item.Conflict}")) +
++        $"|{result.UnknownLogicalBytes}:{result.UnknownAllocatedBytes}:{result.UnknownAllocationFiles}:{result.Incomplete}:{result.CoverageComplete}";
++
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}
+diff --git a/tests/SoftwareDataReviewPreview.cs b/tests/SoftwareDataReviewPreview.cs
+new file mode 100644
+index 0000000..eb757f1
+--- /dev/null
++++ b/tests/SoftwareDataReviewPreview.cs
+@@ -0,0 +1,302 @@
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++internal static class SoftwareDataReviewPreview
++{
++    internal static int RunTests()
++    {
++        int checks = 0;
++        string? failure = null;
++        var worker = new Thread(() =>
++        {
++            try
++            {
++                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                var result = CreateReview();
++                using var form = new ReviewForm(result);
++                form.Shown += (_, _) =>
++                {
++                    try
++                    {
++                        Check(form.Text == "AsukaLens · 数据用途分析 · 合成预览" && form.grid.RowCount == 4,
++                            "ShownPreviewHasFourSyntheticRanges");
++                        Check(form.grid.ReadOnly && !form.grid.ShowCellToolTips && !form.grid.AllowUserToAddRows &&
++                            form.filters.Count == 5, "PreviewContainsOnlyReadOnlyListAndExplicitFilters");
++                        foreach (var (category, expectedLogical) in new[]
++                        {
++                            (SoftwareDataCategory.CacheClue, 680L * 1024 * 1024),
++                            (SoftwareDataCategory.UserData, 1240L * 1024 * 1024),
++                            (SoftwareDataCategory.SharedLocation, 340L * 1024 * 1024)
++                        })
++                        {
++                            form.filters.Single(filter => filter.Category == category).Button.PerformClick();
++                            Check(form.grid.RowCount == 1 && form.grid.CurrentRow?.Tag is SoftwareDataFinding finding &&
++                                finding.Category == category && finding.LogicalBytes == expectedLogical,
++                                "CategoryFilterKeepsMatchingRange_" + category);
++                            Check(form.detail.Text.Contains("合成演示规则") && form.detail.Text.Contains("example.invalid") &&
++                                form.detail.Text.Contains("精确相对目录"), "SelectedKnownRangeHasExplicitSyntheticEvidence_" + category);
++                        }
++                        form.filters.Single(filter => filter.Category == SoftwareDataCategory.Unknown).Button.PerformClick();
++                        Check(form.grid.RowCount == 1 && form.grid.CurrentRow?.Tag is SoftwareDataFinding unknown &&
++                            unknown.Category == SoftwareDataCategory.Unknown && unknown.Rules.Count == 0 &&
++                            unknown.UnknownAllocationFiles == 3 && unknown.LogicalBytes == result.UnknownLogicalBytes &&
++                            unknown.AllocatedBytes == result.UnknownAllocatedBytes,
++                            "UnknownFilterPreservesRemainderAndUnknownAllocation");
++                        Check(form.detail.Text.Contains("没有经过核对的用途规则") && !form.detail.Text.Contains("example.invalid") &&
++                            !form.detail.Text.Contains("来源："), "UnknownRangeDoesNotInventSourceEvidence");
++                        form.filters.Single(filter => filter.Category == null).Button.PerformClick();
++                        Check(form.grid.RowCount == 4 && ReferenceEquals(result.Context.Scan, form.boundScan),
++                            "ReturningToAllKeepsOriginalScanReference");
++                        form.Size = form.MinimumSize;
++                        form.PerformLayout();
++                        var detailOrigin = form.PointToClient(form.detail.PointToScreen(Point.Empty));
++                        Check(form.grid.Width > 300 && form.grid.Height > 100 && detailOrigin.Y >= 0 &&
++                            detailOrigin.Y + form.detail.Height <= form.ClientSize.Height,
++                            "MinimumWindowKeepsListAndEvidenceInsideClientArea");
++                    }
++                    catch (Exception error) { failure = error is PreviewFailure known ? known.Code : "Unexpected_" + error.GetType().Name; }
++                    finally { form.Close(); }
++                };
++                Application.Run(form);
++            }
++            catch (Exception error) { failure = "Worker_" + error.GetType().Name; }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(30));
++        if (!finished) failure = "WorkerDeadline";
++        if (failure != null)
++        {
++            Console.Error.WriteLine($"FAIL software review preview code={failure}; checks={checks}; worker_finished={finished}");
++            return 1;
++        }
++        Console.WriteLine($"PASS software review preview checks={checks}; control_state_only=True; pure_memory=True");
++        return 0;
++
++        void Check(bool condition, string code)
++        {
++            checks++;
++            if (!condition) throw new PreviewFailure(code);
++        }
++    }
++
++    internal static int Run()
++    {
++        var worker = new Thread(() =>
++        {
++            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
++            Application.EnableVisualStyles();
++            Application.SetCompatibleTextRenderingDefault(false);
++            using var form = new ReviewForm(CreateReview());
++            Application.Run(form);
++        });
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        worker.Join();
++        return 0;
++    }
++
++    private static SoftwareDataReviewResult CreateReview()
++    {
++        const string rootPath = @"X:\AsukaLens-Demo\EditorData";
++        const long mib = 1024 * 1024;
++        var root = new DiskEntry(rootPath, true);
++        foreach (var (name, logical, allocated, unknown) in new[]
++        {
++            ("Cache", 680 * mib, 684 * mib, 0L),
++            ("UserData", 1240 * mib, 1244 * mib, 0L),
++            ("SharedAssets", 340 * mib, 344 * mib, 0L),
++            ("Unmapped", 112 * mib, 96 * mib, 3L)
++        })
++            root.MutableChildren.Add(new DiskEntry(Path.Combine(rootPath, name), true, root)
++            {
++                Size = logical, AllocatedSize = allocated, UnknownAllocationFiles = unknown,
++                FileCount = 24, Incomplete = unknown > 0
++            });
++        root.Size = root.Children.Sum(item => item.Size);
++        root.AllocatedSize = root.Children.Sum(item => item.AllocatedSize);
++        root.UnknownAllocationFiles = 3;
++        root.FileCount = 96;
++        root.FolderCount = 4;
++        var location = new SoftwareLocation(rootPath, "演示数据位置", SoftwareLocationKind.UserAdded,
++            SoftwareLocationStatus.UserProvided, "合成位置映射，不代表真实软件归属。", true);
++        var software = new SoftwareOverview("Demo Editor", @"X:\AsukaLens-Demo\Editor.exe", [location]);
++        var context = new SoftwareDataReviewContext(software, location,
++            new ScanResult(root, TimeSpan.FromMilliseconds(40), 0, []), 1, "fixture.editor", 1);
++        return SoftwareDataReviewCandidate.Review(context,
++        [
++            Rule("cache", "Cache", SoftwareDataCategory.CacheClue),
++            Rule("user-data", "UserData", SoftwareDataCategory.UserData),
++            Rule("shared-assets", "SharedAssets", SoftwareDataCategory.SharedLocation)
++        ]);
++
++        static SoftwareDataRule Rule(string id, string path, SoftwareDataCategory category) => new(id, 1,
++            "fixture.editor", SoftwareLocationKind.UserAdded, path, category,
++            "合成演示规则（非真实产品文档）", "https://example.invalid/asukalens/fixture");
++    }
++
++    private sealed class ReviewForm : Form
++    {
++        internal readonly ScanResult boundScan;
++        internal readonly WallpaperGrid grid = new();
++        private readonly NoHoverLabel detailTitle = TextLabel("选择一项，核对判断依据", 12, true);
++        internal readonly NoHoverLabel detail = TextLabel("", 10.5f);
++        internal readonly List<(ActionButton Button, SoftwareDataCategory? Category)> filters = [];
++        private readonly List<SoftwareDataFinding> rows;
++
++        internal ReviewForm(SoftwareDataReviewResult review)
++        {
++            boundScan = review.Context.Scan;
++            rows = review.Findings.ToList();
++            rows.Add(new("未分类范围（汇总）", SoftwareDataCategory.Unknown, [], review.UnknownLogicalBytes,
++                review.UnknownAllocatedBytes, review.UnknownAllocationFiles, true, false, false));
++            Text = "AsukaLens · 数据用途分析 · 合成预览";
++            StartPosition = FormStartPosition.CenterScreen;
++            ClientSize = new Size(1280, 820);
++            MinimumSize = new Size(1000, 700);
++            AutoScaleDimensions = new SizeF(96, 96);
++            AutoScaleMode = AutoScaleMode.Dpi;
++            Font = Theme.Font(11);
++            BackColor = Theme.Background;
++            BackgroundImage = Wallpaper.Load();
++            DoubleBuffered = true;
++            var layout = Table(1, 5, WallpaperSurface.Ambient);
++            layout.Padding = new Padding(26, 18, 26, 22);
++            foreach (float height in new[] { 88f, 56f, 60f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
++            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 144));
++            Controls.Add(layout);
++            var header = Table(1, 2, WallpaperSurface.Ambient);
++            header.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
++            header.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
++            header.Controls.Add(TextLabel("数据用途分析", 23, true), 0, 0);
++            header.Controls.Add(TextLabel("合成预览 · Demo Editor · 仅使用内存演示数据", 11), 0, 1);
++            layout.Controls.Add(header, 0, 0);
++
++            var scope = Table(1, 1, WallpaperSurface.Chrome);
++            scope.Framed = true;
++            scope.Padding = new Padding(16, 0, 16, 0);
++            scope.Margin = new Padding(0, 0, 0, 10);
++            scope.Controls.Add(TextLabel("演示数据位置 / EditorData     ·     已扫描摘要     ·     3 项占用未知", 11), 0, 0);
++            layout.Controls.Add(scope, 0, 1);
++
++            var tabs = Table(5, 1, WallpaperSurface.Ambient);
++            SoftwareDataCategory?[] categories = [null, SoftwareDataCategory.CacheClue, SoftwareDataCategory.UserData,
++                SoftwareDataCategory.SharedLocation, SoftwareDataCategory.Unknown];
++            for (int index = 0; index < categories.Length; index++)
++            {
++                tabs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
++                var category = categories[index];
++                var button = new ActionButton(category.HasValue ? CategoryName(category.Value) : "全部", category == null)
++                { Dock = DockStyle.Fill, Margin = new Padding(0, 6, index == 4 ? 0 : 8, 10), Selected = category == null };
++                button.Click += (_, _) => ApplyFilter(category);
++                filters.Add((button, category));
++                tabs.Controls.Add(button, index, 0);
++            }
++            layout.Controls.Add(tabs, 0, 2);
++
++            var results = Table(1, 1, WallpaperSurface.Data);
++            results.Framed = true;
++            results.Padding = new Padding(1);
++            ConfigureGrid();
++            results.Controls.Add(grid, 0, 0);
++            layout.Controls.Add(results, 0, 3);
++
++            var footer = Table(1, 2, WallpaperSurface.Chrome);
++            footer.Framed = true;
++            footer.Margin = new Padding(0, 12, 0, 0);
++            footer.Padding = new Padding(17, 10, 17, 10);
++            footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
++            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++            detail.WrapText = true;
++            footer.Controls.Add(detailTitle, 0, 0);
++            footer.Controls.Add(detail, 0, 1);
++            layout.Controls.Add(footer, 0, 4);
++            ApplyFilter(null);
++        }
++
++        private void ConfigureGrid()
++        {
++            grid.Dock = DockStyle.Fill;
++            grid.ReadOnly = true;
++            grid.AllowUserToAddRows = grid.AllowUserToDeleteRows = grid.AllowUserToResizeRows = false;
++            grid.RowHeadersVisible = false;
++            grid.MultiSelect = false;
++            grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
++            grid.BorderStyle = BorderStyle.None;
++            grid.BackgroundColor = Theme.Surface;
++            grid.EnableHeadersVisualStyles = false;
++            grid.ShowCellToolTips = false;
++            grid.RowTemplate.Height = 68;
++            grid.ColumnHeadersHeight = 46;
++            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
++            grid.DefaultCellStyle.Font = Theme.Font(11);
++            grid.DefaultCellStyle.ForeColor = Theme.Text;
++            grid.DefaultCellStyle.SelectionForeColor = Theme.Text;
++            grid.DefaultCellStyle.SelectionBackColor = Theme.Selection;
++            grid.DefaultCellStyle.Padding = new Padding(12, 4, 12, 4);
++            grid.ColumnHeadersDefaultCellStyle.Font = Theme.Font(11, FontStyle.Bold);
++            grid.ColumnHeadersDefaultCellStyle.BackColor = Theme.Surface;
++            grid.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
++            foreach (var (name, title, weight) in new[] { ("name", "名称 / 用途", 28), ("path", "相对路径", 32),
++                ("logical", "文件大小", 18), ("allocated", "实际占用", 22) })
++                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = name, HeaderText = title, FillWeight = weight,
++                    SortMode = DataGridViewColumnSortMode.NotSortable });
++            grid.CurrentCellChanged += (_, _) => ShowFinding(grid.CurrentRow?.Tag as SoftwareDataFinding);
++        }
++
++        private void ApplyFilter(SoftwareDataCategory? category)
++        {
++            foreach (var filter in filters) filter.Button.Selected = filter.Button.Primary = filter.Category == category;
++            grid.Rows.Clear();
++            foreach (var row in rows.Where(item => !category.HasValue || item.Category == category))
++            {
++                string name = row.Rules.Count == 0 ? row.RelativePath : Path.GetFileName(row.RelativePath);
++                int index = grid.Rows.Add(name + " · " + CategoryName(row.Category), row.Rules.Count == 0 ? "—" : row.RelativePath,
++                    SizeFormat.Bytes(row.LogicalBytes), row.UnknownAllocationFiles > 0
++                        ? "已知 " + SizeFormat.Bytes(row.AllocatedBytes) + "＋未知" : SizeFormat.Bytes(row.AllocatedBytes));
++                grid.Rows[index].Tag = row;
++            }
++            if (grid.Rows.Count > 0) grid.CurrentCell = grid.Rows[0].Cells[0];
++            ShowFinding(grid.CurrentRow?.Tag as SoftwareDataFinding);
++        }
++
++        private void ShowFinding(SoftwareDataFinding? finding)
++        {
++            detailTitle.Text = finding == null ? "此分类没有命中项" : CategoryName(finding.Category) + " · " + finding.RelativePath;
++            detail.Text = finding == null ? "" : finding.Rules.Count == 0
++                ? "没有经过核对的用途规则。这里仅汇总已扫描但未分类的范围；3 项实际占用未知，不能按零计算。"
++                : string.Join("\n", finding.Rules.Select(rule => $"来源：{rule.SourceTitle} · {rule.Id} v{rule.Version}\n{rule.SourceUrl}")) +
++                    "\n判断范围：当前演示位置内的精确相对目录；用途线索不代表可删除性。";
++        }
++
++        protected override void OnPaintBackground(PaintEventArgs e) => Wallpaper.Paint(this, e.Graphics, 38);
++        protected override void Dispose(bool disposing)
++        {
++            if (disposing) { var image = BackgroundImage; BackgroundImage = null; image?.Dispose(); }
++            base.Dispose(disposing);
++        }
++        private static WallpaperTable Table(int columns, int rows, WallpaperSurface surface)
++        {
++            var table = new WallpaperTable { ColumnCount = columns, RowCount = rows, Dock = DockStyle.Fill,
++                Margin = Padding.Empty, BackColor = Color.Transparent, Surface = surface };
++            if (columns == 1) table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
++            if (rows == 1) table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
++            return table;
++        }
++        private static NoHoverLabel TextLabel(string text, float size, bool bold = false) => new()
++        { Text = text, Dock = DockStyle.Fill, Font = Theme.Font(size, bold ? FontStyle.Bold : FontStyle.Regular),
++            ForeColor = bold ? Theme.Text : Theme.Muted, BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft };
++    }
++
++    private static string CategoryName(SoftwareDataCategory category) => category switch
++    { SoftwareDataCategory.CacheClue => "缓存线索", SoftwareDataCategory.UserData => "用户数据",
++        SoftwareDataCategory.SharedLocation => "共享位置", _ => "未知" };
++
++    private sealed class PreviewFailure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}
