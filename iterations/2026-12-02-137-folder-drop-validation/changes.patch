@@ -1,0 +1,449 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index f22c21358bcd70599a728e1dd7f92b4222fba0d3..842f395162caf5b1148a64b70da978320ae90872 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,11 +2,18 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- 本轮从 main `1cea913` 接续；C135已合并推送。C136在codex/software-discovery-busy-c136补识别期间的命令反馈，提交合并以Git实查为准。
+-- 本轮用户继续后续任务，选定修复识别期间可点却静默无动作的控件状态；保持布局/背景/动效，普通用途分析入口仍隐藏，不打包发布。没有个人目录、VHD/VSS、原始页或系统设置改动许可。
++- 本轮从 main `0e37cf1` 接续，C136已合并推送；C137在codex/folder-drop-validation-c137修目录拖入反馈与重新核验，验收完成，合并推送以Git实查为准。
++- 本轮用户继续后续任务，选定修复忙时错误接收拖入、Drop失效目录破坏软件上下文；保持布局/背景/动效，不打包发布。没有个人目录、VHD/VSS、原始页或系统设置许可，不操作剪贴板。
+ - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
+ - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+ 
++## C137 当前实现与验收
++
++- 旧DragEnter未查忙/AllowedCopy且拒绝不清旧Effect；Drop未再验目录便清旧软件上下文。旧反例checks3失败，worker/fixture clean；helper初构建因lambda _遮蔽out discard失败，更名sender后通过。
++- Enter/Drop共享TryGetDroppedFolder，每次先None，非忙/允许Copy/单现存目录才通过；Drop通过前不改上下文，不缓存Enter存在性、不加路径限制/catch。
++- 拖入专项144/96各34、原入口各15、完整UI两档退出0（17.1/14.6秒）；应用/测试最终Release0警告。合法Unicode目录实际DiskScanner，取消/忙用受控等待；自建夹具/source已清理，不触剪贴板或个人目录。
++- 新正常版实际启动：artifacts/c137-normal/AsukaLens.exe。仅事件处理器验证，未人工OLE鼠标拖动；合法Drop取消仍按原旧scan/query恢复，拒绝Drop完整保留软件上下文。
++- [C137证据](../../../../iterations/2026-12-02-137-folder-drop-validation/README.md)。完整UI临时输出已汇总清理，旧运行版本保留；没打包，用户三文档/备份不覆盖。
+ ## C136 当前实现与验收
+ 
+ - 位置识别期间概览按钮/图块与主窗选目录、刷新原先可点却被guard忽略；旧新增反例第3项失败，线程退出/夹具清理。
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index 9850d04e72c66086c33b6d43ab2ea09ac3721c1f..80e46e84aab433da6e20eee1c2d8deb3b776112f 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-02 C137：拖入提示不等于可接受的扫描请求，Enter与Drop各自核验非忙/允许Copy/单现存目录；不得缓存Enter时的存在性，Drop通过前不退出软件分析。拒绝不改旧上下文，合法普通目录已接受后的取消沿用旧scan/query恢复，不顺带更改软件模式合同。用新专项单独验Drop，不为它运行无关剪贴板写入。见 [C137](../../../../iterations/2026-12-02-137-folder-drop-validation/README.md)。
++
+ - 2026-12-02 C136：位置识别忙态参与每次命令重算，不能只在开始时临时禁用一次，否则列表选择会重新启用。只更新现有命令/文字，不重建列表、不冻结返回和查看操作；主窗收尾归还原Enabled而不是凭有无概览猜状态。保留单STA读取，不添加假取消。见 [C136](../../../../iterations/2026-12-02-136-software-discovery-busy/README.md)。
+ 
+ - 2026-12-02 C135：用户在位置识别期间返回文件夹，应使该次识别的成功结果及已知错误提示失效，不能稍后把用户带回概览。使用请求代际并在任何状态写入前检查，保留STA读取自然结束和单任务限制；不把丢弃UI结果写成已取消底层I/O。旧第4项失败后修正，两档各16项通过。见 [C135](../../../../iterations/2026-12-02-135-software-discovery-navigation/README.md)。
+diff --git a/MainForm.cs b/MainForm.cs
+index 00c81a5ec38e4d9b474034e6eb14f6dd65ebcc53..f5b10ee2aab4af21951e6cecbd271601158d5bac 100644
+--- a/MainForm.cs
++++ b/MainForm.cs
+@@ -272,12 +272,12 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         searchTimer.Tick += (_, _) => { searchTimer.Stop(); UpdateView(true); };
+         previewTimer.Tick += async (_, _) => { if (liveSession != null && viewCancellation == null) await UpdatePreviewAsync(); };
+         KeyDown += HandleKeys;
+-        DragEnter += (_, e) => { if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths && paths.Length == 1 && Directory.Exists(paths[0])) e.Effect = DragDropEffects.Copy; };
++        DragEnter += (sender, e) => { TryGetDroppedFolder(e, out _); };
+         DragDrop += async (_, e) =>
+         {
+-            if (scanCancellation != null || discoveringSoftware || e.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length != 1) return;
++            if (!TryGetDroppedFolder(e, out string path)) return;
+             ExitSoftwareAnalysis();
+-            await ScanFolder(paths[0]);
++            await ScanFolder(path);
+         };
+         FormClosing += (_, _) => { InvalidateSoftwareReview(); scanCancellation?.Cancel(); viewCancellation?.Cancel(); filterChoicesCancellation?.Cancel(); activityMonitor?.Dispose(); activityDetails?.Close(); };
+         backgroundSettings.Click += (_, _) => EditBackground();
+@@ -898,6 +898,19 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         }
+     }
+ 
++    private bool TryGetDroppedFolder(DragEventArgs args, out string path)
++    {
++        path = "";
++        args.Effect = DragDropEffects.None;
++        if (scanCancellation != null || discoveringSoftware ||
++            (args.AllowedEffect & DragDropEffects.Copy) == DragDropEffects.None ||
++            args.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length != 1 ||
++            !Directory.Exists(paths[0])) return false;
++        path = paths[0];
++        args.Effect = DragDropEffects.Copy;
++        return true;
++    }
++
+     private async Task ChooseFolder()
+     {
+         if (scanCancellation != null || discoveringSoftware) return;
+diff --git a/docs/project-status.md b/docs/project-status.md
+index b98485ee275c425cd2aa8276c3bb0126f56c986a..02d6c2e10a832bbdce47efbb5e998f84506e61c1 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C137 目录拖入提示与实际接收一致（2026-12-02）
++
++DragEnter与DragDrop共用接受条件：非忙、来源允许Copy、单个现存目录才接受，每次先清旧Effect。松手时重新核验，通过前不退出软件分析，目录中途消失或变成文件不会清掉旧软件/补充位置/扫描上下文。旧新反例第3项失败；修后拖入专项两档各34、原入口各15及完整UI两档通过，双Release最终零警告。正常版已实际启动，位于`artifacts/c137-normal/AsukaLens.exe`；未操作剪贴板、个人目录或发布。[C137记录](../iterations/2026-12-02-137-folder-drop-validation/README.md)
++
+ ## C136 软件位置识别期间有明确操作反馈（2026-12-02）
+ 
+ 识别期间，概览和主窗相关按钮显示识别中并禁用当前不可执行的操作，返回文件夹和列表查看仍可用；切换列表行或重建显示不会重新启用命令。完成、迟到成功/失败后归还原按钮状态，没有扫描结果时刷新仍禁用。旧新增反例第3项失败；修正后专项两档各29、概览各32、原入口各15项及完整UI两档通过，双Release零警告。正常版已实际启动，位于`artifacts/c136-normal/AsukaLens.exe`，旧运行版本保留；布局、背景与动效不变，未打包发布。[C136记录](../iterations/2026-12-02-136-software-discovery-busy/README.md)
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index ba5417e423b8535a5dd0f91d78f890ad58300ce3..b5237bbbe4460e3198f8825cf56f7510ac7544b1 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -11,6 +11,8 @@
+ 
+ 普通“选择文件夹”仍可直接使用。扫描取消或失败时，原有的旧结果恢复规则不变；概览不会把失败位置标为完整成功。
+ 
++也可拖入一个现存文件夹，进入普通文件夹分析。扫描或位置识别期间不接收新拖入；文件、多项、已不存在的目录，以及不允许Copy反馈的来源均拒绝。松手时重新核验目录，拒绝时保留原软件、补充位置、扫描结果和查询；接受后的扫描及取消仍沿用普通文件夹流程。这是只读分析，不执行文件复制、移动或删除。[C137验证记录](../iterations/2026-12-02-137-folder-drop-validation/README.md)
++
+ 添加位置或改从同一程序的快捷方式进入后，已有位置的数字摘要会保留。返回该位置的扫描结果并刷新，概览同步更新这一位置；其他尚未重新扫描的位置继续显示“上次扫描”的摘要。重复添加同一路径不会生成第二行。
+ 
+ 位置识别尚未完成时，可以点击“返回文件夹”继续查看已有结果。返回后保留原目录、视图和搜索条件；旧识别稍后完成或失败，都不会再把界面切回概览或弹出迟到提示。后台读取仍会自然收尾，期间不会并发启动第二次识别；收尾后可以重新选择软件。[C135验证记录](../iterations/2026-12-02-135-software-discovery-navigation/README.md)
+diff --git a/docs/testing.md b/docs/testing.md
+index 6c66fd3e5eb4a4e6f19b8c6a3a2e74d279ad6c42..f2bee87fdcd679f456651319d012e6248975cecc 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,18 @@
+ # 开发验证与可选基准
+ 
++## C137 目录拖入验证
++
++构建测试项目后运行：
++
++```powershell
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --folder-drop-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --folder-drop-tests --dpi-96
++```
++
++每档34项，使用自建目录和主窗的实际DragEnter/DragDrop事件处理器。覆盖扫描/位置识别忙、来源允许效果、Effect清理、多项/文件/缺失/无数据、Enter后目录删除或替换，以及拒绝时软件/补充位置/旧树/视图/查询/口径不变。合法Unicode目录调用真实DiskScanner核统计；取消使用受控扫描等待，不靠延时碰运气。所有来源结束后清理夹具，不触剪贴板，也不访问个人目录。
++
++改拖入接受条件时加跑`--software-entry-mainform-tests`及完整`--ui-regression`两档。受控事件断言不替代Windows OLE拖动的人工手感；不能将来源Copy反馈写成执行了文件复制。既有`--desktop-compatibility`还测系统剪贴板，本轮没有为目录事件改动执行其无关写入。[C137证据](../iterations/2026-12-02-137-folder-drop-validation/README.md)
++
+ ## C136 软件位置识别忙状态
+ 
+ 沿用测试DLL入口`--software-discovery-navigation-tests`及`--software-discovery-navigation-tests --dpi-96`，当前每档29项。C135的16项继续保留，新增忙态命令矩阵、列表切换与重建后不误启用、只切忙态不重建行/图块、列表仍可选中而不发扫描、返回后原视图可浏览、控件和文字恢复，以及首次无扫描结果时刷新保持禁用。
+diff --git a/tests/FolderDropMainFormTests.cs b/tests/FolderDropMainFormTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..71a80d8f80584abb685a9bb75a7394b02f7e8b22
+--- /dev/null
++++ b/tests/FolderDropMainFormTests.cs
+@@ -0,0 +1,302 @@
++using System.Collections.Specialized;
++using System.Reflection;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++internal static class FolderDropMainFormTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++
++    internal static int Run(bool dpi96)
++    {
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-folder-drop-" + Guid.NewGuid().ToString("N"));
++        string oldApp = Path.Combine(fixture, "old-app"), oldData = Path.Combine(fixture, "old-data");
++        string target = Path.Combine(fixture, "Unicode 目标");
++        foreach (string directory in new[] { oldApp, oldData, target }) Directory.CreateDirectory(directory);
++        string executable = Path.Combine(oldApp, "OldFixture.exe");
++        File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), executable);
++        File.WriteAllBytes(Path.Combine(oldApp, "sample.bin"), new byte[4096]);
++        File.WriteAllBytes(Path.Combine(target, "sample.bin"), new byte[8192]);
++        var location = Location(oldApp, SoftwareLocationKind.EntryDirectory);
++        var overview = new SoftwareOverview("Old fixture", executable, [location, Location(oldData, SoftwareLocationKind.UserAdded)]);
++        int checks = 0, scans = 0;
++        string? failure = null;
++        var worker = new Thread(() =>
++        {
++            MainForm? form = null;
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                using var host = new Form { ShowInTaskbar = false, Opacity = 0, Size = new Size(1, 1) };
++                host.Shown += async (_, _) =>
++                {
++                    var discovery = new TaskCompletionSource<SoftwareOverview>(TaskCreationOptions.RunContinuationsAsynchronously);
++                    Task? activeDiscovery = null;
++                    Task? activeScan = null;
++                    ScanGate? heldScan = null;
++                    try
++                    {
++                        int discoveries = 0;
++                        form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false, softwareReviewCandidate: true)
++                        {
++                            ShowInTaskbar = false,
++                            SoftwareDiscoveryRunner = (_, _) => ++discoveries == 1 ? Task.FromResult(overview) : discovery.Task,
++                            ScanRunner = (path, progress, token, live) =>
++                            {
++                                Interlocked.Increment(ref scans);
++                                if (Volatile.Read(ref heldScan) is { } gate)
++                                {
++                                    gate.Started.TrySetResult();
++                                    try
++                                    {
++                                        if (!token.WaitHandle.WaitOne(TimeSpan.FromSeconds(8)))
++                                            throw new Failure("HeldScanCancellationDeadline");
++                                        token.ThrowIfCancellationRequested();
++                                    }
++                                    finally { gate.Finished.TrySetResult(); }
++                                }
++                                // A regression must fail on forbidden dispatch/context changes,
++                                // rather than block this harness in an unrelated error dialog.
++                                if (!Directory.Exists(path)) return SyntheticResult(path);
++                                return new DiskScanner(1).Scan(path, progress, token, live);
++                            }
++                        };
++                        form.Show(host);
++                        await Call(form, "DiscoverSoftware", executable, new[] { oldData });
++                        await Call(form, "AnalyzeSoftwareLocation", location);
++                        var oldScan = Field<ScanResult>(form, "scan");
++                        Invoke(form, "SetMode", 1);
++                        Invoke(form, "SetMetric", SizeMetric.Allocated);
++                        Field<TextBox>(form, "search").Text = "sample";
++                        await Call(form, "UpdateViewAsync", false);
++                        var oldDirectory = Field<DiskEntry>(form, "current");
++                        string oldPathText = Field<TextBox>(form, "pathBox").Text;
++                        Invoke(form, "ShowSoftwareOverview");
++                        Check(scans == 1 && oldScan.Root.FileCount == 2 && form.IsSoftwareOverviewVisible &&
++                            ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), overview),
++                            "ScannedSoftwareContextPrepared");
++                        activeDiscovery = Call(form, "DiscoverSoftware", executable, new[] { oldData });
++                        Check(Field<bool>(form, "discoveringSoftware") && !activeDiscovery.IsCompleted,
++                            "DiscoveryRemainsAtControlledCompletion");
++                        var busyEnter = DropData(DragDropEffects.Copy, DragDropEffects.None, target);
++                        Raise(form, "OnDragEnter", busyEnter);
++                        Check(busyEnter.Effect == DragDropEffects.None,
++                            "BusyDiscoveryDoesNotAdvertiseAcceptedFolderDrop");
++                        Reject(DropData(DragDropEffects.Copy, DragDropEffects.Copy, target), "DiscoveryBusy");
++                        discovery.SetResult(overview);
++                        await Finish(activeDiscovery);
++                        Check(!Field<bool>(form, "discoveringSoftware") && PreviousContext(true),
++                            "DiscoveryCompletionPreservesPreparedContext");
++
++                        Reject(DropData(DragDropEffects.None, DragDropEffects.Copy, target), "AllowedNone");
++                        Reject(DropData(DragDropEffects.Move, DragDropEffects.Copy, target), "AllowedMoveOnly");
++                        Reject(DropData(DragDropEffects.Copy, DragDropEffects.Copy, target, oldData), "MultipleDirectories");
++                        Reject(DropData(DragDropEffects.Copy, DragDropEffects.Copy, executable), "FileInsteadOfDirectory");
++                        Reject(DropData(DragDropEffects.Copy, DragDropEffects.Copy, Path.Combine(fixture, "missing")), "MissingDirectory");
++                        Reject(new DragEventArgs(new DataObject("Plain fixture text"), 0, 0, 0,
++                            DragDropEffects.Copy, DragDropEffects.Copy), "NoFileDropData");
++                        Reject(new DragEventArgs(null, 0, 0, 0, DragDropEffects.Copy, DragDropEffects.Copy), "NullData");
++
++                        foreach (bool replaceWithFile in new[] { false, true })
++                        {
++                            string changing = Path.Combine(fixture, replaceWithFile ? "replaced-directory" : "deleted-directory");
++                            Directory.CreateDirectory(changing);
++                            var change = DropData(DragDropEffects.Copy, DragDropEffects.None, changing);
++                            Raise(form, "OnDragEnter", change);
++                            Check(change.Effect == DragDropEffects.Copy && PreviousContext(true),
++                                replaceWithFile ? "ReplaceCaseInitiallyAcceptsExistingDirectory" : "DeleteCaseInitiallyAcceptsExistingDirectory");
++                            // These exact, empty directories belong only to this fixture.
++                            Directory.Delete(changing);
++                            if (replaceWithFile) File.WriteAllBytes(changing, [0]);
++                            int beforeChange = Volatile.Read(ref scans);
++                            Raise(form, "OnDragDrop", change);
++                            Check(change.Effect == DragDropEffects.None && Volatile.Read(ref scans) == beforeChange &&
++                                Field<CancellationTokenSource?>(form, "scanCancellation") == null && PreviousContext(true),
++                                replaceWithFile ? "ReplacedDirectoryIsRecheckedBeforeExitingSoftware" : "DeletedDirectoryIsRecheckedBeforeExitingSoftware");
++                        }
++
++                        Invoke(form, "ShowScanWorkspace");
++                        heldScan = new ScanGate();
++                        activeScan = Call(form, "ScanFolder", target);
++                        await Finish(heldScan.Started.Task);
++                        Check(Field<CancellationTokenSource?>(form, "scanCancellation") != null && PreviousContext(false),
++                            "ScanBusyCaseHasAnActualControlledWorker");
++                        Reject(DropData(DragDropEffects.Copy, DragDropEffects.Copy, target), "ScanBusy");
++                        Field<ActionButton>(form, "cancel").PerformClick();
++                        await Finish(activeScan);
++                        await Finish(heldScan.Finished.Task);
++                        heldScan = null;
++                        Check(Field<CancellationTokenSource?>(form, "scanCancellation") == null && PreviousContext(false),
++                            "BusyScanCancellationRestoresPreviousFolderQueryAndMetric");
++
++                        Invoke(form, "ShowSoftwareOverview");
++                        heldScan = new ScanGate();
++                        var cancelledDrop = DropData(DragDropEffects.Copy, DragDropEffects.Move, target);
++                        Raise(form, "OnDragEnter", cancelledDrop);
++                        Check(cancelledDrop.Effect == DragDropEffects.Copy && PreviousContext(true),
++                            "ValidCopyEnterChoosesCopyWithoutChangingContext");
++                        int beforeCancelledDrop = Volatile.Read(ref scans);
++                        Raise(form, "OnDragDrop", cancelledDrop);
++                        await Finish(heldScan.Started.Task);
++                        Check(cancelledDrop.Effect == DragDropEffects.Copy && Volatile.Read(ref scans) == beforeCancelledDrop + 1 &&
++                            !form.IsSoftwareOverviewVisible && Field<SoftwareOverview?>(form, "selectedSoftware") == null &&
++                            Field<List<string>>(form, "softwareUserLocations").Count == 0,
++                            "AcceptedOrdinaryFolderDropIntentionallyExitsSoftwareAnalysis");
++                        Field<ActionButton>(form, "cancel").PerformClick();
++                        await Finish(heldScan.Finished.Task);
++                        await Wait(() => Field<CancellationTokenSource?>(form, "scanCancellation") == null, "DroppedScanCancellationDeadline");
++                        heldScan = null;
++                        Check(PreviousFolder() && !form.IsSoftwareOverviewVisible &&
++                            Field<SoftwareOverview?>(form, "selectedSoftware") == null &&
++                            Field<List<string>>(form, "softwareUserLocations").Count == 0,
++                            "AcceptedDropCancellationRestoresFolderStateWithoutReenteringSoftware");
++
++                        var accepted = DropData(DragDropEffects.Copy | DragDropEffects.Move, DragDropEffects.Move, target);
++                        Raise(form, "OnDragEnter", accepted);
++                        Check(accepted.Effect == DragDropEffects.Copy, "AllowedCopyAndMoveAdvertisesSupportedCopy");
++                        int beforeSuccess = Volatile.Read(ref scans);
++                        Raise(form, "OnDragDrop", accepted);
++                        await Wait(() => Field<CancellationTokenSource?>(form, "scanCancellation") == null &&
++                            !ReferenceEquals(Field<ScanResult?>(form, "scan"), oldScan), "ValidDropCompletionDeadline");
++                        await Call(form, "UpdateViewAsync", false);
++                        var dropped = Field<ScanResult>(form, "scan");
++                        Check(accepted.Effect == DragDropEffects.Copy && Volatile.Read(ref scans) == beforeSuccess + 1 &&
++                            dropped.Root.Path == target && dropped.Root.FileCount == 1 && dropped.Root.Size == 8192 &&
++                            dropped.Skipped == 0 && !dropped.Root.Incomplete && dropped.Root.UnknownAllocationFiles == 0,
++                            "UnicodeFolderDropUsesActualScannerAndPublishesCorrectStatistics");
++                        Check(!form.IsSoftwareOverviewVisible && Field<SoftwareOverview?>(form, "selectedSoftware") == null &&
++                            Field<int>(form, "mode") == 0 && Field<TextBox>(form, "search").Text.Length == 0 &&
++                            Field<SizeMetric>(form, "metric") == SizeMetric.Allocated &&
++                            Field<TextBox>(form, "pathBox").Text == target &&
++                            Field<NavigationPanel>(form, "navigation").WorkspaceEnabled &&
++                            Field<ActionButton>(form, "refresh").Enabled,
++                            "SuccessfulDropHasNormalFolderWorkspaceAndPreservesSizeMetric");
++
++                        bool PreviousFolder() => ReferenceEquals(Field<ScanResult?>(form, "scan"), oldScan) &&
++                            ReferenceEquals(Field<DiskEntry?>(form, "current"), oldDirectory) && Field<int>(form, "mode") == 1 &&
++                            Field<TextBox>(form, "search").Text == "sample" && Field<SizeMetric>(form, "metric") == SizeMetric.Allocated &&
++                            Field<TextBox>(form, "pathBox").Text == oldPathText;
++                        bool PreviousContext(bool inOverview) => PreviousFolder() && form.IsSoftwareOverviewVisible == inOverview &&
++                            Field<NavigationPanel>(form, "navigation").WorkspaceEnabled != inOverview &&
++                            ReferenceEquals(Field<SoftwareOverview?>(form, "selectedSoftware"), overview) &&
++                            Field<List<string>>(form, "softwareUserLocations").SequenceEqual(new[] { oldData });
++                        void Reject(DragEventArgs args, string scenario)
++                        {
++                            int before = Volatile.Read(ref scans);
++                            bool wasOverview = form.IsSoftwareOverviewVisible;
++                            var cancellation = Field<CancellationTokenSource?>(form, "scanCancellation");
++                            Raise(form, "OnDragEnter", args);
++                            Check(args.Effect == DragDropEffects.None && PreviousContext(wasOverview), scenario + "EnterResetsCopyAndPreservesContext");
++                            args.Effect = DragDropEffects.Copy;
++                            Raise(form, "OnDragDrop", args);
++                            Check(args.Effect == DragDropEffects.None && Volatile.Read(ref scans) == before &&
++                                ReferenceEquals(Field<CancellationTokenSource?>(form, "scanCancellation"), cancellation) &&
++                                PreviousContext(wasOverview), scenario + "DirectDropResetsCopyWithoutDispatchOrContextLoss");
++                        }
++                    }
++                    catch (Exception error) { failure = Code(error); }
++                    finally
++                    {
++                        form?.Close();
++                        discovery.TrySetResult(overview);
++                        if (activeDiscovery is { IsCompleted: false })
++                        {
++                            try { await Finish(activeDiscovery); }
++                            catch (Exception error) { failure ??= "Cleanup_" + Code(error); }
++                        }
++                        try
++                        {
++                            if (activeScan is { IsCompleted: false }) await Finish(activeScan);
++                            if (heldScan != null && heldScan.Started.Task.IsCompleted) await Finish(heldScan.Finished.Task);
++                            if (form != null) await Wait(() => Field<CancellationTokenSource?>(form, "scanCancellation") == null,
++                                "CleanupScanDeadline");
++                        }
++                        catch (Exception error) { failure ??= "Cleanup_" + Code(error); }
++                        host.Close();
++                    }
++                };
++                Application.Run(host);
++            }
++            catch (Exception error) { failure = "Worker_" + error.GetType().Name; }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(60));
++        if (!finished) failure = "WorkerDeadline";
++        if (finished)
++        {
++            string absolute = Path.GetFullPath(fixture);
++            if (absolute.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) &&
++                Path.GetFileName(absolute).StartsWith("AsukaLens-folder-drop-", StringComparison.Ordinal) &&
++                !Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                    .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                Directory.Delete(absolute, true);
++        }
++        bool cleaned = !Directory.Exists(fixture);
++        if (failure != null || !cleaned)
++        {
++            Console.Error.WriteLine($"FAIL folder drop code={failure ?? "FixtureCleanup"}; checks={checks}; dpi96={dpi96}; worker_finished={finished}; fixture_clean={cleaned}");
++            return 1;
++        }
++        Console.WriteLine($"PASS folder drop checks={checks}; dpi96={dpi96}; controlled_completion=True; fixture_clean=True");
++        return 0;
++
++        void Check(bool condition, string code)
++        {
++            checks++;
++            if (!condition) throw new Failure(code);
++        }
++    }
++
++    private static SoftwareLocation Location(string path, SoftwareLocationKind kind) => new(path, "Fixture location", kind,
++        kind == SoftwareLocationKind.UserAdded ? SoftwareLocationStatus.UserProvided : SoftwareLocationStatus.Verified,
++        "Synthetic fixture location", true);
++    private sealed class ScanGate
++    {
++        internal readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
++        internal readonly TaskCompletionSource Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
++    }
++    private static ScanResult SyntheticResult(string path)
++    {
++        var root = new DiskEntry(path, true) { Size = 1, AllocatedSize = 1, FileCount = 1 };
++        root.MutableChildren.Add(new DiskEntry(Path.Combine(path, "unexpected-dispatch.bin"), false, root) { Size = 1, AllocatedSize = 1 });
++        return new ScanResult(root, TimeSpan.Zero, 0, []);
++    }
++    private static DragEventArgs DropData(DragDropEffects allowed, DragDropEffects effect, params string[] paths)
++    {
++        var data = new DataObject();
++        var collection = new StringCollection();
++        collection.AddRange(paths);
++        data.SetFileDropList(collection);
++        return new DragEventArgs(data, 0, 0, 0, allowed, effect);
++    }
++    private static void Raise(MainForm form, string name, DragEventArgs args) =>
++        typeof(Control).GetMethod(name, Hidden)!.Invoke(form, [args]);
++    private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Hidden)!.GetValue(owner)!;
++    private static object? Invoke(MainForm form, string name, params object?[] arguments) =>
++        typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments);
++    private static Task Call(MainForm form, string name, params object?[] arguments) => (Task)Invoke(form, name, arguments)!;
++    private static async Task Finish(Task task)
++    {
++        if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(8))) != task) throw new Failure("OperationDeadline");
++        await task;
++    }
++    private static async Task Wait(Func<bool> ready, string code)
++    {
++        DateTime deadline = DateTime.UtcNow.AddSeconds(8);
++        while (!ready())
++        {
++            if (DateTime.UtcNow >= deadline) throw new Failure(code);
++            await Task.Delay(20);
++        }
++    }
++    private static string Code(Exception error) => error is Failure failed ? failed.Code :
++        "Unexpected_" + (error is TargetInvocationException { InnerException: { } inner } ? inner.GetType().Name : error.GetType().Name);
++    private sealed class Failure(string code) : Exception(code)
++    {
++        internal string Code { get; } = code;
++    }
++}
+diff --git a/tests/Program.cs b/tests/Program.cs
+index 59c9cae73ff593c59b30df8c33813d3455a62517..5d4e74fed5e17d4446602173968509883158c088 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -16,6 +16,9 @@ if (args.Length is 1 or 2 && args[0] == "--software-data-review-mainform-tests"
+ if (args.Length is 1 or 2 && args[0] == "--software-discovery-navigation-tests" &&
+     (args.Length == 1 || args[1] == "--dpi-96"))
+     return SoftwareDiscoveryNavigationTests.Run(args.Contains("--dpi-96"));
++if (args.Length is 1 or 2 && args[0] == "--folder-drop-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return FolderDropMainFormTests.Run(args.Contains("--dpi-96"));
+ if (args.Length == 1 && args[0] == "--software-data-review-preview")
+     return SoftwareDataReviewPreview.Run();
+ if (args.Length == 1 && args[0] == "--software-data-review-preview-tests")

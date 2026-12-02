@@ -2,11 +2,18 @@
 
 ## 当前基线与范围（2026-12-02）
 
-- 本轮从 main `1cea913` 接续；C135已合并推送。C136在codex/software-discovery-busy-c136补识别期间的命令反馈，提交合并以Git实查为准。
-- 本轮用户继续后续任务，选定修复识别期间可点却静默无动作的控件状态；保持布局/背景/动效，普通用途分析入口仍隐藏，不打包发布。没有个人目录、VHD/VSS、原始页或系统设置改动许可。
+- 本轮从 main `0e37cf1` 接续，C136已合并推送；C137在codex/folder-drop-validation-c137修目录拖入反馈与重新核验，验收完成，合并推送以Git实查为准。
+- 本轮用户继续后续任务，选定修复忙时错误接收拖入、Drop失效目录破坏软件上下文；保持布局/背景/动效，不打包发布。没有个人目录、VHD/VSS、原始页或系统设置许可，不操作剪贴板。
 - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
 - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
 
+## C137 当前实现与验收
+
+- 旧DragEnter未查忙/AllowedCopy且拒绝不清旧Effect；Drop未再验目录便清旧软件上下文。旧反例checks3失败，worker/fixture clean；helper初构建因lambda _遮蔽out discard失败，更名sender后通过。
+- Enter/Drop共享TryGetDroppedFolder，每次先None，非忙/允许Copy/单现存目录才通过；Drop通过前不改上下文，不缓存Enter存在性、不加路径限制/catch。
+- 拖入专项144/96各34、原入口各15、完整UI两档退出0（17.1/14.6秒）；应用/测试最终Release0警告。合法Unicode目录实际DiskScanner，取消/忙用受控等待；自建夹具/source已清理，不触剪贴板或个人目录。
+- 新正常版实际启动：artifacts/c137-normal/AsukaLens.exe。仅事件处理器验证，未人工OLE鼠标拖动；合法Drop取消仍按原旧scan/query恢复，拒绝Drop完整保留软件上下文。
+- [C137证据](../../../../iterations/2026-12-02-137-folder-drop-validation/README.md)。完整UI临时输出已汇总清理，旧运行版本保留；没打包，用户三文档/备份不覆盖。
 ## C136 当前实现与验收
 
 - 位置识别期间概览按钮/图块与主窗选目录、刷新原先可点却被guard忽略；旧新增反例第3项失败，线程退出/夹具清理。

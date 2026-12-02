@@ -1,5 +1,18 @@
 # 开发验证与可选基准
 
+## C137 目录拖入验证
+
+构建测试项目后运行：
+
+```powershell
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --folder-drop-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --folder-drop-tests --dpi-96
+```
+
+每档34项，使用自建目录和主窗的实际DragEnter/DragDrop事件处理器。覆盖扫描/位置识别忙、来源允许效果、Effect清理、多项/文件/缺失/无数据、Enter后目录删除或替换，以及拒绝时软件/补充位置/旧树/视图/查询/口径不变。合法Unicode目录调用真实DiskScanner核统计；取消使用受控扫描等待，不靠延时碰运气。所有来源结束后清理夹具，不触剪贴板，也不访问个人目录。
+
+改拖入接受条件时加跑`--software-entry-mainform-tests`及完整`--ui-regression`两档。受控事件断言不替代Windows OLE拖动的人工手感；不能将来源Copy反馈写成执行了文件复制。既有`--desktop-compatibility`还测系统剪贴板，本轮没有为目录事件改动执行其无关写入。[C137证据](../iterations/2026-12-02-137-folder-drop-validation/README.md)
+
 ## C136 软件位置识别忙状态
 
 沿用测试DLL入口`--software-discovery-navigation-tests`及`--software-discovery-navigation-tests --dpi-96`，当前每档29项。C135的16项继续保留，新增忙态命令矩阵、列表切换与重建后不误启用、只切忙态不重建行/图块、列表仍可选中而不发扫描、返回后原视图可浏览、控件和文字恢复，以及首次无扫描结果时刷新保持禁用。

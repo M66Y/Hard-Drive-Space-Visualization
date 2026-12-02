@@ -272,12 +272,12 @@ internal sealed partial class MainForm : Form, IWallpaperView
         searchTimer.Tick += (_, _) => { searchTimer.Stop(); UpdateView(true); };
         previewTimer.Tick += async (_, _) => { if (liveSession != null && viewCancellation == null) await UpdatePreviewAsync(); };
         KeyDown += HandleKeys;
-        DragEnter += (_, e) => { if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths && paths.Length == 1 && Directory.Exists(paths[0])) e.Effect = DragDropEffects.Copy; };
+        DragEnter += (sender, e) => { TryGetDroppedFolder(e, out _); };
         DragDrop += async (_, e) =>
         {
-            if (scanCancellation != null || discoveringSoftware || e.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length != 1) return;
+            if (!TryGetDroppedFolder(e, out string path)) return;
             ExitSoftwareAnalysis();
-            await ScanFolder(paths[0]);
+            await ScanFolder(path);
         };
         FormClosing += (_, _) => { InvalidateSoftwareReview(); scanCancellation?.Cancel(); viewCancellation?.Cancel(); filterChoicesCancellation?.Cancel(); activityMonitor?.Dispose(); activityDetails?.Close(); };
         backgroundSettings.Click += (_, _) => EditBackground();
@@ -896,6 +896,19 @@ internal sealed partial class MainForm : Form, IWallpaperView
                     (int)Math.Ceiling(16 * scale));
             column.MinimumWidth = width;
         }
+    }
+
+    private bool TryGetDroppedFolder(DragEventArgs args, out string path)
+    {
+        path = "";
+        args.Effect = DragDropEffects.None;
+        if (scanCancellation != null || discoveringSoftware ||
+            (args.AllowedEffect & DragDropEffects.Copy) == DragDropEffects.None ||
+            args.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length != 1 ||
+            !Directory.Exists(paths[0])) return false;
+        path = paths[0];
+        args.Effect = DragDropEffects.Copy;
+        return true;
     }
 
     private async Task ChooseFolder()
