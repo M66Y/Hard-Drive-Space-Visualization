@@ -1,5 +1,11 @@
 # 开发验证与可选基准
 
+## C136 软件位置识别忙状态
+
+沿用测试DLL入口`--software-discovery-navigation-tests`及`--software-discovery-navigation-tests --dpi-96`，当前每档29项。C135的16项继续保留，新增忙态命令矩阵、列表切换与重建后不误启用、只切忙态不重建行/图块、列表仍可选中而不发扫描、返回后原视图可浏览、控件和文字恢复，以及首次无扫描结果时刷新保持禁用。
+
+先用旧代码取得第3项失败，再修正控件状态；识别由受控TCS完成，目录扫描仍用自建真实目录。修改概览命令状态时加跑`--software-overview-ui-tests`、`--software-entry-mainform-tests`和`--ui-regression`两档；C136各为32、15项及完整UI通过。源码未改背景或绘制路径，不据这些结果宣称取消了STA读取或已验个人软件归属。[C136证据](../iterations/2026-12-02-136-software-discovery-busy/README.md)
+
 ## C135 软件位置识别的导航隔离
 
 构建应用与测试项目 Release 后执行：
@@ -9,7 +15,7 @@ dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discover
 dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-discovery-navigation-tests --dpi-96
 ```
 
-每档16项。测试使用自建EXE和目录，扫描走原扫描器；只有位置识别任务由可控完成点替换，避免依赖真实I/O延时。旧代码在第4项复现“返回文件夹后迟到结果重新打开概览”；修正后核成功/已知错误丢弃、原软件与补充位置不被改写、目录/视图/搜索保留、忙状态释放、重试成功、最多一个识别在途及Disposed后无回写。所有可控来源结束后清理夹具，不读取个人安装目录。
+C135当轮每档16项，当前入口已扩展为上方C136的29项。测试使用自建EXE和目录，扫描走原扫描器；只有位置识别任务由可控完成点替换，避免依赖真实I/O延时。旧代码在第4项复现“返回文件夹后迟到结果重新打开概览”；修正后核成功/已知错误丢弃、原软件与补充位置不被改写、目录/视图/搜索保留、忙状态释放、重试成功、最多一个识别在途及Disposed后无回写。所有可控来源结束后清理夹具，不读取个人安装目录。
 
 修改识别发布或返回路径时，加跑`--software-entry-mainform-tests`两档与完整`--ui-regression`两档；不把受控完成点当作真实磁盘或COM取消证据。原STA查询、错误种类及正常错误提示不变，返回仅让在途结果失效。[C135证据](../iterations/2026-12-02-135-software-discovery-navigation/README.md)
 

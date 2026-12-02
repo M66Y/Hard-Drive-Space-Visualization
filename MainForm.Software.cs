@@ -82,8 +82,12 @@ internal sealed partial class MainForm
         InvalidateSoftwareReview();
         discoveringSoftware = true;
         long generation = ++softwareDiscoveryGeneration;
+        bool chooseWasEnabled = choose.Enabled, refreshWasEnabled = refresh.Enabled;
+        string chooseSoftwareText = chooseSoftware.Text;
         UpdateSoftwareReviewAvailability();
-        chooseSoftware.Enabled = false;
+        choose.Enabled = refresh.Enabled = chooseSoftware.Enabled = false;
+        chooseSoftware.Text = "识别中…";
+        softwarePanel.SetDiscoveryBusy(true);
         try
         {
             // Shell shortcut COM objects need an STA apartment. Registry and file
@@ -106,8 +110,15 @@ internal sealed partial class MainForm
         finally
         {
             discoveringSoftware = false;
-            if (!IsDisposed && !Disposing && scanCancellation == null) chooseSoftware.Enabled = true;
-            if (!IsDisposed && !Disposing) UpdateSoftwareReviewAvailability();
+            if (!IsDisposed && !Disposing)
+            {
+                choose.Enabled = chooseWasEnabled;
+                refresh.Enabled = refreshWasEnabled;
+                chooseSoftware.Enabled = scanCancellation == null;
+                chooseSoftware.Text = chooseSoftwareText;
+                softwarePanel.SetDiscoveryBusy(false);
+                UpdateSoftwareReviewAvailability();
+            }
         }
     }
 

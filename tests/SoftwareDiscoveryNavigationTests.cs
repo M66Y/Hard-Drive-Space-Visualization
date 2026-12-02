@@ -66,17 +66,56 @@ internal static class SoftwareDiscoveryNavigationTests
                         var panel = Field<SoftwareOverviewPanel>(form, "softwarePanel");
                         var back = Field<ActionButton>(panel, "backToFolder");
                         var review = Field<ActionButton>(panel, "reviewLocation");
+                        string readySoftwareCaption = Field<ActionButton>(form, "chooseSoftware").Text;
                         Check(scan.Root.Path == oldApp && scan.Root.FileCount == 2 && form.IsSoftwareOverviewVisible &&
                             back.Visible && back.Enabled && review.Enabled,
                             "ExistingScannedOverviewAllowsReturnAndReview");
 
+                        var originalLocationGrid = Field<WallpaperGrid>(panel, "locations");
+                        var originalLocationRows = originalLocationGrid.Rows.Cast<DataGridViewRow>().ToArray();
+                        var originalLocationTiles = Field<List<SoftwareLocationTile>>(panel, "tileControls").ToArray();
                         Task delayed = Call(form, "DiscoverSoftware", newExe, new[] { newData });
                         activeDiscovery = delayed;
                         Check(pending.Count == 1 && Field<bool>(form, "discoveringSoftware") && !review.Enabled,
                             "DiscoveryWaitsForControlledCompletionWithoutReview");
+                        Check(OverviewActionsHaveState(panel, false) && back.Enabled,
+                            "DiscoveryDisablesOverviewActionsWhileKeepingBackAvailable");
+                        var locationGrid = Field<WallpaperGrid>(panel, "locations");
+                        Check(ReferenceEquals(locationGrid, originalLocationGrid) &&
+                            locationGrid.RowCount == originalLocationRows.Length &&
+                            locationGrid.Rows.Cast<DataGridViewRow>().Zip(originalLocationRows)
+                                .All(pair => ReferenceEquals(pair.First, pair.Second)) &&
+                            Field<List<SoftwareLocationTile>>(panel, "tileControls").Count == originalLocationTiles.Length &&
+                            Field<List<SoftwareLocationTile>>(panel, "tileControls").Zip(originalLocationTiles)
+                                .All(pair => ReferenceEquals(pair.First, pair.Second)) && panel.SelectedLocation?.Path == oldApp,
+                            "DiscoveryBusyTransitionPreservesGridRowsTilesAndSelection");
+                        int requestedLocations = 0;
+                        Action<SoftwareLocation> observeLocation = _ => requestedLocations++;
+                        panel.LocationRequested += observeLocation;
+                        try
+                        {
+                            locationGrid.CurrentCell = locationGrid.Rows[1].Cells[0];
+                            typeof(DataGridView).GetMethod("OnCellClick", Hidden)!.Invoke(locationGrid,
+                                [new DataGridViewCellEventArgs(0, 1)]);
+                            Check(panel.SelectedLocation?.Path == oldData && requestedLocations == 0 &&
+                                OverviewActionsHaveState(panel, false) && !review.Enabled,
+                                "BusySelectionRefreshKeepsActionsDisabledAndDoesNotDispatchScan");
+                            panel.SetOverview(oldOverview);
+                            Check(OverviewActionsHaveState(panel, false) && !review.Enabled &&
+                                panel.SelectedLocation?.Path == oldData,
+                                "BusyFullOverviewRebuildDoesNotReenableNewTilesOrActions");
+                            locationGrid.CurrentCell = locationGrid.Rows[0].Cells[0];
+                        }
+                        finally { panel.LocationRequested -= observeLocation; }
                         back.PerformClick();
                         Check(!form.IsSoftwareOverviewVisible && ReferenceEquals(Field<ScanResult>(form, "scan"), scan),
                             "BackButtonReturnsToExistingWorkspaceDuringDiscovery");
+                        Check(!Field<ActionButton>(form, "choose").Enabled && !Field<ActionButton>(form, "refresh").Enabled &&
+                            !Field<ActionButton>(form, "chooseSoftware").Enabled &&
+                            Field<ActionButton>(form, "chooseSoftware").Text.Contains("识别") &&
+                            Field<TextBox>(form, "search").Enabled && Field<TextBox>(form, "search").Text == "sample" &&
+                            Field<NavigationPanel>(form, "navigation").WorkspaceEnabled,
+                            "ReturnedWorkspaceKeepsBrowsingAvailableButConflictingActionsDisabled");
                         pending[0].Completion.SetResult(newOverview);
                         await Finish(delayed);
                         Check(!form.IsSoftwareOverviewVisible && ReferenceEquals(Field<ScanResult>(form, "scan"), scan) &&
@@ -88,9 +127,13 @@ internal static class SoftwareDiscoveryNavigationTests
                         Check(!Field<bool>(form, "discoveringSoftware") &&
                             Field<ActionButton>(form, "chooseSoftware").Enabled && !review.Enabled,
                             "DiscardedDiscoveryReleasesBusyStateAndKeepsReviewUnavailableOffOverview");
+                        Check(Field<ActionButton>(form, "choose").Enabled && Field<ActionButton>(form, "refresh").Enabled &&
+                            Field<ActionButton>(form, "chooseSoftware").Text == readySoftwareCaption,
+                            "DiscardedDiscoveryRestoresScannedWorkspaceActionsAndCaption");
                         Invoke(form, "ShowSoftwareOverview");
                         Check(review.Enabled && ReferenceEquals(Field<SoftwareOverview>(form, "selectedSoftware"), oldOverview),
                             "ReturningToOldOverviewStillReviewsCurrentScannedRoot");
+                        Check(OverviewActionsHaveState(panel, true), "OldOverviewActionsRestoreAfterDiscardedDiscovery");
 
                         Task publish = Call(form, "DiscoverSoftware", newExe, new[] { newData });
                         activeDiscovery = publish;
@@ -108,6 +151,10 @@ internal static class SoftwareDiscoveryNavigationTests
                             !Field<bool>(form, "discoveringSoftware") && !review.Enabled &&
                             ReferenceEquals(Field<ScanResult>(form, "scan"), scan),
                             "UninterruptedDiscoveryPublishesNewOverviewWithoutInventingScannedTree");
+                        Check(OverviewActionsHaveState(panel, true) &&
+                            Field<ActionButton>(form, "choose").Enabled && Field<ActionButton>(form, "refresh").Enabled &&
+                            Field<ActionButton>(form, "chooseSoftware").Text == readySoftwareCaption,
+                            "SuccessfulDiscoveryRestoresNewOverviewActionsAndKeepsReviewBoundToCurrentRoot");
 
                         Task staleFailure = Call(form, "DiscoverSoftware", oldExe, new[] { oldData });
                         activeDiscovery = staleFailure;
@@ -122,6 +169,10 @@ internal static class SoftwareDiscoveryNavigationTests
                             ReferenceEquals(Field<DiskEntry>(form, "current"), directory) && Field<int>(form, "mode") == 1 &&
                             Field<TextBox>(form, "search").Text == "sample" && !Field<bool>(form, "discoveringSoftware"),
                             "LateExpectedFailureFinishesWithoutModalOrOverridingReturnedState");
+                        Check(OverviewActionsHaveState(panel, true) && Field<ActionButton>(form, "choose").Enabled &&
+                            Field<ActionButton>(form, "refresh").Enabled && Field<ActionButton>(form, "chooseSoftware").Enabled &&
+                            Field<ActionButton>(form, "chooseSoftware").Text == readySoftwareCaption,
+                            "DiscardedFailureRestoresActionsWithoutLeavingBusyCaption");
 
                         Task retry = Call(form, "DiscoverSoftware", oldExe, new[] { oldData });
                         activeDiscovery = retry;
@@ -146,6 +197,41 @@ internal static class SoftwareDiscoveryNavigationTests
                             ReferenceEquals(Field<ScanResult>(form, "scan"), scan) &&
                             !Field<bool>(form, "discoveringSoftware") && pending.All(request => request.Completion.Task.IsCompleted),
                             "CompletionAfterCloseCannotPublishAndAllSourcesFinish");
+
+                        using (var fresh = new MainForm(null, compositionCandidate: true, showCandidateLabel: false,
+                            softwareReviewCandidate: true)
+                        {
+                            ShowInTaskbar = false,
+                            SoftwareDiscoveryRunner = (selection, locations) =>
+                            {
+                                var request = new Pending(selection, locations.ToArray());
+                                pending.Add(request);
+                                return request.Completion.Task;
+                            }
+                        })
+                        {
+                            fresh.Show(host);
+                            var freshPanel = Field<SoftwareOverviewPanel>(fresh, "softwarePanel");
+                            Check(Field<ScanResult?>(fresh, "scan") == null && !Field<ActionButton>(fresh, "refresh").Enabled,
+                                "FirstDiscoveryStartsWithoutScanOrRefreshEligibility");
+                            Task firstDiscovery = Call(fresh, "DiscoverSoftware", oldExe, new[] { oldData });
+                            activeDiscovery = firstDiscovery;
+                            Check(pending.Count == 6 && !Field<ActionButton>(fresh, "choose").Enabled &&
+                                !Field<ActionButton>(fresh, "chooseSoftware").Enabled &&
+                                !Field<ActionButton>(fresh, "refresh").Enabled &&
+                                !Field<ActionButton>(freshPanel, "reviewLocation").Enabled,
+                                "FirstDiscoveryDisablesConflictingActionsWithoutEnablingRefresh");
+                            pending[5].Completion.SetResult(oldOverview);
+                            await Finish(firstDiscovery);
+                            Check(fresh.IsSoftwareOverviewVisible && Field<ScanResult?>(fresh, "scan") == null &&
+                                Field<ActionButton>(fresh, "choose").Enabled && Field<ActionButton>(fresh, "chooseSoftware").Enabled &&
+                                !Field<ActionButton>(fresh, "refresh").Enabled && OverviewActionsHaveState(freshPanel, true) &&
+                                !Field<ActionButton>(freshPanel, "reviewLocation").Enabled &&
+                                !Field<ActionButton>(freshPanel, "backToFolder").Visible,
+                                "FirstDiscoveryCompletionRestoresActionsButDoesNotInventScanOrRefresh");
+                            Check(pending.All(request => request.Completion.Task.IsCompleted),
+                                "AllBusyStateTestSourcesHaveReachedCompletion");
+                        }
                     }
                     catch (Exception error) { failure = Code(error); }
                     finally
@@ -202,6 +288,10 @@ internal static class SoftwareDiscoveryNavigationTests
     private static SoftwareLocation Location(string path, SoftwareLocationKind kind) => new(path, "Fixture location", kind,
         kind == SoftwareLocationKind.UserAdded ? SoftwareLocationStatus.UserProvided : SoftwareLocationStatus.Verified,
         "Synthetic fixture location", true);
+    private static bool OverviewActionsHaveState(SoftwareOverviewPanel panel, bool enabled) =>
+        new[] { "chooseSoftware", "chooseFolder", "addLocation", "enterLocation" }
+            .All(name => Field<ActionButton>(panel, name).Enabled == enabled) &&
+        Field<List<SoftwareLocationTile>>(panel, "tileControls").All(tile => tile.Enabled == enabled);
     private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Hidden)!.GetValue(owner)!;
     private static object? Invoke(MainForm form, string name, params object?[] arguments) =>
         typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments);

@@ -20,6 +20,7 @@ internal sealed class SoftwareOverviewPanel : UserControl
     private bool hasFolderResult;
     private string? reviewablePath;
     private bool reviewBusy;
+    private bool discoveryBusy;
 
     private readonly WallpaperTable layout = Table(1, 5, WallpaperSurface.Ambient);
     private readonly WallpaperTable tiles = Table(2, 2, WallpaperSurface.Canvas);
@@ -66,11 +67,18 @@ internal sealed class SoftwareOverviewPanel : UserControl
         UpdateReviewAction();
     }
 
+    internal void SetDiscoveryBusy(bool busy)
+    {
+        if (discoveryBusy == busy) return;
+        discoveryBusy = busy;
+        UpdateActionState();
+    }
+
     private void UpdateReviewAction()
     {
         reviewLocation.Text = reviewBusy ? "取消分析" : "分析数据用途";
-        reviewLocation.Enabled = reviewBusy || SelectedLocation is { CanScan: true } selected &&
-            string.Equals(Key(selected.Path), reviewablePath, StringComparison.OrdinalIgnoreCase);
+        reviewLocation.Enabled = !discoveryBusy && (reviewBusy || SelectedLocation is { CanScan: true } selected &&
+            string.Equals(Key(selected.Path), reviewablePath, StringComparison.OrdinalIgnoreCase));
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -337,22 +345,30 @@ internal sealed class SoftwareOverviewPanel : UserControl
             if (eventArgs.RowIndex >= 0 && locations.Rows[eventArgs.RowIndex].Tag is SoftwareLocation { CanScan: true } selected)
             {
                 SelectLocation(selected);
-                LocationRequested?.Invoke(selected);
+                if (!discoveryBusy) LocationRequested?.Invoke(selected);
             }
         };
+    }
+
+    private void UpdateActionState()
+    {
+        chooseFolder.Enabled = chooseSoftware.Enabled = !discoveryBusy;
+        chooseSoftware.Text = discoveryBusy ? "识别中…" : "＋  选择软件";
+        subtitle.Text = discoveryBusy ? "正在识别位置…" : overview == null ? "选择一个软件开始" : "点击位置，单独扫描并分析";
+        addLocation.Enabled = overview != null && !discoveryBusy;
+        enterLocation.Enabled = SelectedLocation?.CanScan == true && !discoveryBusy;
+        enterLocation.Text = SelectedLocation?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
+        foreach (var tile in tileControls) tile.Enabled = !discoveryBusy;
+        UpdateReviewAction();
     }
 
     private void UpdateContent(bool rebuildRows = true)
     {
         var selected = SelectedLocation;
         title.Text = overview == null ? "软件占用概览" : $"{overview.DisplayName} · 软件占用";
-        subtitle.Text = overview == null ? "选择一个软件开始" : "点击位置，单独扫描并分析";
         scope.Text = overview == null ? "由你选择的软件 · 只读分析" :
             $"{overview.DisplayName} · 已纳入 {overview.Locations.Count(location => location.CanScan)} 处，未纳入 {overview.Locations.Count(location => !location.CanScan)} 处";
-        addLocation.Enabled = overview != null;
-        enterLocation.Enabled = selected?.CanScan == true;
-        enterLocation.Text = selected?.CanScan == true ? "进入此位置分析" : "此位置不可扫描";
-        UpdateReviewAction();
+        UpdateActionState();
 
         int included = overview?.Locations.Count(location => location.CanScan) ?? 0;
         int pending = overview?.Locations.Count(location => !location.CanScan) ?? 0;
@@ -406,7 +422,8 @@ internal sealed class SoftwareOverviewPanel : UserControl
             var tile = new SoftwareLocationTile(location, numbers.TryGetValue(Key(location.Path), out var result)
                     ? SizeFormat.Bytes(result.Logical) : "未扫描")
             {
-                Dock = DockStyle.Fill, Margin = new Padding(4), Selected = string.Equals(Key(location.Path), selectedPath, StringComparison.OrdinalIgnoreCase)
+                Dock = DockStyle.Fill, Margin = new Padding(4), Enabled = !discoveryBusy,
+                Selected = string.Equals(Key(location.Path), selectedPath, StringComparison.OrdinalIgnoreCase)
             };
             tile.Activated += () =>
             {
