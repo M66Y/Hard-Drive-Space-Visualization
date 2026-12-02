@@ -1,0 +1,112 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index d30b98c..f173039 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,7 +2,7 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- C124 已提交推送至 `b577284`；C125 在其上补六位置最小窗口的控件键处理验收。提交/推送结果以 Git 实查为准。
++- C125 已提交推送至 `9faaa23`；C126 在其上让位置图块显示目录名，保留角色/路径读屏信息；两档概览各32与双Release通过，正常程序已看。提交/推送结果以 Git 实查为准。
+ - 用户本轮要求连续推进 1 小时；范围为 APP-01 剩余验收与具体缺陷修正，不打包发布。没有本轮个人目录、VHD/VSS、原始页或管理员实测许可。
+ - 工作区原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 及 3 份日期备份属于用户改动；保持、不顺带提交。
+ - 当前规则为默认直接推进，阶段内不重复确认；不可恢复覆盖/缺失信息使结果完全不同才问。范围/数据边界仍须核对当轮授权。
+diff --git a/docs/project-status.md b/docs/project-status.md
+index a812f43..21101fc 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,9 @@
+ # AsukaLens 项目现状
+ 
++## C126 软件位置图块显示目录名（2026-12-02）
++
++图块原先只显示“入口所在目录”“用户补充”等角色，多个位置难以辨认。现在主标题显示目录名，读屏信息保留角色、大小、依据和完整路径；列表与详情继续显示归属。沿用原两行结构，没有增加悬停说明。概览两档各 32 项、双 Release 构建通过，正常程序实际显示 PortableEditor 与 UserData 两个演示图块。[C126 记录](../iterations/2026-12-02-126-software-location-names/README.md)
++
+ ## C125 最小窗口中超过四个位置的键盘入口（2026-12-02）
+ 
+ 新增自建六位置的生产发现与最小主窗验收：图块只显示前四处，Tab 能进入关联列表，方向键可选择第五/第六处且不开始扫描；空格进入动作只扫描对应根，返回概览保持选择与单位置摘要。控件键处理两档各 14 项通过，测试构建零警告。另在正常程序中实际用“添加位置”的系统目录框加入自建数据目录，新增位置保持未扫描。具体范围见[C125 记录](../iterations/2026-12-02-125-software-keyboard-flow/README.md)。没有修改正式产品代码或发布包。
+diff --git a/docs/software-occupancy.md b/docs/software-occupancy.md
+index 727aeee..fd01c4d 100644
+--- a/docs/software-occupancy.md
++++ b/docs/software-occupancy.md
+@@ -5,7 +5,7 @@
+ ## 使用流程
+ 
+ 1. 点击主窗的“选择软件”，选择本地 EXE 或指向本地 EXE 的快捷方式。软件只读取入口和安装信息，不会立刻扫描目录。
+-2. 在概览中核对每个位置的名称、路径、归属依据和状态。已纳入的位置起初显示“未扫描”，待确认或共享位置不纳入扫描。“添加位置”可补充你自己确认的独立目录。
++2. 在概览中核对每个位置的名称、路径、归属依据和状态。图块主标题是目录名，列表与详情显示它的角色和归属依据。已纳入的位置起初显示“未扫描”，待确认或共享位置不纳入扫描。“添加位置”可补充你自己确认的独立目录。
+ 3. 点击可分析位置的图块或列表行即开始扫描；也可选中后点击“进入此位置分析”。扫描完成后，使用原有的空间分布、大文件、文件类型、搜索、文件详情和两种大小口径。
+ 4. 点击“软件概览”返回，只查看各位置已得到的**数字摘要**；再次进入其他位置时，该位置才开始扫描。概览本身按 F5 不会重扫此前的文件夹。
+ 
+diff --git a/docs/testing.md b/docs/testing.md
+index 55d3999..535faf1 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -6,6 +6,8 @@
+ 
+ ## C115 软件入口与逐位置分析
+ 
++C126 的概览专项两档各32项，增加目录名与角色/路径读屏信息的检查。修改图块名称呈现时同时观察正常窗口，保持原两行结构与无悬停气泡。
++
+ C125 新入口 `--software-overview-keyboard-tests [--dpi-96]` 使用生产发现的自建六位置与真实最小主窗，验证 WinForms 的 Tab 次序、列表方向键选择及已聚焦进入按钮的空格处理，再运行正式扫描器核对只扫描第六根。它验证控件内键处理和实际结果，不冒充外部键盘输入实测；自建夹具结束清理。
+ 
+ C124 新入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-multilocation-live-tests`，另以 `--software-multilocation-live-tests --dpi-96` 独立运行。只在自建目录复制自身 EXE、创建有效快捷方式和硬链接；生产发现和正式扫描器实际读取两根目录，核对重新发现后的刷新摘要、同根去重、跨根独立计数及未重扫位置的“上次扫描”说明。两档各 22 项，夹具清理；不代表个人软件归属、跨卷或 Windows 10 已验。
+diff --git a/src/UI/SoftwareOverviewPanel.cs b/src/UI/SoftwareOverviewPanel.cs
+index ea6a551..cbd7640 100644
+--- a/src/UI/SoftwareOverviewPanel.cs
++++ b/src/UI/SoftwareOverviewPanel.cs
+@@ -466,6 +466,7 @@ internal sealed class SoftwareLocationTile : Control
+ {
+     private readonly SoftwareLocation location;
+     private readonly string size;
++    private readonly string directoryName;
+     private bool selected, hovered;
+     internal event Action? Activated;
+     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+@@ -476,11 +477,12 @@ internal sealed class SoftwareLocationTile : Control
+     {
+         this.location = location;
+         this.size = size;
++        directoryName = Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path));
+         Cursor = Cursors.Hand;
+         TabStop = true;
+         AccessibleRole = AccessibleRole.PushButton;
+-        AccessibleName = $"{location.Label}，{size}";
+-        AccessibleDescription = location.Evidence;
++        AccessibleName = $"{directoryName}，{location.Label}，{size}";
++        AccessibleDescription = location.Evidence + Environment.NewLine + location.Path;
+         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+             ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+     }
+@@ -528,7 +530,7 @@ internal sealed class SoftwareLocationTile : Control
+         int inset = (int)(16 * scale), width = Math.Max(0, Width - inset * 2);
+         using var headingFont = Theme.Font(11.5f, FontStyle.Bold);
+         using var sizeFont = Theme.Font(Theme.BodyFontSize);
+-        Theme.TextAt(e.Graphics, location.Label, headingFont, Theme.Text,
++        Theme.TextAt(e.Graphics, directoryName, headingFont, Theme.Text,
+             new Rectangle(inset, (int)(12 * scale), width, (int)(28 * scale)));
+         Theme.TextAt(e.Graphics, size, sizeFont, Theme.Text,
+             new Rectangle(inset, (int)(42 * scale), width, (int)(26 * scale)));
+diff --git a/tests/SoftwareOverviewPanelTests.cs b/tests/SoftwareOverviewPanelTests.cs
+index 8e2c218..67a7c37 100644
+--- a/tests/SoftwareOverviewPanelTests.cs
++++ b/tests/SoftwareOverviewPanelTests.cs
+@@ -73,6 +73,9 @@ internal static class SoftwareOverviewPanelTests
+ 
+                         Check(requestCount == 0, "SelectingSoftwareDoesNotStartLocationScan");
+                         var tile = Field<List<SoftwareLocationTile>>("tileControls")[0];
++                        Check(tile.AccessibleName == "DemoEditor，安装位置，未扫描" &&
++                            tile.AccessibleDescription!.Contains(install, StringComparison.Ordinal),
++                            "TileNamesItsDirectoryAndKeepsOwnershipAndPathAccessible");
+                         typeof(SoftwareLocationTile).GetMethod("OnClick", Hidden)!.Invoke(tile, [EventArgs.Empty]);
+                         Check(requestCount == 1 && ReferenceEquals(requested, installLocation),
+                             "ClickingIncludedTileRequestsOnlyThatLocation");
+@@ -164,6 +167,8 @@ internal static class SoftwareOverviewPanelTests
+                         var expanded = new SoftwareOverview("DemoEditor", exe,
+                             [installLocation, dataLocation, candidate, shared]);
+                         overviewPanel.SetOverview(expanded);
++                        Check(Field<List<SoftwareLocationTile>>("tileControls")[1].AccessibleName == "Editor，用户数据，未扫描",
++                            "AddedLocationTileIdentifiesDirectoryInsteadOfOnlyGenericRole");
+                         Check(logical.Value == SizeFormat.Bytes(partial.Size) && allocated.Value == $"已知 {SizeFormat.Bytes(partial.AllocatedSize)}＋未知" &&
+                             included.Value == "2" && grid.RowCount == 4, "SameExecutableAddedLocationKeepsNumericSummary");
+                         grid.CurrentCell = grid.Rows[1].Cells[0];

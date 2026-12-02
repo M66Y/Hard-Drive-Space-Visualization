@@ -6,6 +6,8 @@
 
 ## C115 软件入口与逐位置分析
 
+C126 的概览专项两档各32项，增加目录名与角色/路径读屏信息的检查。修改图块名称呈现时同时观察正常窗口，保持原两行结构与无悬停气泡。
+
 C125 新入口 `--software-overview-keyboard-tests [--dpi-96]` 使用生产发现的自建六位置与真实最小主窗，验证 WinForms 的 Tab 次序、列表方向键选择及已聚焦进入按钮的空格处理，再运行正式扫描器核对只扫描第六根。它验证控件内键处理和实际结果，不冒充外部键盘输入实测；自建夹具结束清理。
 
 C124 新入口：`dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-multilocation-live-tests`，另以 `--software-multilocation-live-tests --dpi-96` 独立运行。只在自建目录复制自身 EXE、创建有效快捷方式和硬链接；生产发现和正式扫描器实际读取两根目录，核对重新发现后的刷新摘要、同根去重、跨根独立计数及未重扫位置的“上次扫描”说明。两档各 22 项，夹具清理；不代表个人软件归属、跨卷或 Windows 10 已验。

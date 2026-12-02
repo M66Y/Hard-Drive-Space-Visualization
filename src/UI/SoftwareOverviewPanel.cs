@@ -466,6 +466,7 @@ internal sealed class SoftwareLocationTile : Control
 {
     private readonly SoftwareLocation location;
     private readonly string size;
+    private readonly string directoryName;
     private bool selected, hovered;
     internal event Action? Activated;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -476,11 +477,12 @@ internal sealed class SoftwareLocationTile : Control
     {
         this.location = location;
         this.size = size;
+        directoryName = Path.GetFileName(Path.TrimEndingDirectorySeparator(location.Path));
         Cursor = Cursors.Hand;
         TabStop = true;
         AccessibleRole = AccessibleRole.PushButton;
-        AccessibleName = $"{location.Label}，{size}";
-        AccessibleDescription = location.Evidence;
+        AccessibleName = $"{directoryName}，{location.Label}，{size}";
+        AccessibleDescription = location.Evidence + Environment.NewLine + location.Path;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
             ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
     }
@@ -528,7 +530,7 @@ internal sealed class SoftwareLocationTile : Control
         int inset = (int)(16 * scale), width = Math.Max(0, Width - inset * 2);
         using var headingFont = Theme.Font(11.5f, FontStyle.Bold);
         using var sizeFont = Theme.Font(Theme.BodyFontSize);
-        Theme.TextAt(e.Graphics, location.Label, headingFont, Theme.Text,
+        Theme.TextAt(e.Graphics, directoryName, headingFont, Theme.Text,
             new Rectangle(inset, (int)(12 * scale), width, (int)(28 * scale)));
         Theme.TextAt(e.Graphics, size, sizeFont, Theme.Text,
             new Rectangle(inset, (int)(42 * scale), width, (int)(26 * scale)));

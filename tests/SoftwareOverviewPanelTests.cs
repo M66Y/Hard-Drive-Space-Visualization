@@ -73,6 +73,9 @@ internal static class SoftwareOverviewPanelTests
 
                         Check(requestCount == 0, "SelectingSoftwareDoesNotStartLocationScan");
                         var tile = Field<List<SoftwareLocationTile>>("tileControls")[0];
+                        Check(tile.AccessibleName == "DemoEditor，安装位置，未扫描" &&
+                            tile.AccessibleDescription!.Contains(install, StringComparison.Ordinal),
+                            "TileNamesItsDirectoryAndKeepsOwnershipAndPathAccessible");
                         typeof(SoftwareLocationTile).GetMethod("OnClick", Hidden)!.Invoke(tile, [EventArgs.Empty]);
                         Check(requestCount == 1 && ReferenceEquals(requested, installLocation),
                             "ClickingIncludedTileRequestsOnlyThatLocation");
@@ -164,6 +167,8 @@ internal static class SoftwareOverviewPanelTests
                         var expanded = new SoftwareOverview("DemoEditor", exe,
                             [installLocation, dataLocation, candidate, shared]);
                         overviewPanel.SetOverview(expanded);
+                        Check(Field<List<SoftwareLocationTile>>("tileControls")[1].AccessibleName == "Editor，用户数据，未扫描",
+                            "AddedLocationTileIdentifiesDirectoryInsteadOfOnlyGenericRole");
                         Check(logical.Value == SizeFormat.Bytes(partial.Size) && allocated.Value == $"已知 {SizeFormat.Bytes(partial.AllocatedSize)}＋未知" &&
                             included.Value == "2" && grid.RowCount == 4, "SameExecutableAddedLocationKeepsNumericSummary");
                         grid.CurrentCell = grid.Rows[1].Cells[0];
