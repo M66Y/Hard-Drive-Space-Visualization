@@ -1,0 +1,392 @@
+diff --git a/.agents/skills/asukalens-project-memory/references/checkpoint.md b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+index b5e1e3d..e3d7161 100644
+--- a/.agents/skills/asukalens-project-memory/references/checkpoint.md
++++ b/.agents/skills/asukalens-project-memory/references/checkpoint.md
+@@ -2,11 +2,11 @@
+ 
+ ## 当前基线与范围（2026-12-02）
+ 
+-- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前推进C139，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
++- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前收尾C140，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
+ - C138已合并推送main `f2137b5`。同EXE/真实快捷方式重选保留补充位置，异EXE不继承；单次STA解析，原资格重核、摘要机制不变。新两档14、发现38、导航各29、多位置各22、完整UI两档通过，双Release0警告；正常版artifacts/c138-normal/AsukaLens.exe已实际打开。[C138记录](../../../../iterations/2026-12-02-138-software-reselection/README.md)。
+-- C139分支codex/software-location-removal-c139已完成待提交：补充列表右键解除关联，不删文件；重新发现后发布，保留旧scan/query，root不可移除，右键不扫描。移除20/概览44/导航29/用途主窗34各两档、完整UI两档18.958/17.170秒通过，双Release0警告。实际系统选择框→补充→右键移除2变1、文件8192字节仍在、自动根菜单禁用已观察。正常版artifacts/c139-normal/AsukaLens.exe留开，无截图归档。
++- C139已合并推送main 243aebf：补充列表右键解除关联，不删文件；重新发现后发布，保留旧scan/query，root不可移除，右键不扫描。移除20/概览44/导航29/用途主窗34各两档、完整UI两档18.958/17.170秒通过，双Release0警告。实际系统选择框→补充→右键移除2变1、文件8192字节仍在、自动根菜单禁用已观察。正常版artifacts/c139-normal/AsukaLens.exe留开，无截图归档。
+ - C139补反例checks7失败：移除再加同path时未扫描却可拿旧tree做用途分析；已用既有HasScanSummary门禁修复，不加新缓存/状态。最终20两档已覆盖重新扫描才恢复、自动候选重新出现不归属、16名额释放、晚到取消发布。
+-- C140仅准备ignored草稿：扫描未完关闭可能由取消catch回写disposed面板；尚未实测/改生产。只先取受控反例，禁止盲加catch或Timer/Refresh guard。
++- C140分支codex/scan-close-publication-c140，基线243aebf：旧反例closed-cancel第4项失败，已将取消/IO状态写入移入现有live UI块并统一Disposing；不加catch、不动timer/诊断。关闭33/用途主窗34各两档通过，完整UI两档21.014/18.812秒退出0，双Release0警告，独立审查无阻塞。正常artifacts/c140-normal/AsukaLens.exe已实际选择自建目录，1文件8KB显示正常。待归档提交。
+ - 原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 与3份日期备份属于用户改动，不覆盖或提交。当前规则默认直接推进，阶段内不重复确认；不可恢复覆盖/关键缺失信息才问。
+ ## C137 当前实现与验收
+ 
+diff --git a/.agents/skills/asukalens-project-memory/references/decisions.md b/.agents/skills/asukalens-project-memory/references/decisions.md
+index acfdf58..5e878cc 100644
+--- a/.agents/skills/asukalens-project-memory/references/decisions.md
++++ b/.agents/skills/asukalens-project-memory/references/decisions.md
+@@ -1,5 +1,7 @@
+ # 影响后续开发的决定
+ 
++- 2026-12-02 C140：扫描取消/失败的状态发布与视图恢复必须放在同一个窗口存活边界内；关闭后只做诊断和资源收尾，不重建已销毁概览。采用两个调用点的移动，不在helper加静默防御、不改timer/扫描器。受控宿主继续泵消息验证真实posted进度与成功/失败/取消晚到，不把它写作个人磁盘I/O或全进程句柄泄漏验收。见 [C140](../../../../iterations/2026-12-02-140-scan-close-publication/README.md)。
++
+ - 2026-12-02 C139：解除补充位置仅移除用户提供的关联，不删除文件、不建立永久排除表；剩余来源重新发现成功后发布，独立自动来源可重新分类出现。重新添加且摘要为空的路径不能借旧scan做用途分析，复用现有摘要资格判断，不加第二份状态；旧树仍可普通浏览。原有导航测试曾清空摘要后期待分析可用，与既有未扫描规则矛盾，修为保持旧树但禁止分析并保留有效摘要正例。见 [C139](../../../../iterations/2026-12-02-139-software-location-removal/README.md)。
+ 
+ - 2026-12-02 C138：补充位置归属绑定解析后的EXE路径，同EXE或快捷方式重选保留；显示名或父目录相同不代表同软件。同一次STA解析后选择有效输入，原Panel按仍可纳入路径保留摘要；失效后重建须重新扫描，不复活旧数字。不增加第二次发现或跨软件历史缓存。见 [C138](../../../../iterations/2026-12-02-138-software-reselection/README.md)。
+diff --git a/MainForm.cs b/MainForm.cs
+index f5b10ee..40e93db 100644
+--- a/MainForm.cs
++++ b/MainForm.cs
+@@ -1067,10 +1067,10 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         }
+         catch (OperationCanceledException)
+         {
+-            RecordSoftwareLocationInterrupted(path, "已取消");
+             diagnostics?.Record(new() { Kind = DiagnosticKind.ScanCancelled, Scan = diagnosticScan, Mode = options.Mode, Milliseconds = diagnosticWatch.Elapsed.TotalMilliseconds });
+-            if (!IsDisposed)
++            if (!IsDisposed && !Disposing)
+             {
++                RecordSoftwareLocationInterrupted(path, "已取消");
+                 RestorePrevious();
+                 progressBar.Finish(ScanDisplayState.Cancelled);
+                 status.Text = scan == null ? "扫描已取消。选择文件夹可重新开始。" : "扫描已取消，仍显示上一次扫描结果；完整性见统计卡与未读取项。";
+@@ -1078,10 +1078,10 @@ internal sealed partial class MainForm : Form, IWallpaperView
+         }
+         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+         {
+-            RecordSoftwareLocationInterrupted(path, "失败");
+             diagnostics?.Failure(DiagnosticKind.ScanFailed, ex, diagnosticScan);
+-            if (!IsDisposed)
++            if (!IsDisposed && !Disposing)
+             {
++                RecordSoftwareLocationInterrupted(path, "失败");
+                 RestorePrevious();
+                 progressBar.Finish(ScanDisplayState.Failed);
+                 status.Text = (scan == null ? "扫描失败，暂无结果：" : "扫描失败，仍显示上一次扫描结果：") + ex.Message;
+@@ -1095,7 +1095,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
+             scanCancellation = null;
+             activityPath = scan?.Root.Path;
+             RefreshDiskActivity();
+-            if (!IsDisposed)
++            if (!IsDisposed && !Disposing)
+             {
+                 choose.Enabled = chooseSoftware.Enabled = true; refresh.Enabled = scan != null; cancel.Visible = false;
+                 strategyCombo.Enabled = metricCombo.Enabled = ntfsFast.Enabled = true;
+diff --git a/docs/project-status.md b/docs/project-status.md
+index 2fc86b7..a0ccfdb 100644
+--- a/docs/project-status.md
++++ b/docs/project-status.md
+@@ -1,5 +1,11 @@
+ # AsukaLens 项目现状
+ 
++## C140 关闭窗口后不再回写软件扫描状态（2026-12-02）
++
++取消与读取失败的概览状态更新已移入现有窗口存活检查，和成功、进度发布保持相同边界；诊断、取消源与会话收尾保留。旧版关闭后取消的受控反例第4项失败，修后关闭专项144/96 DPI各33项、用途主窗各34及完整UI两档通过，双Release零警告。专项覆盖关闭后取消、IOException、成功晚到及窗口未关闭的正常取消，确认不重建销毁控件、资源释放和迟到进度隔离；不外推真实磁盘I/O取消时长。
++
++正常开发版`artifacts/c140-normal/AsukaLens.exe`已打开，经系统目录框扫描自建1文件8KB目录并显示图表与列表。未打包发布。[C140记录](../iterations/2026-12-02-140-scan-close-publication/README.md)
++
+ ## C139 补充位置可解除关联，重新添加须重新扫描（2026-12-02）
+ 
+ 软件位置列表新增“移除此补充位置（不删除文件）”菜单，失效/重叠补充项同样可释放名额；自动入口/安装根不能移除。右键只选择，原左键扫描保留。后台重新核验剩余来源成功后才提交关联，原文件、旧扫描和查询保留；同路径由独立自动来源再次出现时重新分类。移除后重新添加的未扫描位置不能借旧树开启用途分析，实际重新扫描后恢复资格。
+diff --git a/docs/scan-close-publication-plan.md b/docs/scan-close-publication-plan.md
+new file mode 100644
+index 0000000..ea43059
+--- /dev/null
++++ b/docs/scan-close-publication-plan.md
+@@ -0,0 +1,15 @@
++# C140：扫描关闭后的界面发布边界
++
++日期：2026-12-02。基线 `243aebf`。状态：C140已取得旧版反例并完成修正，两档受控关闭与完整UI回归通过；见[执行证据](../iterations/2026-12-02-140-scan-close-publication/README.md)。仅处理扫描结束与主窗关闭交错，不改变扫描器、布局、背景、动效或正常取消恢复规则。
++
++## 完成标准
++
++1. 自建目录及受控扫描完成点取得旧版反例，区分进度、取消、读取失败、成功晚到；不以静态代码猜测代替复现。
++2. 窗口已关闭时不写概览状态、不重建子控件，不发布扫描结果；仍释放本次会话和取消源。窗口仍在时取消继续显示原有状态与结果。
++3. 应用/测试构建、关闭专项及受影响完整UI两档通过，独立审查后归档提交，打开新正常版。
++
++## 选定方案
++
++现有进度及成功发布已经检查 `IsDisposed/Disposing`；取消和读取失败的概览状态更新位于现有关闭检查之前。先验证这两个分支，再将界面状态更新放回同一存活边界；诊断和资源收尾仍独立执行。不增加捕获异常、超时、开关或后台任务层，不修改计时器/磁盘活动中已存在且有效的关闭保护。
++
++测试宿主在被测主窗关闭后继续泵送消息，以实际处理晚到的同步上下文回调；受控工作线程使用自建扫描数据，不能冒充个人磁盘或系统I/O取消实测。不读取个人目录、不创建VHD/VSS、不发布。
+diff --git a/docs/testing.md b/docs/testing.md
+index dc7cf66..cc57c07 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -1,5 +1,24 @@
+ # 开发验证与可选基准
+ 
++## C140 扫描关闭后的界面发布
++
++构建应用与测试项目 Release 后执行：
++
++```powershell
++dotnet build DiskAtlas.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
++dotnet build tests/DiskAtlas.Tests.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --scan-closing-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --scan-closing-tests --dpi-96
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests --dpi-96
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression
++dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression --dpi-96
++```
++
++关闭专项两档各33项，使用自建夹具及受控 `ScanRunner`，主窗关闭后由独立宿主继续泵消息。覆盖关闭后的取消、I/O失败及成功结果到达；在工作完成前后分别投递真实 `Progress.Report`，等待宿主消息哨兵后检查状态，不能只检查报告调用已经返回。核对已释放软件面板不再写完成状态或重建图块、不发布扫描树与数字摘要、原任务正常结束、取消源释放、会话引用清空及预览计时器停止；保留未关闭主窗正常取消的正例。
++
++旧代码实际在第4项 `closed-cancel_ClosedPanelDoesNotReceiveCompletionState` 失败，工作线程退出且夹具已清理。修复只将取消与已知I/O错误的面板记录移入各自现有存活UI块，并将这两块及 `finally` 的UI条件统一为 `!IsDisposed && !Disposing`；未新增吞异常、计时器回退或扫描算法变化。用途主窗两档各34项、完整UI两档退出码0，耗时21.014/18.812秒；耗时不代表帧率或交互延迟。正常开发版另有自建小目录实际成功扫描观察，关闭竞争时序的证据来自受控专项，见[C140记录](../iterations/2026-12-02-140-scan-close-publication/README.md)。
++
+ ## C139 软件补充位置解除关联
+ 
+ 构建应用与测试项目 Release 后执行：
+diff --git a/tests/Program.cs b/tests/Program.cs
+index c5cba9d..6ec18e4 100644
+--- a/tests/Program.cs
++++ b/tests/Program.cs
+@@ -1,6 +1,10 @@
+ using DiskAtlas;
+ using System.Drawing;
+ 
++if (args.Length is 1 or 2 && args[0] == "--scan-closing-tests" &&
++    (args.Length == 1 || args[1] == "--dpi-96"))
++    return ScanClosingTests.Run(args.Contains("--dpi-96"));
++
+ if (args.Length == 1 && args[0] == "--software-location-tests")
+     return SoftwareLocationDiscoveryTests.Run();
+ if (args.Length == 1 && args[0] == "--software-data-review-tests")
+diff --git a/tests/ScanClosingTests.cs b/tests/ScanClosingTests.cs
+new file mode 100644
+index 0000000..350d02b
+--- /dev/null
++++ b/tests/ScanClosingTests.cs
+@@ -0,0 +1,234 @@
++using System.Reflection;
++using System.Runtime.ExceptionServices;
++using DiskAtlas;
++using DiskAtlas.SoftwareAnalysis;
++
++// The hidden host keeps pumping after each independent MainForm closes.
++// Worker completion is controlled; none of these cases reads personal data.
++internal static class ScanClosingTests
++{
++    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
++    private enum Completion { Cancelled, IoFailure, Success }
++
++    internal static int Run(bool dpi96)
++    {
++        string fixture = Path.Combine(Path.GetTempPath(), "AsukaLens-scan-closing-" + Guid.NewGuid().ToString("N"));
++        Directory.CreateDirectory(fixture);
++        string[] caseNames = ["closed-cancel", "closed-io", "closed-success", "open-cancel"];
++        foreach (string name in caseNames)
++        {
++            string directory = Path.Combine(fixture, name);
++            Directory.CreateDirectory(directory);
++            File.Copy(Path.Combine(AppContext.BaseDirectory, "DiskAtlas.Tests.exe"), Path.Combine(directory, "ScanClosingFixture.exe"));
++            File.WriteAllBytes(Path.Combine(directory, "sample.bin"), new byte[64]);
++        }
++        int checks = 0;
++        string? failure = null;
++        var worker = new Thread(() =>
++        {
++            try
++            {
++                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
++                Application.SetHighDpiMode(dpi96 ? HighDpiMode.DpiUnaware : HighDpiMode.PerMonitorV2);
++                Application.EnableVisualStyles();
++                Application.SetCompatibleTextRenderingDefault(false);
++                using var host = new Form { ShowInTaskbar = false, Opacity = 0, Size = new Size(1, 1) };
++                host.Shown += async (_, _) =>
++                {
++                    try
++                    {
++                        await Scenario(caseNames[0], Completion.Cancelled, closeOwner: true);
++                        await Scenario(caseNames[1], Completion.IoFailure, closeOwner: true);
++                        await Scenario(caseNames[2], Completion.Success, closeOwner: true);
++                        await Scenario(caseNames[3], Completion.Cancelled, closeOwner: false);
++                    }
++                    catch (Exception error) { failure = Code(error); }
++                    finally { host.Close(); }
++                };
++                Application.Run(host);
++
++                async Task Scenario(string name, Completion completion, bool closeOwner)
++                {
++                    string directory = Path.Combine(fixture, name);
++                    string executable = Path.Combine(directory, "ScanClosingFixture.exe");
++                    var location = new SoftwareLocation(directory, "入口所在目录", SoftwareLocationKind.EntryDirectory,
++                        SoftwareLocationStatus.Verified, "自建测试入口", true);
++                    var overview = new SoftwareOverview("Scan closing fixture", executable, [location]);
++                    using var release = new ManualResetEventSlim();
++                    var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
++                    var sourceFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
++                    IProgress<ScanProgress>? lateProgress = null;
++                    CancellationToken scanToken = default;
++                    int scans = 0;
++                    using var form = new MainForm(null, compositionCandidate: true, showCandidateLabel: false)
++                    {
++                        ShowInTaskbar = false,
++                        SoftwareDiscoveryRunner = (_, _, _) => Task.FromResult(overview),
++                        ScanRunner = (_, progress, token, _) =>
++                        {
++                            Interlocked.Increment(ref scans);
++                            lateProgress = progress;
++                            scanToken = token;
++                            started.TrySetResult();
++                            try
++                            {
++                                if (!release.Wait(TimeSpan.FromSeconds(12))) throw new Failure(name + "_ScanReleaseDeadline");
++                                if (completion == Completion.IoFailure) throw new IOException("Synthetic late scan failure");
++                                if (completion == Completion.Success) return Result(directory);
++                                token.ThrowIfCancellationRequested();
++                                throw new Failure(name + "_CancellationNotRequested");
++                            }
++                            finally { sourceFinished.TrySetResult(); }
++                        }
++                    };
++                    Task? activeScan = null;
++                    try
++                    {
++                        form.Show(host);
++                        await Finish(Call(form, "DiscoverSoftware", executable, Array.Empty<string>()));
++                        var panel = Field<SoftwareOverviewPanel>(form, "softwarePanel");
++                        var tiles = Field<WallpaperTable>(panel, "tiles");
++                        var states = Field<Dictionary<string, string>>(panel, "scanStates");
++                        var status = Field<Label>(form, "status");
++                        int postCloseAdds = 0;
++                        bool ownerClosed = false;
++                        tiles.ControlAdded += (_, _) => { if (ownerClosed) postCloseAdds++; };
++                        activeScan = Call(form, "AnalyzeSoftwareLocation", location);
++                        await Finish(started.Task);
++                        var source = Field<CancellationTokenSource>(form, "scanCancellation");
++                        Check(scans == 1 && !activeScan.IsCompleted && states.GetValueOrDefault(directory) == "扫描中",
++                            "ActualSoftwareScanIsHeldBeforeCompletion");
++
++                        if (closeOwner)
++                        {
++                            form.Close();
++                            ownerClosed = true;
++                            Check(form.IsDisposed && panel.IsDisposed && scanToken.IsCancellationRequested,
++                                "CloseDisposesOwnerAndCancelsPendingScan");
++                            var closedStates = states.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
++                            int closedChildren = tiles.Controls.Count;
++                            string closedStatus = status.Text;
++                            await ReportAndDrain();
++                            Check(status.Text == closedStatus && tiles.Controls.Count == closedChildren && postCloseAdds == 0,
++                                "LateProgressBeforeCompletionDoesNotWriteClosedControls");
++
++                            release.Set();
++                            ExceptionDispatchInfo? completionFailure = null;
++                            try { await Finish(activeScan); }
++                            catch (Exception error) { completionFailure = ExceptionDispatchInfo.Capture(error); }
++                            Check(states.Count == closedStates.Count && closedStates.All(pair =>
++                                states.TryGetValue(pair.Key, out string? value) && value == pair.Value),
++                                "ClosedPanelDoesNotReceiveCompletionState");
++                            Check(tiles.Controls.Count == closedChildren && postCloseAdds == 0,
++                                "ClosedPanelDoesNotRecreateChildren");
++                            completionFailure?.Throw();
++                            Check(activeScan.IsCompletedSuccessfully && sourceFinished.Task.IsCompletedSuccessfully,
++                                "LateWorkerCompletionDoesNotFaultOnDisposedControls");
++                            Check(Field<ScanResult?>(form, "scan") == null && Numbers(panel) == 0,
++                                "LateCompletionCannotPublishScanOrNumericSummary");
++                            Check(SessionReleased(form, source), "ClosedScanReleasesSessionTimerAndCancellationSource");
++                            await ReportAndDrain();
++                            Check(status.Text == closedStatus && tiles.Controls.Count == closedChildren && postCloseAdds == 0 &&
++                                states.Count == closedStates.Count && closedStates.All(pair =>
++                                    states.TryGetValue(pair.Key, out string? value) && value == pair.Value),
++                                "LateProgressAfterCompletionStillCannotWriteClosedSurfaces");
++                        }
++                        else
++                        {
++                            Field<ActionButton>(form, "cancel").PerformClick();
++                            Check(!form.IsDisposed && scanToken.IsCancellationRequested, "OpenOwnerCancelRequestsWorkerCancellation");
++                            release.Set();
++                            await Finish(activeScan);
++                            await Finish(sourceFinished.Task);
++                            Check(!form.IsDisposed && !panel.IsDisposed && form.IsSoftwareOverviewVisible &&
++                                states.GetValueOrDefault(directory) == "已取消" && status.Text.Contains("取消", StringComparison.Ordinal),
++                                "OpenOwnerCancellationStillRecordsItsNormalStateAndReturnsToOverview");
++                            Check(Field<ScanResult?>(form, "scan") == null && Numbers(panel) == 0,
++                                "OpenOwnerCancellationDoesNotInventScanNumbers");
++                            Check(SessionReleased(form, source), "OpenOwnerCancellationReleasesItsSessionAndSource");
++                            string cancelledStatus = status.Text;
++                            int cancelledChildren = tiles.Controls.Count;
++                            await ReportAndDrain();
++                            Check(status.Text == cancelledStatus && tiles.Controls.Count == cancelledChildren &&
++                                states.GetValueOrDefault(directory) == "已取消",
++                                "FinishedOpenScanRejectsItsLateProgress");
++                        }
++
++                        async Task ReportAndDrain()
++                        {
++                            lateProgress!.Report(new ScanProgress(999, 999, 999, "迟到合成进度", ScanPhase.Scanning));
++                            var drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
++                            host.BeginInvoke((Action)(() => drained.TrySetResult()));
++                            await Finish(drained.Task);
++                        }
++                        void Check(bool condition, string code)
++                        {
++                            checks++;
++                            if (!condition) throw new Failure(name + "_" + code);
++                        }
++                    }
++                    finally
++                    {
++                        form.Close();
++                        release.Set();
++                        if (activeScan is { IsCompleted: false }) await Finish(activeScan);
++                        if (started.Task.IsCompleted) await Finish(sourceFinished.Task);
++                    }
++                }
++            }
++            catch (Exception error) { failure = "Worker_" + Code(error); }
++        }) { IsBackground = true };
++        worker.SetApartmentState(ApartmentState.STA);
++        worker.Start();
++        bool finished = worker.Join(TimeSpan.FromSeconds(60));
++        if (!finished) failure = "WorkerDeadline";
++        if (finished)
++        {
++            string absolute = Path.GetFullPath(fixture);
++            string temporaryRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())) + Path.DirectorySeparatorChar;
++            if (!absolute.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) ||
++                !Path.GetFileName(absolute).StartsWith("AsukaLens-scan-closing-", StringComparison.Ordinal) ||
++                (File.GetAttributes(absolute) & FileAttributes.ReparsePoint) != 0 ||
++                Directory.EnumerateFileSystemEntries(absolute, "*", SearchOption.AllDirectories)
++                    .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
++                failure ??= "FixtureCleanupBoundary";
++            else Directory.Delete(absolute, true);
++        }
++        bool cleaned = !Directory.Exists(fixture);
++        if (failure != null || !cleaned)
++        {
++            Console.Error.WriteLine($"FAIL SCAN_CLOSING_TESTS code={failure ?? "FixtureCleanup"} checks={checks} dpi96={dpi96} worker_finished={finished} fixture_clean={cleaned}");
++            return 1;
++        }
++        Console.WriteLine($"PASS scan closing checks={checks} dpi96={dpi96} controlled_completion=True fixture_clean=True");
++        return 0;
++    }
++
++    private static bool SessionReleased(MainForm form, CancellationTokenSource source)
++    {
++        bool disposed = false;
++        try { _ = source.Token; }
++        catch (ObjectDisposedException) { disposed = true; }
++        return disposed && Field<CancellationTokenSource?>(form, "scanCancellation") == null &&
++            Field<LiveScanSession?>(form, "liveSession") == null && !Field<System.Windows.Forms.Timer>(form, "previewTimer").Enabled;
++    }
++    private static int Numbers(SoftwareOverviewPanel panel) =>
++        ((System.Collections.IDictionary)typeof(SoftwareOverviewPanel).GetField("numbers", Hidden)!.GetValue(panel)!).Count;
++    private static ScanResult Result(string path)
++    {
++        var root = new DiskEntry(path, true) { Size = 64, AllocatedSize = 64, FileCount = 1 };
++        root.MutableChildren.Add(new DiskEntry(Path.Combine(path, "sample.bin"), false, root) { Size = 64, AllocatedSize = 64 });
++        return new ScanResult(root, TimeSpan.Zero, 0, []);
++    }
++    private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Hidden)!.GetValue(owner)!;
++    private static Task Call(MainForm form, string name, params object[] arguments) =>
++        (Task)typeof(MainForm).GetMethod(name, Hidden)!.Invoke(form, arguments)!;
++    private static async Task Finish(Task task)
++    {
++        if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(8))) != task) throw new Failure("CompletionDeadline");
++        await task;
++    }
++    private static string Code(Exception error) => error is TargetInvocationException { InnerException: { } inner } ? Code(inner) :
++        error is Failure failure ? failure.Code : "Unexpected_" + error.GetType().Name;
++    private sealed class Failure(string code) : Exception { internal string Code { get; } = code; }
++}
+\ No newline at end of file

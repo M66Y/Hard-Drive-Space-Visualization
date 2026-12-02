@@ -2,11 +2,11 @@
 
 ## 当前基线与范围（2026-12-02）
 
-- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前推进C139，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
+- 用户本轮要求连续1小时，起点2026-12-02 10:06:17 UTC，截止11:06:17 UTC。当前收尾C140，不因小步骤停下；保持布局/背景/动效，不发布。没有个人目录、VHD/VSS/raw、提权或系统设置许可。
 - C138已合并推送main `f2137b5`。同EXE/真实快捷方式重选保留补充位置，异EXE不继承；单次STA解析，原资格重核、摘要机制不变。新两档14、发现38、导航各29、多位置各22、完整UI两档通过，双Release0警告；正常版artifacts/c138-normal/AsukaLens.exe已实际打开。[C138记录](../../../../iterations/2026-12-02-138-software-reselection/README.md)。
-- C139分支codex/software-location-removal-c139已完成待提交：补充列表右键解除关联，不删文件；重新发现后发布，保留旧scan/query，root不可移除，右键不扫描。移除20/概览44/导航29/用途主窗34各两档、完整UI两档18.958/17.170秒通过，双Release0警告。实际系统选择框→补充→右键移除2变1、文件8192字节仍在、自动根菜单禁用已观察。正常版artifacts/c139-normal/AsukaLens.exe留开，无截图归档。
+- C139已合并推送main 243aebf：补充列表右键解除关联，不删文件；重新发现后发布，保留旧scan/query，root不可移除，右键不扫描。移除20/概览44/导航29/用途主窗34各两档、完整UI两档18.958/17.170秒通过，双Release0警告。实际系统选择框→补充→右键移除2变1、文件8192字节仍在、自动根菜单禁用已观察。正常版artifacts/c139-normal/AsukaLens.exe留开，无截图归档。
 - C139补反例checks7失败：移除再加同path时未扫描却可拿旧tree做用途分析；已用既有HasScanSummary门禁修复，不加新缓存/状态。最终20两档已覆盖重新扫描才恢复、自动候选重新出现不归属、16名额释放、晚到取消发布。
-- C140仅准备ignored草稿：扫描未完关闭可能由取消catch回写disposed面板；尚未实测/改生产。只先取受控反例，禁止盲加catch或Timer/Refresh guard。
+- C140分支codex/scan-close-publication-c140，基线243aebf：旧反例closed-cancel第4项失败，已将取消/IO状态写入移入现有live UI块并统一Disposing；不加catch、不动timer/诊断。关闭33/用途主窗34各两档通过，完整UI两档21.014/18.812秒退出0，双Release0警告，独立审查无阻塞。正常artifacts/c140-normal/AsukaLens.exe已实际选择自建目录，1文件8KB显示正常。待归档提交。
 - 原有 `AGENTS.md`、`docs/development-plan.md`、`docs/ui-design-roadmap.md` 与3份日期备份属于用户改动，不覆盖或提交。当前规则默认直接推进，阶段内不重复确认；不可恢复覆盖/关键缺失信息才问。
 ## C137 当前实现与验收
 

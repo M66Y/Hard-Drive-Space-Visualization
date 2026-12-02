@@ -1,6 +1,10 @@
 using DiskAtlas;
 using System.Drawing;
 
+if (args.Length is 1 or 2 && args[0] == "--scan-closing-tests" &&
+    (args.Length == 1 || args[1] == "--dpi-96"))
+    return ScanClosingTests.Run(args.Contains("--dpi-96"));
+
 if (args.Length == 1 && args[0] == "--software-location-tests")
     return SoftwareLocationDiscoveryTests.Run();
 if (args.Length == 1 && args[0] == "--software-data-review-tests")

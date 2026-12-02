@@ -1067,10 +1067,10 @@ internal sealed partial class MainForm : Form, IWallpaperView
         }
         catch (OperationCanceledException)
         {
-            RecordSoftwareLocationInterrupted(path, "已取消");
             diagnostics?.Record(new() { Kind = DiagnosticKind.ScanCancelled, Scan = diagnosticScan, Mode = options.Mode, Milliseconds = diagnosticWatch.Elapsed.TotalMilliseconds });
-            if (!IsDisposed)
+            if (!IsDisposed && !Disposing)
             {
+                RecordSoftwareLocationInterrupted(path, "已取消");
                 RestorePrevious();
                 progressBar.Finish(ScanDisplayState.Cancelled);
                 status.Text = scan == null ? "扫描已取消。选择文件夹可重新开始。" : "扫描已取消，仍显示上一次扫描结果；完整性见统计卡与未读取项。";
@@ -1078,10 +1078,10 @@ internal sealed partial class MainForm : Form, IWallpaperView
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         {
-            RecordSoftwareLocationInterrupted(path, "失败");
             diagnostics?.Failure(DiagnosticKind.ScanFailed, ex, diagnosticScan);
-            if (!IsDisposed)
+            if (!IsDisposed && !Disposing)
             {
+                RecordSoftwareLocationInterrupted(path, "失败");
                 RestorePrevious();
                 progressBar.Finish(ScanDisplayState.Failed);
                 status.Text = (scan == null ? "扫描失败，暂无结果：" : "扫描失败，仍显示上一次扫描结果：") + ex.Message;
@@ -1095,7 +1095,7 @@ internal sealed partial class MainForm : Form, IWallpaperView
             scanCancellation = null;
             activityPath = scan?.Root.Path;
             RefreshDiskActivity();
-            if (!IsDisposed)
+            if (!IsDisposed && !Disposing)
             {
                 choose.Enabled = chooseSoftware.Enabled = true; refresh.Enabled = scan != null; cancel.Visible = false;
                 strategyCombo.Enabled = metricCombo.Enabled = ntfsFast.Enabled = true;

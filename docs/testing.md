@@ -1,5 +1,24 @@
 # 开发验证与可选基准
 
+## C140 扫描关闭后的界面发布
+
+构建应用与测试项目 Release 后执行：
+
+```powershell
+dotnet build DiskAtlas.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
+dotnet build tests/DiskAtlas.Tests.csproj --configuration Release --no-restore --nologo -p:TargetPlatformDisplayName=Windows -p:NuGetAudit=false
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --scan-closing-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --scan-closing-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --software-data-review-mainform-tests --dpi-96
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression
+dotnet tests/bin/Release/net10.0-windows/DiskAtlas.Tests.dll --ui-regression --dpi-96
+```
+
+关闭专项两档各33项，使用自建夹具及受控 `ScanRunner`，主窗关闭后由独立宿主继续泵消息。覆盖关闭后的取消、I/O失败及成功结果到达；在工作完成前后分别投递真实 `Progress.Report`，等待宿主消息哨兵后检查状态，不能只检查报告调用已经返回。核对已释放软件面板不再写完成状态或重建图块、不发布扫描树与数字摘要、原任务正常结束、取消源释放、会话引用清空及预览计时器停止；保留未关闭主窗正常取消的正例。
+
+旧代码实际在第4项 `closed-cancel_ClosedPanelDoesNotReceiveCompletionState` 失败，工作线程退出且夹具已清理。修复只将取消与已知I/O错误的面板记录移入各自现有存活UI块，并将这两块及 `finally` 的UI条件统一为 `!IsDisposed && !Disposing`；未新增吞异常、计时器回退或扫描算法变化。用途主窗两档各34项、完整UI两档退出码0，耗时21.014/18.812秒；耗时不代表帧率或交互延迟。正常开发版另有自建小目录实际成功扫描观察，关闭竞争时序的证据来自受控专项，见[C140记录](../iterations/2026-12-02-140-scan-close-publication/README.md)。
+
 ## C139 软件补充位置解除关联
 
 构建应用与测试项目 Release 后执行：
