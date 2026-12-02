@@ -7,8 +7,13 @@
 - C144：旧恢复无条件记录会绕过移除重添后的未扫描约束，反例第4项失败。只用既有HasScanSummary限制恢复摘要，不加身份字段/缓存；恢复旧树/查询/口径不变，新扫描恢复资格。新专项144/96各12项通过，独立审查无必修项。[记录](../../../../iterations/2026-12-02-144-software-recovery-association/README.md)。
 - C145：IsBroadRoot补公共桌面和公共文档两个枚举，专用子目录不排除。旧公共桌面断言失败，修后发现46通过，仅查询已知路径字符串/合成分类，不读公共目录内容。[记录](../../../../iterations/2026-12-02-145-common-location-roots/README.md)。
 - C144/C145合并验收：双Release0警告0错误；移除20、用途主窗34、导航34、多位置22各两档；完整UI两档17.395/15.027秒退出0。首次测试构建漏既定TargetPlatformDisplayName属性失败，按文档命令修正；不改系统设置。不要重复已通过检查。
-- C146已修空分类AccessibleDescription残留：旧第12项失败，补一行清空；对话框144/96各28项、双Release0警告。正在归档；专用bin候选已打开，实际键盘检查因桌面输入冲突停止，不能宣称Esc/Tab或读屏播报通过。APP02仍独立候选，普通版不默认启用。[记录](../../../../iterations/2026-12-02-146-review-accessible-details/README.md)。
-- 用户原有AGENTS.md、docs/development-plan.md、docs/ui-design-roadmap.md与三个日期备份不覆盖、不提交；计划顶部陈旧不能顺手改用户文档。本轮只暂存明确自有文件。
+- C146已修空分类AccessibleDescription残留：旧第12项失败，补一行清空；对话框144/96各28项、双Release0警告。已提交推送c784cbc；专用bin候选已打开，实际键盘检查因桌面输入冲突停止，不能宣称Esc/Tab或读屏播报通过。APP02仍独立候选，普通版不默认启用。[记录](../../../../iterations/2026-12-02-146-review-accessible-details/README.md)。
+- 用户原有AGENTS.md、docs/development-plan.md、docs/ui-design-roadmap.md与三个日期备份不覆盖、不提交；计划仅加入用户本轮明确要求的新任务，旧修改仍留工作区。本轮只暂存明确自有文件。
+
+## 本小时新增用户反馈
+
+- 用户明确要求把“选择软件”概览样式统一为“选择文件夹”后的现有分析页，添加为后续任务，暂不实施。已登记docs/development-plan.md顶部APP-UI-01，保留背景/动效及首次不自动扫描；现有概览观感未通过。用户又要求全软件去除解释性语句，覆盖旧模块，已新增UI-COPY-01；本次只记录，不更改界面。只提交本次新增计划段，不提交原用户旧修改。[C147](../../../../iterations/2026-12-02-147-software-style-followup/README.md)。
+- C146已提交推送c784cbc，首次远程查询TLS失败，后续重试已成功；只读元数据/构建检查已通过，桌面输入冲突后暂停UI操作。
 
 ## 上一小时交付索引
 
